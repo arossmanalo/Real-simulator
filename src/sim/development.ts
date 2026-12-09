@@ -117,6 +117,26 @@ export function rollConcept(focus: number, rng: Rng): { kind: ConceptKind; bonus
 /** Share of a team's lead over an average car that survives a regulation reset. */
 const RESET_CARRY_OVER = 0.45;
 
+/** Winters after a reset in which a team that got the rules wrong can still rework its car. */
+const REWORK_WINTERS = 2;
+
+/** Year of the most recent reset that is no more than REWORK_WINTERS seasons before nextYear. */
+function recentReset(nextYear: number): number | null {
+  for (let back = 1; back <= REWORK_WINTERS; back++) {
+    if (isRegulationReset(nextYear - back)) return nextYear - back;
+  }
+  return null;
+}
+
+/**
+ * Chance that a team well off the pace finds the right concept over a winter
+ * early in a set of rules. Big technical departments find it more often, which
+ * is how a top team can recover from one bad year.
+ */
+export function reworkChance(technicalStaff: number): number {
+  return Math.min(0.6, Math.max(0.05, 0.15 + (technicalStaff - 75) * 0.025));
+}
+
 function averageCar(team: Team): number {
   return CAR_STAT_KEYS.reduce((s, k) => s + team.car[k], 0) / CAR_STAT_KEYS.length;
 }
@@ -131,6 +151,8 @@ export function evolveTeamsForNewSeason(state: GameState, nextYear: number, rng:
   const order = constructorStandings(state.results).map((r) => r.id);
   const reset = isRegulationReset(nextYear);
   const fieldAverage = active.reduce((s, t) => s + averageCar(t), 0) / Math.max(1, active.length);
+  const bestCar = Math.max(...active.map(averageCar));
+  const resetYear = reset ? null : recentReset(nextYear);
 
   if (reset) addNews(state, 'regulation', `New technical regulations arrive for ${nextYear}: every car is a clean sheet.`);
 
@@ -150,7 +172,12 @@ export function evolveTeamsForNewSeason(state: GameState, nextYear: number, rng:
       }
     } else {
       // How well this winter's update works out, shared by every area of the car.
-      const concept = rng.normal(0, 1.6);
+      let concept = rng.normal(0, 1.6);
+      const gap = bestCar - strength;
+      if (resetYear !== null && gap > 2.5 && rng.chance(reworkChance(team.staff.technical))) {
+        concept += gap * rng.range(0.7, 1.05);
+        addNews(state, 'regulation', `${teamName(state, team.id)} have found the answer to the ${resetYear} rules: their reworked car closes the gap to the front.`, [], [team.id]);
+      }
       for (const key of CAR_STAT_KEYS) {
         if (key === 'pitCrew') continue;
         const carryOver = team.car[key] + (fieldAverage - strength) * 0.15 + concept + rng.normal(0, 1);
