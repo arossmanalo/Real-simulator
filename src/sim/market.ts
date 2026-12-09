@@ -1,5 +1,6 @@
 import { careerTotals, fullCareer } from './career';
 import { addNews, driverName, teamName } from './news';
+import { careerDriverId, managedTeamId } from './player';
 import { salaryFor } from './newGame';
 import { ageInSeason, overall } from './ratings';
 import type { Rng } from './rng';
@@ -59,8 +60,10 @@ function juniorLinked(state: GameState, driverId: string, team: Team, year: numb
 // Retirements
 
 export function retireDrivers(state: GameState, nextYear: number, rng: Rng): void {
+  const playerDriver = careerDriverId(state);
   for (const driver of Object.values(state.drivers)) {
-    if (driver.status === 'retired' || driver.status === 'junior') continue;
+    // The player decides when their own driver retires.
+    if (driver.status === 'retired' || driver.status === 'junior' || driver.id === playerDriver) continue;
     const age = ageInSeason(driver, nextYear);
     const rating = overall(driver);
     const underContract = contractsCovering(state, nextYear, 'race').some((c) => c.driverId === driver.id);
@@ -201,9 +204,12 @@ export function runDriverMarket(state: GameState, nextYear: number, rng: Rng): v
   const reviews = reviewSeason(state.results, state.drivers);
   const activeTeams = Object.values(state.teams).filter((t) => t.active);
   const desirability = new Map(activeTeams.map((t) => [t.id, teamDesirability(t, state)]));
+  // The player's team signs its own drivers; the AI market leaves its seats alone.
+  const playerTeam = managedTeamId(state);
 
   // Teams release drivers who were clearly beaten, even with time left on the deal.
   for (const contract of contractsCovering(state, nextYear, 'race')) {
+    if (contract.teamId === playerTeam) continue;
     const review = reviews.get(contract.driverId);
     if (!review || review.races < 10 || review.teamId !== contract.teamId) continue;
     if (review.headToHead <= 0.2 && review.points < review.teammatePoints * 0.35 && rng.chance(0.5)) {
@@ -223,7 +229,7 @@ export function runDriverMarket(state: GameState, nextYear: number, rng: Rng): v
   const buyOuts = new Map<string, Contract>();
   for (const contract of contractsCovering(state, nextYear, 'race')) {
     const driver = state.drivers[contract.driverId];
-    if (!driver || contract.endYear < nextYear) continue;
+    if (!driver || contract.endYear < nextYear || contract.teamId === playerTeam) continue;
     const value = driverValue(driver, nextYear, reviews.get(driver.id));
     const own = desirability.get(contract.teamId) ?? 0;
     if (value >= 88 && bestDesirability - own >= 25 && rng.chance(0.4)) buyOuts.set(driver.id, contract);
@@ -233,6 +239,7 @@ export function runDriverMarket(state: GameState, nextYear: number, rng: Rng): v
     const seated = new Set(contractsCovering(state, nextYear, 'race').map((c) => c.driverId));
     const openSeats = new Map<string, number>();
     for (const team of activeTeams) {
+      if (team.id === playerTeam) continue;
       const taken = contractsCovering(state, nextYear, 'race').filter((c) => c.teamId === team.id).length;
       if (taken < 2) openSeats.set(team.id, 2 - taken);
     }

@@ -379,6 +379,8 @@ export interface ManagerState {
   name: string;
   /** Team the player runs; null while out of a job. */
   teamId: string | null;
+  /** Season the player took charge of their current team. */
+  sinceYear: number;
   /** 0–100. How highly the paddock rates the player as a manager. */
   reputation: number;
   /** 0–100. The board's patience; the player is sacked when it runs out. */

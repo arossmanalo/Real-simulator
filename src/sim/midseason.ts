@@ -1,6 +1,7 @@
 import { activeContracts } from './entrants';
 import { endContract, signContract } from './market';
 import { addNews, driverName, teamName } from './news';
+import { managedTeamId } from './player';
 import type { Rng } from './rng';
 import type { Driver, GameState, Team } from './types';
 import { driverValue, reviewSeason } from './valuation';
@@ -31,8 +32,9 @@ export function considerMidSeasonDrops(state: GameState, rng: Rng): void {
   const year = state.year;
   const raceContracts = activeContracts(state, 'race');
 
+  const playerTeam = managedTeamId(state);
   for (const team of Object.values(state.teams)) {
-    if (!team.active || droppedThisSeason(state, team.id)) continue;
+    if (!team.active || team.id === playerTeam || droppedThisSeason(state, team.id)) continue;
     for (const contract of raceContracts.filter((c) => c.teamId === team.id)) {
       const review = reviews.get(contract.driverId);
       const driver = state.drivers[contract.driverId];

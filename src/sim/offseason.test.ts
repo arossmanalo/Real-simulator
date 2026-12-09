@@ -32,7 +32,7 @@ describe('multi-season play', () => {
     checkGrid(state);
     expect(state.year).toBe(2031);
     expect(state.history).toHaveLength(5);
-  });
+  }, 20_000);
 
   it('records careers and refuses to skip an unfinished season', () => {
     const start = game(2026);

@@ -1,6 +1,7 @@
 import { buildDriver, DRIVER_PROFILES, isInPool } from '../data/drivers';
 import { GROWTH_PER_YEAR, rollSeasonForm, SKILL_KEYS } from './aging';
 import { addNews, driverName } from './news';
+import { careerDriverId } from './player';
 import { makeCode, randomName } from './names';
 import { ageInSeason, clampRating, overall } from './ratings';
 import type { Rng } from './rng';
@@ -89,8 +90,9 @@ export function addNewTalent(state: GameState, year: number, rng: Rng): void {
 
 /** Juniors who are not going to make it leave the pool, keeping it a manageable size. */
 export function pruneJuniors(state: GameState, year: number): void {
+  const playerDriver = careerDriverId(state);
   for (const driver of Object.values(state.drivers)) {
-    if (driver.status !== 'junior') continue;
+    if (driver.status !== 'junior' || driver.id === playerDriver) continue;
     const age = ageInSeason(driver, year);
     if ((age >= 24 && overall(driver) < 78) || age >= 27) {
       driver.status = 'retired';

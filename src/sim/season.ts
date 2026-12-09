@@ -1,4 +1,5 @@
 import { getTrack } from '../data/tracks';
+import { generateCareerOffers } from './careerMode';
 import { developCarsAfterWeekend } from './development';
 import { currentEntrants } from './entrants';
 import { considerMidSeasonDrops } from './midseason';
@@ -80,6 +81,7 @@ function closeWeekend(state: GameState, weekend: WeekendInProgress, round: Calen
   }
   developCarsAfterWeekend(state, rng);
   considerMidSeasonDrops(state, rng);
+  if (isSeasonComplete(state)) generateCareerOffers(state, rng);
 }
 
 /** Marks a session finished; finishing the race closes the weekend. */

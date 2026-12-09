@@ -1,7 +1,9 @@
 import { SEASONS, seasonDataFor } from '../data/seasons';
 import { ageAllDrivers } from './aging';
+import { applyTraining } from './careerMode';
 import { evolveTeamsForNewSeason } from './development';
 import { endContract, refreshStatuses, retireDrivers, runDriverMarket, signReserves } from './market';
+import { makeJobOffers, reviewManagerSeason, setBoardTarget } from './manager';
 import { calendarFromData, teamFromData } from './newGame';
 import { addNews } from './news';
 import { Rng } from './rng';
@@ -66,13 +68,21 @@ export function startNextSeason(prev: GameState): GameState {
   state.history.push(summary);
   recordCareers(state, summary);
   announceChampions(state, summary);
+  reviewManagerSeason(state);
 
   applyRealTeamChanges(state, nextYear);
+  if (state.manager?.teamId && !state.teams[state.manager.teamId]?.active) {
+    addNews(state, 'team', `${state.manager.name} is out of a job: the team has left the grid.`);
+    state.manager.teamId = null;
+  }
   retireDrivers(state, nextYear, rng);
   runDriverMarket(state, nextYear, rng);
+  makeJobOffers(state, rng);
   signReserves(state, nextYear);
   evolveTeamsForNewSeason(state, nextYear, rng);
   ageAllDrivers(state, nextYear, rng);
+  applyTraining(state);
+  if (state.career) state.career.offers = [];
   pruneJuniors(state, nextYear);
   addNewTalent(state, nextYear, rng);
   refreshStatuses(state, nextYear);
@@ -82,6 +92,7 @@ export function startNextSeason(prev: GameState): GameState {
   state.results = [];
   state.nextRound = 0;
   state.weatherOverrides = {};
+  setBoardTarget(state);
   state.rngState = rng.state;
   return state;
 }

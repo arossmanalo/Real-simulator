@@ -1,5 +1,6 @@
 import { getTrack } from '../data/tracks';
 import { addNews, teamName } from './news';
+import { managedTeamId } from './player';
 import { clampRating } from './ratings';
 import type { Rng } from './rng';
 import { isRegulationReset, rulesForYear } from './rules';
@@ -58,12 +59,15 @@ function upcomingDemand(state: GameState): Record<CarStatKey, number> {
  */
 export function developCarsAfterWeekend(state: GameState, rng: Rng): void {
   const demand = upcomingDemand(state);
+  const playerTeam = managedTeamId(state);
   for (const team of Object.values(state.teams)) {
     if (!team.active) continue;
     team.devBank += developmentRate(team, state.year) * rng.range(0.7, 1.3);
     if (team.devBank < 1) continue;
 
-    const area = rng.weighted(UPGRADE_AREAS, (key) => (100 - team.car[key]) * demand[key]);
+    const chosen = team.id === playerTeam ? (state.manager?.devFocus ?? null) : null;
+    const engineersPick = rng.weighted(UPGRADE_AREAS, (key) => (100 - team.car[key]) * demand[key]);
+    const area = chosen && chosen !== 'pitCrew' ? chosen : engineersPick;
     const points = team.devBank;
     team.devBank = 0;
     let delta = 0;
@@ -85,7 +89,8 @@ export function developCarsAfterWeekend(state: GameState, rng: Rng): void {
   if (state.nextRound === half && isRegulationReset(state.year + 1)) {
     const order = constructorStandings(state.results).map((r) => r.id);
     for (const team of Object.values(state.teams)) {
-      if (!team.active) continue;
+      // The player decides their own split between this car and next year's.
+      if (!team.active || team.id === playerTeam) continue;
       const position = order.indexOf(team.id) + 1 || order.length;
       team.nextYearFocus = position <= 2 ? rng.range(0.1, 0.25) : rng.range(0.3, 0.6);
       if (team.nextYearFocus >= 0.3) {
