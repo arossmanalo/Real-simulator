@@ -4,6 +4,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { DriverPage, DriversPage } from './pages/DriversPage';
 import { GodModePage } from './pages/GodModePage';
 import { HistoryPage } from './pages/HistoryPage';
+import { HqPage } from './pages/HqPage';
 import { NewsPage } from './pages/NewsPage';
 import { SavesPage } from './pages/SavesPage';
 import { StandingsPage } from './pages/StandingsPage';
@@ -28,6 +29,7 @@ export function App() {
           <Route path="news" element={<NewsPage />} />
           <Route path="history" element={<HistoryPage />} />
           <Route path="god" element={<GodModePage />} />
+          <Route path="hq" element={<HqPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

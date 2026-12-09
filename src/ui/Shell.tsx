@@ -86,6 +86,9 @@ export function Shell() {
           </div>
         </div>
         <nav className="shell-nav" aria-label="Game sections">
+          {game.mode !== 'watch' && (
+            <NavLink to="/game/hq">{game.mode === 'manager' ? 'Team HQ' : 'My career'}</NavLink>
+          )}
           {NAV.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end}>{item.label}</NavLink>
           ))}

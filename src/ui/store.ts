@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { createNewGame, type NewGameOptions } from '../sim/newGame';
+import type { NewGameOptions } from '../sim/newGame';
 import { addNews } from '../sim/news';
 import { startNextSeason } from '../sim/offseason';
 import {
@@ -10,6 +10,7 @@ import {
   runNextSession,
   skipNextSession,
 } from '../sim/season';
+import { startGame, type ModeSetup } from '../sim/startGame';
 import type { GameState } from '../sim/types';
 import { loadSave, writeSave } from '../storage/saves';
 
@@ -17,7 +18,7 @@ interface GameStore {
   game: GameState | null;
   busy: boolean;
   error: string | null;
-  start: (options: Omit<NewGameOptions, 'id' | 'createdAt'>) => Promise<void>;
+  start: (options: Omit<NewGameOptions, 'id' | 'createdAt'>, setup: ModeSetup) => Promise<void>;
   open: (id: string) => Promise<void>;
   adopt: (state: GameState) => Promise<void>;
   close: () => void;
@@ -31,6 +32,12 @@ interface GameStore {
   nextSeason: () => Promise<void>;
   /** God-mode change: applies the edit to a copy, logs it in the news and saves. */
   edit: (description: string, apply: (draft: GameState) => void) => Promise<void>;
+  /**
+   * A decision of the player's (signing, upgrade focus, race call): applies it
+   * to a copy and saves. Resolves with what the action reports, or null if it
+   * could not run.
+   */
+  act: <T>(apply: (draft: GameState) => T) => Promise<T | null>;
   clearError: () => void;
 }
 
@@ -75,10 +82,10 @@ export const useGame = create<GameStore>((set, get) => {
     busy: false,
     error: null,
 
-    start: async (options) => {
+    start: async (options, setup) => {
       set({ busy: true, error: null });
       try {
-        const game = createNewGame({ ...options, id: crypto.randomUUID(), createdAt: new Date().toISOString() });
+        const game = startGame({ ...options, id: crypto.randomUUID(), createdAt: new Date().toISOString() }, setup);
         await writeSave(game);
         set({ game });
         remember(game.id);
@@ -136,6 +143,16 @@ export const useGame = create<GameStore>((set, get) => {
         addNews(draft, 'godMode', description);
         return draft;
       }),
+
+    act: async <T,>(apply: (draft: GameState) => T): Promise<T | null> => {
+      let result: T | null = null;
+      await run((s) => {
+        const draft = structuredClone(s);
+        result = apply(draft);
+        return draft;
+      });
+      return result;
+    },
 
     clearError: () => set({ error: null }),
   };

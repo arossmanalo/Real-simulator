@@ -1,0 +1,132 @@
+import { Link } from 'react-router-dom';
+import { acceptCareerOffer, declineCareerOffers, setTrainingFocus, TRAINING_GAIN } from '../../sim/careerMode';
+import { activeContracts } from '../../sim/entrants';
+import { ageInSeason, overall } from '../../sim/ratings';
+import { isSeasonComplete } from '../../sim/season';
+import { driverStandings } from '../../sim/standings';
+import { DRIVER_STAT_KEYS, type CareerState, type GameState, type TrainableStat } from '../../sim/types';
+import { NewsFeed } from '../components/NewsFeed';
+import { RaceCallsPanel } from '../components/RaceCallsPanel';
+import { TeamLink } from '../components/links';
+import { StatBars } from '../components/StatBars';
+import { money, ordinal } from '../format';
+import { DRIVER_STAT_LABELS, STATUS_LABELS } from '../labels';
+import { useGame } from '../store';
+
+const TRAINABLE: TrainableStat[] = DRIVER_STAT_KEYS.filter((k): k is TrainableStat => k !== 'experience');
+
+export function CareerPage({ game, career }: { game: GameState; career: CareerState }) {
+  const act = useGame((s) => s.act);
+  const busy = useGame((s) => s.busy);
+  const driver = game.drivers[career.driverId];
+  if (!driver) return <div className="notice">Your driver is missing from this save.</div>;
+
+  const contracts = activeContracts(game).filter((c) => c.driverId === driver.id);
+  const seat = contracts.find((c) => c.role === 'race');
+  const reserve = contracts.find((c) => c.role === 'reserve');
+  const nextYear = game.year + 1;
+  const nextDeal = game.contracts.find((c) => c.driverId === driver.id && c.startYear <= nextYear && c.endYear >= nextYear);
+  const standings = driverStandings(game.results);
+  const position = standings.findIndex((r) => r.id === driver.id) + 1;
+  const points = standings.find((r) => r.id === driver.id)?.points ?? 0;
+  const done = isSeasonComplete(game);
+  const latest = game.news.filter((n) => n.driverIds.includes(driver.id)).slice(-6).reverse();
+
+  return (
+    <div className="stack">
+      <header className="page-head" style={{ marginBottom: 0 }}>
+        <div>
+          <p className="label">Career · {STATUS_LABELS[driver.status]}</p>
+          <h1>
+            <Link to={`/game/drivers/${driver.id}`}>{driver.firstName} {driver.lastName}</Link>
+          </h1>
+          <p className="dim">
+            {seat ? <>Race driver for <TeamLink game={game} id={seat.teamId} /></> : reserve ? <>Reserve for <TeamLink game={game} id={reserve.teamId} /></> : 'No race seat this season'}
+          </p>
+        </div>
+      </header>
+
+      <div className="statline">
+        <div><p className="label">Age</p><p className="value num">{ageInSeason(driver, game.year)}</p></div>
+        <div><p className="label">Overall</p><p className="value num">{overall(driver)}</p></div>
+        <div><p className="label">Ceiling</p><p className="value num">{driver.hidden.potential}</p></div>
+        <div><p className="label">{game.year} position</p><p className="value num">{position > 0 && points > 0 ? ordinal(position) : '–'}</p></div>
+        <div><p className="label">Points</p><p className="value num">{points}</p></div>
+      </div>
+
+      <section>
+        <h2>Contract offers</h2>
+        {career.offers.length === 0 ? (
+          <p className="dim" style={{ maxWidth: '70ch' }}>
+            {!done && 'Teams with a seat open make their offers after the last race. They pick from everyone available, so results this season matter. A bigger team may also try to buy you out of a running contract.'}
+            {done && nextDeal && `No better team made an offer. You stay with ${game.teams[nextDeal.teamId]?.name ?? nextDeal.teamId} in ${nextYear}.`}
+            {done && !nextDeal && 'No team made an offer. Without a deal for next season the driver market decides where you go, if anywhere.'}
+            {!done && nextDeal && ` You are signed for ${nextYear} with ${game.teams[nextDeal.teamId]?.name ?? nextDeal.teamId}.`}
+          </p>
+        ) : (
+          <>
+            <div className="table-wrap">
+              <table className="timing">
+                <thead><tr><th>Team</th><th>Role</th><th className="r">Years</th><th className="r">Salary</th><th /></tr></thead>
+                <tbody>
+                  {career.offers.map((o, i) => (
+                    <tr key={`${o.teamId}-${o.role}`}>
+                      <td><TeamLink game={game} id={o.teamId} /></td>
+                      <td>{o.role === 'race' ? 'Race seat' : 'Reserve'}</td>
+                      <td className="r">{o.years}</td>
+                      <td className="r">{money(o.salaryK)}</td>
+                      <td className="r">
+                        <button className="primary" disabled={busy} onClick={() => void act((d) => acceptCareerOffer(d, i))}>Sign</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="faint" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--s-2)' }}>
+              Signing replaces any deal you have for {nextYear}.{' '}
+              <button className="ghost" onClick={() => void act((d) => declineCareerOffers(d))}>Turn them all down</button>
+            </p>
+          </>
+        )}
+      </section>
+
+      {latest.length > 0 && (
+        <section>
+          <h2>Latest</h2>
+          <NewsFeed game={game} items={latest} showWhen />
+        </section>
+      )}
+
+      <section>
+        <h2>Race instructions</h2>
+        <RaceCallsPanel game={game} driverIds={seat ? [driver.id] : []} />
+      </section>
+
+      <section>
+        <h2>Winter training</h2>
+        <label className="field" style={{ maxWidth: 360 }}>
+          <span>Focus</span>
+          <select
+            value={career.trainingFocus ?? ''}
+            onChange={(e) => {
+              const focus = TRAINABLE.find((k) => k === e.target.value) ?? null;
+              void act((d) => setTrainingFocus(d, focus));
+            }}
+          >
+            <option value="">All-round (a little on every skill)</option>
+            {TRAINABLE.map((k) => (
+              <option key={k} value={k}>{DRIVER_STAT_LABELS[k]} (now {Math.round(driver.stats[k])})</option>
+            ))}
+          </select>
+        </label>
+        <p className="dim" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--s-2)', maxWidth: '70ch' }}>
+          Each winter the focus skill gains {TRAINING_GAIN} extra points on top of normal growth.
+        </p>
+        <div style={{ marginTop: 'var(--s-4)', maxWidth: 520 }}>
+          <StatBars rows={DRIVER_STAT_KEYS.map((k) => ({ label: DRIVER_STAT_LABELS[k], value: driver.stats[k] }))} />
+        </div>
+      </section>
+    </div>
+  );
+}

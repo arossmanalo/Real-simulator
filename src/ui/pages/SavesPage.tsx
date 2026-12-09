@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SEASONS, startableYears } from '../../data/seasons';
 import { deleteSave, exportSave, listSaves, loadSave, parseSaveFile, type SaveMeta } from '../../storage/saves';
+import { NewGameForm } from '../components/NewGameForm';
 import { useGame } from '../store';
 
 function download(name: string, text: string) {
@@ -14,16 +14,11 @@ function download(name: string, text: string) {
 }
 
 export function SavesPage() {
-  const years = startableYears();
-  const [year, setYear] = useState(years[years.length - 1] ?? 2026);
-  const [seed, setSeed] = useState(() => Math.random().toString(36).slice(2, 8));
-  const [name, setName] = useState('');
   const [saves, setSaves] = useState<SaveMeta[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const { start, open, adopt } = useGame.getState();
-  const busy = useGame((s) => s.busy);
+  const { open, adopt } = useGame.getState();
   const storeError = useGame((s) => s.error);
 
   const refresh = () =>
@@ -34,8 +29,6 @@ export function SavesPage() {
   useEffect(() => {
     void refresh();
   }, []);
-
-  const season = SEASONS[year];
 
   return (
     <main className="stack" style={{ maxWidth: 960 }}>
@@ -52,39 +45,7 @@ export function SavesPage() {
 
       <section>
         <h2 style={{ marginBottom: 'var(--s-3)' }}>New game</h2>
-        <form
-          className="toolbar"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void start({ startYear: year, seedText: seed, name: name.trim() || `${year} start` }).then(() => {
-              if (useGame.getState().game) navigate('/game');
-            });
-          }}
-        >
-          <label className="field">
-            <span>Starting season</span>
-            <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
-              {years.map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Save name</span>
-            <input value={name} placeholder={`${year} start`} onChange={(e) => setName(e.target.value)} />
-          </label>
-          <label className="field">
-            <span>Seed (same seed, same story)</span>
-            <input value={seed} onChange={(e) => setSeed(e.target.value)} required />
-          </label>
-          <button className="primary" type="submit" disabled={busy}>Start in {year}</button>
-        </form>
-        {season && (
-          <p className="faint" style={{ marginTop: 'var(--s-2)', fontSize: 'var(--text-sm)' }}>
-            {season.teams.length} teams, {season.calendar.length} rounds,{' '}
-            {season.calendar.filter((r) => r[2]).length} sprint weekends.
-          </p>
-        )}
+        <NewGameForm />
       </section>
 
       <section>
