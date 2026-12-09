@@ -23,15 +23,28 @@ interface LivePlaybackProps {
   live?: LiveOptions;
 }
 
-/** Advances `progress` by real time while playing; stops at the flag. */
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Advances `progress` by real time while playing and stops at the flag.
+ * With reduced motion it waits for the player to start, then jumps a whole
+ * lap at a time instead of moving the cars smoothly.
+ */
 function usePlayback(laps: number, autoplay: boolean) {
+  const [reducedMotion] = useState(prefersReducedMotion);
   const [progress, setProgress] = useState(0);
-  const [wantsToPlay, setPlaying] = useState(autoplay);
+  const [wantsToPlay, setPlaying] = useState(autoplay && !reducedMotion);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const playing = wantsToPlay && progress < laps;
 
   useEffect(() => {
     if (!playing) return;
+    if (reducedMotion) {
+      const nextLap = () => setProgress((current) => Math.min(laps, Math.floor(current) + 1));
+      const timer = setInterval(nextLap, 1000 / speed);
+      return () => clearInterval(timer);
+    }
     let frame = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -42,7 +55,7 @@ function usePlayback(laps: number, autoplay: boolean) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [playing, speed, laps]);
+  }, [playing, speed, laps, reducedMotion]);
 
   return { progress, setProgress, playing, setPlaying, speed, setSpeed };
 }
@@ -130,14 +143,6 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
             {lap === 0 ? 'Starting grid' : STATUS_LABEL[snapshot?.status ?? 'green']}
             {snapshot?.weather === 'wet' ? ' · Wet' : ''}
           </p>
-          <TrackMap
-            game={game}
-            trackId={trackId}
-            cars={carsAt(record, progress, baseLapTime)}
-            teamOf={teamOf}
-            highlighted={inBattle}
-            labelled={topThree}
-          />
           <section className={`battles${battles.length > 0 ? ' active' : ''}`} aria-live="polite">
             <h3>On-track battles</h3>
             {battles.length === 0 ? (
@@ -155,6 +160,14 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
               </ul>
             )}
           </section>
+          <TrackMap
+            game={game}
+            trackId={trackId}
+            cars={carsAt(record, progress, baseLapTime)}
+            teamOf={teamOf}
+            highlighted={inBattle}
+            labelled={topThree}
+          />
         </div>
 
         <div className="table-wrap">

@@ -648,10 +648,6 @@ table.timing tr.out td {
   stroke-linejoin: round;
 }
 
-.track-start {
-  fill: var(--text);
-}
-
 .car {
   stroke: var(--bg);
   stroke-width: 3;

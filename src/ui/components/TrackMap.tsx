@@ -25,9 +25,6 @@ export function TrackMap({ game, trackId, cars, teamOf, highlighted, labelled }:
   if (!outline || !path) return <p className="faint">No map for this circuit.</p>;
 
   const d = `M${path.points.map(([x, y]) => `${x},${y}`).join('L')}Z`;
-  const [sx, sy] = pointAt(path, 0);
-  const [nx, ny] = pointAt(path, 0.004);
-  const angle = (Math.atan2(ny - sy, nx - sx) * 180) / Math.PI;
   // Leaders are drawn last so they sit on top of a car they are lapping.
   const drawOrder = [...cars].reverse();
 
@@ -39,14 +36,6 @@ export function TrackMap({ game, trackId, cars, teamOf, highlighted, labelled }:
         aria-label="Track map showing where each car is"
       >
         <path className="track-line" d={d} />
-        <rect
-          className="track-start"
-          x={-3}
-          y={-22}
-          width={6}
-          height={44}
-          transform={`translate(${sx} ${sy}) rotate(${angle})`}
-        />
         {drawOrder.map((car) => {
           const [x, y] = pointAt(path, car.distance);
           const driver = game.drivers[car.driverId];
