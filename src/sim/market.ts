@@ -3,7 +3,7 @@ import { salaryFor } from './newGame';
 import { ageInSeason, overall } from './ratings';
 import type { Rng } from './rng';
 import type { Contract, Driver, GameState, Team } from './types';
-import { driverValue, reviewSeason, teamDesirability, type SeasonReview } from './valuation';
+import { driverValue, headToHeadSurplus, reviewSeason, teamDesirability, type SeasonReview } from './valuation';
 
 /** Teams will not sign a race driver below this value while better options exist. */
 const MIN_RACE_VALUE = 70;
@@ -99,7 +99,7 @@ interface Candidate {
 
 function teamValuation(state: GameState, team: Team, c: Candidate, nextYear: number): number {
   let value = driverValue(c.driver, nextYear, c.review);
-  if (c.previousTeamId === team.id) value += (c.review?.headToHead ?? 0.5) >= 0.35 ? 3 : -4;
+  if (c.previousTeamId === team.id) value += (c.review ? headToHeadSurplus(c.review) : 0) >= -0.15 ? 3 : -4;
   if (juniorLinked(state, c.driver.id, team, state.year)) value += 4;
   if (salaryFor(c.driver) > team.budgetM * 1000 * 0.4) value -= 15;
   return value;
@@ -199,7 +199,7 @@ function isEligibleRookie(driver: Driver, year: number): boolean {
 }
 
 export function runDriverMarket(state: GameState, nextYear: number, rng: Rng): void {
-  const reviews = reviewSeason(state.results);
+  const reviews = reviewSeason(state.results, state.drivers);
   const activeTeams = Object.values(state.teams).filter((t) => t.active);
   const desirability = new Map(activeTeams.map((t) => [t.id, teamDesirability(t, state)]));
 
@@ -322,7 +322,7 @@ function announceSigning(state: GameState, driver: Driver, candidate: Candidate,
 
 /** Every team keeps one reserve driver on a one-year deal. */
 export function signReserves(state: GameState, nextYear: number): void {
-  const reviews = reviewSeason(state.results);
+  const reviews = reviewSeason(state.results, state.drivers);
   for (const team of Object.values(state.teams)) {
     if (!team.active) continue;
     if (contractsCovering(state, nextYear, 'reserve').some((c) => c.teamId === team.id)) continue;

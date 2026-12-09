@@ -27,7 +27,7 @@ export function considerMidSeasonDrops(state: GameState, rng: Rng): void {
   const roundsLeft = state.calendar.length - state.nextRound;
   if (state.nextRound < MIN_RACES_BEFORE_DROP || roundsLeft < 3) return;
 
-  const reviews = reviewSeason(state.results);
+  const reviews = reviewSeason(state.results, state.drivers);
   const year = state.year;
   const raceContracts = activeContracts(state, 'race');
 
@@ -40,7 +40,8 @@ export function considerMidSeasonDrops(state: GameState, rng: Rng): void {
       const struggling = review.headToHead <= 0.25 && review.teammatePoints >= 15 && review.points <= review.teammatePoints * 0.3;
       if (!struggling || !rng.chance(DROP_CHANCE)) continue;
 
-      const ownValue = driverValue(driver, year, review);
+      // Mid-season patience runs on raw results, whoever the teammate is.
+      const ownValue = driverValue(driver, year, { ...review, expectedHeadToHead: 0.5 });
       const juniorTeam = juniorTeamOf(state, team);
       const seatedIds = new Set(activeContracts(state, 'race').map((c) => c.driverId));
       const reserveIds = new Set(activeContracts(state, 'reserve').filter((c) => c.teamId === team.id).map((c) => c.driverId));

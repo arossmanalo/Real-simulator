@@ -11,21 +11,50 @@ export interface SeasonReview {
   teammatePoints: number;
   /** Share of head-to-head race finishes ahead of the teammate, 0–1. */
   headToHead: number;
+  /**
+   * Head-to-head share the two drivers' ratings predicted, so losing to a
+   * much better teammate does not count as failing.
+   */
+  expectedHeadToHead: number;
   /** Races the teammate was beaten / races compared, e.g. "3–14". */
   headToHeadText: string;
   dnfs: number;
 }
 
-export function reviewSeason(results: WeekendResult[]): Map<string, SeasonReview> {
+/** Rating gap that makes a driver beat their teammate about 73% of the time. */
+const HEAD_TO_HEAD_SCALE = 3.5;
+
+function expectedShare(driver: Driver | undefined, mate: Driver | undefined): number {
+  if (!driver || !mate) return 0.5;
+  return 1 / (1 + Math.exp(-(overall(driver) - overall(mate)) / HEAD_TO_HEAD_SCALE));
+}
+
+/** How far a driver beat (positive) or fell short of (negative) the expected head-to-head. */
+export function headToHeadSurplus(review: SeasonReview): number {
+  return review.headToHead - review.expectedHeadToHead;
+}
+
+export function reviewSeason(results: WeekendResult[], drivers: Record<string, Driver>): Map<string, SeasonReview> {
   const reviews = new Map<string, SeasonReview>();
   const ahead = new Map<string, number>();
   const compared = new Map<string, number>();
+  const expected = new Map<string, number>();
   for (const weekend of results) {
     const entries = weekend.race.entries;
     for (const e of entries) {
       let r = reviews.get(e.driverId);
       if (!r) {
-        r = { driverId: e.driverId, teamId: e.teamId, races: 0, points: 0, teammatePoints: 0, headToHead: 0.5, headToHeadText: '', dnfs: 0 };
+        r = {
+          driverId: e.driverId,
+          teamId: e.teamId,
+          races: 0,
+          points: 0,
+          teammatePoints: 0,
+          headToHead: 0.5,
+          expectedHeadToHead: 0.5,
+          headToHeadText: '',
+          dnfs: 0,
+        };
         reviews.set(e.driverId, r);
       }
       r.teamId = e.teamId;
@@ -36,6 +65,8 @@ export function reviewSeason(results: WeekendResult[]): Map<string, SeasonReview
       if (!mate) continue;
       r.teammatePoints += mate.points;
       compared.set(e.driverId, (compared.get(e.driverId) ?? 0) + 1);
+      const share = expectedShare(drivers[e.driverId], drivers[mate.driverId]);
+      expected.set(e.driverId, (expected.get(e.driverId) ?? 0) + share);
       if (e.position < mate.position) ahead.set(e.driverId, (ahead.get(e.driverId) ?? 0) + 1);
     }
     for (const e of weekend.sprint?.entries ?? []) {
@@ -49,6 +80,7 @@ export function reviewSeason(results: WeekendResult[]): Map<string, SeasonReview
     const n = compared.get(r.driverId) ?? 0;
     const won = ahead.get(r.driverId) ?? 0;
     r.headToHead = n > 0 ? won / n : 0.5;
+    r.expectedHeadToHead = n > 0 ? (expected.get(r.driverId) ?? 0) / n : 0.5;
     r.headToHeadText = `${won}–${n - won}`;
   }
   return reviews;
@@ -57,14 +89,14 @@ export function reviewSeason(results: WeekendResult[]): Map<string, SeasonReview
 /**
  * What a team thinks a driver is worth: current level, plus upside for the
  * young, minus a penalty for drivers getting old, adjusted by how they did
- * against their teammate.
+ * against their teammate compared with what their ratings predicted.
  */
 export function driverValue(driver: Driver, year: number, review: SeasonReview | undefined): number {
   const age = ageInSeason(driver, year);
   const current = overall(driver);
   const upside = age < 25 ? Math.max(0, driver.hidden.potential - current) * 0.45 : 0;
   const agePenalty = age > 33 ? (age - 33) * 1.5 : 0;
-  const form = review && review.races >= 5 ? (review.headToHead - 0.5) * 8 : 0;
+  const form = review && review.races >= 5 ? headToHeadSurplus(review) * 8 : 0;
   return current + upside - agePenalty + form;
 }
 
