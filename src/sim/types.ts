@@ -360,7 +360,55 @@ export interface NewsItem {
   teamIds: string[];
 }
 
-export const SAVE_VERSION = 2;
+export type GameMode = 'watch' | 'manager' | 'career';
+
+/** Skills a career driver can train; experience only comes from racing. */
+export type TrainableStat = Exclude<DriverStatKey, 'experience'>;
+
+export type PacePlan = 'push' | 'balanced' | 'conserve';
+export type StopPlan = 'auto' | 'one' | 'two';
+
+/** Pre-race instructions for one car: how hard to drive and how many stops to plan. */
+export interface RaceCall {
+  pace: PacePlan;
+  stops: StopPlan;
+}
+
+/** The player as a team principal. */
+export interface ManagerState {
+  name: string;
+  /** Team the player runs; null while out of a job. */
+  teamId: string | null;
+  /** 0–100. How highly the paddock rates the player as a manager. */
+  reputation: number;
+  /** 0–100. The board's patience; the player is sacked when it runs out. */
+  confidence: number;
+  /** Constructors' position the board expects this season, set when the season starts. */
+  expectedPosition: number | null;
+  /** Car area the player wants upgrades aimed at; null lets the engineers choose. */
+  devFocus: CarStatKey | null;
+  /** Teams offering the player a job, by id. */
+  offers: string[];
+}
+
+/** A team's offer of a race seat to the career driver for the coming season. */
+export interface CareerOffer {
+  teamId: string;
+  role: ContractRole;
+  years: number;
+  salaryK: number;
+}
+
+/** The player as one driver. */
+export interface CareerState {
+  driverId: string;
+  /** Skill the driver works on over the winter; null spreads training evenly. */
+  trainingFocus: TrainableStat | null;
+  /** Offers for next season, open once the current season is over. */
+  offers: CareerOffer[];
+}
+
+export const SAVE_VERSION = 3;
 
 export interface GameState {
   version: typeof SAVE_VERSION;
@@ -386,4 +434,9 @@ export interface GameState {
   weatherOverrides: Record<number, Weather>;
   /** The next weekend, while the player is part-way through it. */
   weekend: WeekendInProgress | null;
+  mode: GameMode;
+  manager: ManagerState | null;
+  career: CareerState | null;
+  /** Standing race instructions the player gave, keyed by driver id. Cars without one run the default plan. */
+  raceCalls: Record<string, RaceCall>;
 }

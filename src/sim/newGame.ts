@@ -126,5 +126,9 @@ export function createNewGame(options: NewGameOptions): GameState {
     nextNewsId: 1,
     weatherOverrides: {},
     weekend: null,
+    mode: 'watch',
+    manager: null,
+    career: null,
+    raceCalls: {},
   };
 }

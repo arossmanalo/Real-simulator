@@ -29,10 +29,22 @@ describe('save files', () => {
       return copy;
     });
     const upgraded = parseSaveFile(JSON.stringify(old));
-    expect(upgraded.version).toBe(2);
+    expect(upgraded.version).toBe(3);
     expect(upgraded.weekend).toBeNull();
     expect(upgraded.results[0]?.practice).toEqual([]);
     expect(upgraded.results[0]?.race).toEqual(played.results[0]?.race);
+  });
+
+  it('opens a version 2 save from before game modes in watch mode', () => {
+    const old: Record<string, unknown> = JSON.parse(exportSave(state));
+    for (const key of ['mode', 'manager', 'career', 'raceCalls']) delete old[key];
+    old.version = 2;
+    const upgraded = parseSaveFile(JSON.stringify(old));
+    expect(upgraded.version).toBe(3);
+    expect(upgraded.mode).toBe('watch');
+    expect(upgraded.manager).toBeNull();
+    expect(upgraded.career).toBeNull();
+    expect(upgraded.raceCalls).toEqual({});
   });
 
   it('names missing fields', () => {

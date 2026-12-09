@@ -71,7 +71,8 @@ export function exportSave(state: GameState): string {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
-const OBJECT_FIELDS = ['drivers', 'teams', 'engines', 'weatherOverrides'];
+const OBJECT_FIELDS = ['drivers', 'teams', 'engines', 'weatherOverrides', 'raceCalls'];
+const MODES = ['watch', 'manager', 'career'];
 const ARRAY_FIELDS = ['contracts', 'calendar', 'results', 'history', 'news'];
 const NUMBER_FIELDS = ['seed', 'rngState', 'startYear', 'year', 'nextRound', 'nextNewsId'];
 const STRING_FIELDS = ['id', 'name', 'createdAt'];
@@ -83,19 +84,29 @@ function badFields(data: Record<string, unknown>): string[] {
     ...NUMBER_FIELDS.filter((k) => typeof data[k] !== 'number'),
     ...STRING_FIELDS.filter((k) => typeof data[k] !== 'string'),
     ...(data.weekend === null || isRecord(data.weekend) ? [] : ['weekend']),
+    ...(MODES.includes(String(data.mode)) ? [] : ['mode']),
+    ...(data.manager === null || isRecord(data.manager) ? [] : ['manager']),
+    ...(data.career === null || isRecord(data.career) ? [] : ['career']),
   ];
 }
 
 /**
  * Brings a save written by an older version of the app up to the current
- * shape. Version 1 had no practice sessions and no part-run weekend.
+ * shape. Version 1 had no practice sessions and no part-run weekend;
+ * version 2 had no game modes, so it opens in watch mode.
  */
 export function upgradeSave(data: Record<string, unknown>): Record<string, unknown> {
-  if (data.version !== 1) return data;
-  const results = Array.isArray(data.results)
-    ? data.results.map((r: unknown) => (isRecord(r) ? { ...r, practice: r.practice ?? [] } : r))
-    : data.results;
-  return { ...data, version: 2, results, weekend: null };
+  let upgraded = data;
+  if (upgraded.version === 1) {
+    const results = Array.isArray(upgraded.results)
+      ? upgraded.results.map((r: unknown) => (isRecord(r) ? { ...r, practice: r.practice ?? [] } : r))
+      : upgraded.results;
+    upgraded = { ...upgraded, version: 2, results, weekend: null };
+  }
+  if (upgraded.version === 2) {
+    upgraded = { ...upgraded, version: 3, mode: 'watch', manager: null, career: null, raceCalls: {} };
+  }
+  return upgraded;
 }
 
 function isGameState(data: Record<string, unknown>): data is Record<string, unknown> & GameState {
