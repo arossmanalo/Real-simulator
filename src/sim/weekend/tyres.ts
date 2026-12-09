@@ -85,9 +85,12 @@ export function chooseStrategy(
   wear: number,
   pitLoss: number,
   rng: Rng,
+  /** Number of stops the team insists on; null picks the cheapest plan. */
+  stops: number | null = null,
 ): Strategy {
   let best: { plan: DryCompound[]; lengths: number[]; cost: number } | null = null;
-  for (const plan of PLANS) {
+  const plans = stops === null ? PLANS : PLANS.filter((p) => p.length === stops + 1);
+  for (const plan of plans.length > 0 ? plans : PLANS) {
     const lengths = splitLaps(plan, laps, wear);
     if (lengths.some((l) => l < 3)) continue;
     let cost = (plan.length - 1) * pitLoss;
@@ -97,6 +100,7 @@ export function chooseStrategy(
     cost += rng.normal(0, 3);
     if (!best || cost < best.cost) best = { plan, lengths, cost };
   }
+  if (!best && stops !== null) return chooseStrategy(track, laps, wear, pitLoss, rng, null);
   if (!best) throw new Error(`No valid tyre strategy for a ${laps}-lap race`);
 
   const stopLaps: number[] = [];

@@ -2,6 +2,8 @@ import { idealLapTime } from '../performance';
 import type { Rng } from '../rng';
 import type {
   LapSnapshot,
+  PacePlan,
+  RaceCall,
   RaceEntry,
   RaceEvent,
   RaceRecord,
@@ -58,6 +60,18 @@ interface Car {
   pendingLoss: number;
 }
 
+/** What each pace instruction trades: driver-score points against tyre wear and risk. */
+export const PACE_EFFECTS: Record<PacePlan, { score: number; wear: number; crash: number; mechanical: number }> = {
+  push: { score: 3, wear: 1.15, crash: 1.4, mechanical: 1.2 },
+  balanced: { score: 0, wear: 1, crash: 1, mechanical: 1 },
+  conserve: { score: -3, wear: 0.85, crash: 0.7, mechanical: 0.8 },
+};
+
+function plannedStops(call: RaceCall | undefined): number | null {
+  if (!call || call.stops === 'auto') return null;
+  return call.stops === 'one' ? 1 : 2;
+}
+
 const START_SPACING = 0.22;
 const SAFETY_CAR_LAP_FACTOR = 1.45;
 const VSC_LAP_FACTOR = 1.35;
@@ -70,16 +84,20 @@ function name(car: Car): string {
   return car.entrant.driver.lastName;
 }
 
+function paceOf(car: Car) {
+  return PACE_EFFECTS[car.entrant.call?.pace ?? 'balanced'];
+}
+
 function mechanicalChancePerRace(car: Car): number {
   const reliability = 0.5 * car.entrant.team.car.reliability + 0.5 * car.entrant.engine.reliability;
-  return 0.015 + (100 - reliability) * 0.0055;
+  return (0.015 + (100 - reliability) * 0.0055) * paceOf(car).mechanical;
 }
 
 function crashChancePerRace(car: Car, track: Track): number {
   const { consistency } = car.entrant.driver.stats;
   const { aggression } = car.entrant.driver.hidden;
   const base = 0.004 + (100 - consistency) * 0.0011 + aggression * 0.00012;
-  return base * (0.6 + track.safetyCarRate);
+  return base * (0.6 + track.safetyCarRate) * paceOf(car).crash;
 }
 
 export function simulateRace(input: RaceInput): RaceRecord {
@@ -93,17 +111,18 @@ export function simulateRace(input: RaceInput): RaceRecord {
   const isSprint = kind === 'sprint';
 
   const cars: Car[] = input.grid.map((entrant, i) => {
-    const wear = wearFactor(track, entrant.team.car.tyreWear, entrant.driver.stats.tyreManagement);
+    const pace = PACE_EFFECTS[entrant.call?.pace ?? 'balanced'];
+    const wear = wearFactor(track, entrant.team.car.tyreWear, entrant.driver.stats.tyreManagement) * pace.wear;
     const strategy: Strategy = isSprint
       ? { stints: [wear > 1.2 ? 'medium' : 'soft'], stopLaps: [] }
-      : chooseStrategy(track, laps, wear, track.pitLoss, rng);
+      : chooseStrategy(track, laps, wear, track.pitLoss, rng, plannedStops(entrant.call));
     const firstDry = strategy.stints[0] ?? 'medium';
     return {
       entrant,
       id: entrant.driver.id,
       carScore: entrantCarScore(entrant, track, form),
-      driverDry: entrantDriverScore(entrant, 'race', 'dry', form),
-      driverWet: entrantDriverScore(entrant, 'race', 'wet', form),
+      driverDry: entrantDriverScore(entrant, 'race', 'dry', form) + pace.score,
+      driverWet: entrantDriverScore(entrant, 'race', 'wet', form) + pace.score,
       grid: i + 1,
       total: 0,
       running: true,

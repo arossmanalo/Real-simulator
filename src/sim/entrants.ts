@@ -1,3 +1,4 @@
+import { careerDriverId, managedTeamId } from './player';
 import type { Entrant } from './weekend/entrant';
 import type { Contract, GameState } from './types';
 
@@ -11,6 +12,8 @@ export function activeContracts(state: GameState, role?: Contract['role']): Cont
 export function currentEntrants(state: GameState): Entrant[] {
   const raceContracts = activeContracts(state, 'race');
   const entrants: Entrant[] = [];
+  const playerTeam = managedTeamId(state);
+  const playerDriver = careerDriverId(state);
   for (const team of Object.values(state.teams)) {
     if (!team.active) continue;
     const engine = state.engines[team.engineId];
@@ -18,7 +21,9 @@ export function currentEntrants(state: GameState): Entrant[] {
     for (const contract of raceContracts.filter((c) => c.teamId === team.id)) {
       const driver = state.drivers[contract.driverId];
       if (!driver) throw new Error(`Contract ${contract.id} names unknown driver ${contract.driverId}`);
-      entrants.push({ driver, team, engine });
+      const controlled = team.id === playerTeam || driver.id === playerDriver;
+      const call = controlled ? state.raceCalls[driver.id] : undefined;
+      entrants.push(call ? { driver, team, engine, call } : { driver, team, engine });
     }
   }
   return entrants;

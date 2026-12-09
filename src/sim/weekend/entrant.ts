@@ -1,6 +1,6 @@
 import { carScore, driverScore, type SessionType } from '../performance';
 import type { Rng } from '../rng';
-import type { Driver, EngineSupplier, Team, Track, Weather, WeekendForm } from '../types';
+import type { Driver, EngineSupplier, RaceCall, Team, Track, Weather, WeekendForm } from '../types';
 
 export type { WeekendForm };
 
@@ -9,6 +9,8 @@ export interface Entrant {
   driver: Driver;
   team: Team;
   engine: EngineSupplier;
+  /** The player's instructions for this car; AI cars race to the default plan. */
+  call?: RaceCall;
 }
 
 export const SETUP_SD = 1.3;
