@@ -47,7 +47,7 @@ function leaderOf(record: SessionRecord): { driverId: string; teamId: string } |
   return record.result.entries[0];
 }
 
-function RaceSession({ game, record }: { game: GameState; record: RaceRecord }) {
+function RaceSession({ game, record, trackId }: { game: GameState; record: RaceRecord; trackId: string }) {
   const [view, setView] = useState<RaceView>('summary');
   const overtakes = record.events.filter((e) => e.kind === 'overtake').length;
   const stops = record.entries.reduce((s, e) => s + e.pitStops, 0);
@@ -93,13 +93,13 @@ function RaceSession({ game, record }: { game: GameState; record: RaceRecord }) 
         </>
       )}
 
-      {view === 'replay' && <LivePlayback game={game} record={record} />}
+      {view === 'replay' && <LivePlayback game={game} record={record} trackId={trackId} />}
     </div>
   );
 }
 
-function SessionResult({ game, record }: { game: GameState; record: SessionRecord }) {
-  if (record.kind === 'race') return <RaceSession game={game} record={record.result} />;
+function SessionResult({ game, record, trackId }: { game: GameState; record: SessionRecord; trackId: string }) {
+  if (record.kind === 'race') return <RaceSession game={game} record={record.result} trackId={trackId} />;
   return (
     <div className="stack">
       {record.result.weather === 'wet' && <p className="label" style={{ color: 'var(--wet)' }}>Wet session</p>}
@@ -242,10 +242,11 @@ export function WeekendPage() {
             key={`live-${round.round}-${watching}`}
             game={game}
             record={watchedRecord.result}
+            trackId={round.trackId}
             live={{ onReveal: () => void revealSession() }}
           />
         ) : selectedRecord ? (
-          <SessionResult key={`${round.round}-${selected}`} game={game} record={selectedRecord} />
+          <SessionResult key={`${round.round}-${selected}`} game={game} record={selectedRecord} trackId={round.trackId} />
         ) : (
           <section className="stack">
             <p className="dim">{next ? 'Nothing has run yet this weekend.' : 'This weekend has not been run yet.'}</p>

@@ -29,15 +29,23 @@ function closePairs(snapshot: LapSnapshot): Map<string, { position: number; ahea
 
 /**
  * Pairs of cars fighting on track at the end of `lap`: next to each other
- * in the order, within a second, under green flags. A pass inside the pair
- * keeps the battle going.
+ * in the order, within a second, under green flags, with the chaser closing
+ * in or having just passed. Cars merely running in a train are not counted.
  */
 export function battlesAt(record: RaceRecord, lap: number): Battle[] {
   const snapshot = record.lapChart[lap - 1];
-  if (!snapshot) return [];
+  const before = record.lapChart[lap - 2];
+  if (!snapshot || !before) return [];
   const now = closePairs(snapshot);
+  const gapBefore = (id: string) => before.gaps[before.order.indexOf(id)];
   const battles: Battle[] = [];
   for (const [key, pair] of now) {
+    const aheadBefore = gapBefore(pair.ahead);
+    const behindBefore = gapBefore(pair.behind);
+    if (aheadBefore === undefined || behindBefore === undefined) continue;
+    const swapped = behindBefore < aheadBefore;
+    const closing = pair.gap < behindBefore - aheadBefore;
+    if (!swapped && !closing) continue;
     let laps = 1;
     for (let back = lap - 1; back >= 1; back--) {
       const earlier = record.lapChart[back - 1];

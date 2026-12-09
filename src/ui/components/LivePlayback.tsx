@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { getTrack } from '../../data/tracks';
+import { battlesAt } from '../../sim/weekend/battles';
 import type { GameState, RaceRecord } from '../../sim/types';
+import { carsAt } from '../trackMap';
 import { DriverCell } from './links';
+import { TrackMap } from './TrackMap';
 
-const SPEEDS = [1, 3, 8] as const;
+/** Playback speeds in laps per second. */
+const SPEEDS = [0.25, 1, 4] as const;
 const STATUS_LABEL = { green: 'Green flag', safetyCar: 'Safety car', virtualSafetyCar: 'Virtual safety car' };
 
 interface LiveOptions {
@@ -10,34 +15,57 @@ interface LiveOptions {
   onReveal: () => void;
 }
 
-/**
- * Plays a race lap by lap as a timing tower. With `live`, the race is being
- * watched for the first time: it starts on its own and offers to reveal the
- * full result.
- */
-export function LivePlayback({ game, record, live }: { game: GameState; record: RaceRecord; live?: LiveOptions }) {
-  const [lap, setLap] = useState(0);
-  const [playing, setPlaying] = useState(live !== undefined);
-  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(3);
+interface LivePlaybackProps {
+  game: GameState;
+  record: RaceRecord;
+  trackId: string;
+  /** Set when the race is being watched for the first time and its result is still hidden. */
+  live?: LiveOptions;
+}
+
+/** Advances `progress` by real time while playing; stops at the flag. */
+function usePlayback(laps: number, autoplay: boolean) {
+  const [progress, setProgress] = useState(0);
+  const [wantsToPlay, setPlaying] = useState(autoplay);
+  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
+  const playing = wantsToPlay && progress < laps;
 
   useEffect(() => {
     if (!playing) return;
-    const timer = setInterval(() => {
-      setLap((current) => {
-        if (current >= record.laps) {
-          setPlaying(false);
-          return current;
-        }
-        return current + 1;
-      });
-    }, 1000 / speed);
-    return () => clearInterval(timer);
-  }, [playing, speed, record.laps]);
+    let frame = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const seconds = (now - last) / 1000;
+      last = now;
+      setProgress((current) => Math.min(laps, current + seconds * speed));
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, speed, laps]);
 
-  const teamOf = new Map(record.entries.map((e) => [e.driverId, e.teamId]));
+  return { progress, setProgress, playing, setPlaying, speed, setSpeed };
+}
+
+/**
+ * Plays a race lap by lap: cars move round the track map, the timing tower
+ * updates at each line crossing and close fights are called out as battles.
+ */
+export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps) {
+  const { progress, setProgress, playing, setPlaying, speed, setSpeed } = usePlayback(record.laps, live !== undefined);
+  const lap = Math.floor(progress);
+  const finished = lap >= record.laps;
+  const baseLapTime = getTrack(trackId).baseLapTime;
+
+  const teamOf = useMemo(() => new Map(record.entries.map((e) => [e.driverId, e.teamId])), [record]);
+  const gridOrder = useMemo(
+    () => [...record.entries].sort((a, b) => a.grid - b.grid).map((e) => e.driverId),
+    [record],
+  );
+  const battles = useMemo(() => battlesAt(record, lap), [record, lap]);
+
   const snapshot = lap === 0 ? null : record.lapChart[lap - 1];
   const previous = lap <= 1 ? null : record.lapChart[lap - 2];
-  const gridOrder = [...record.entries].sort((a, b) => a.grid - b.grid).map((e) => e.driverId);
   const order = snapshot?.order ?? gridOrder;
   const retired = record.entries.filter((e) => !order.includes(e.driverId)).map((e) => e.driverId);
   const recentEvents = record.events
@@ -45,49 +73,90 @@ export function LivePlayback({ game, record, live }: { game: GameState; record: 
     .slice(-6)
     .reverse();
   const lapEvents = record.events.filter((e) => e.lap === lap && (e.kind === 'overtake' || e.kind === 'pit'));
+  const inBattle = new Set(battles.flatMap((b) => [b.ahead, b.behind]));
+  const topThree = new Set(order.slice(0, 3));
+  const code = (id: string) => game.drivers[id]?.code ?? id;
 
-  const intervals = order.map((_, i) => {
-    if (!snapshot || i === 0) return null;
-    return (snapshot.gaps[i] ?? 0) - (snapshot.gaps[i - 1] ?? 0);
-  });
+  const step = () => {
+    setPlaying(false);
+    setProgress(Math.min(record.laps, lap + 1));
+  };
 
   return (
-    <div className="split">
-      <div>
-        <div className="toolbar" style={{ marginBottom: 'var(--s-3)' }}>
-          <button className="primary" onClick={() => (lap >= record.laps ? (setLap(0), setPlaying(true)) : setPlaying(!playing))}>
-            {playing ? 'Pause' : lap >= record.laps ? 'Replay' : 'Play'}
-          </button>
-          <div className="segmented" role="group" aria-label="Playback speed">
-            {SPEEDS.map((s) => (
-              <button key={s} aria-pressed={speed === s} onClick={() => setSpeed(s)}>
-                {s} lap{s > 1 ? 's' : ''}/s
-              </button>
-            ))}
-          </div>
-          {live && (
-            <button className={lap >= record.laps ? 'primary' : undefined} onClick={live.onReveal}>
-              {lap >= record.laps ? 'See full result' : 'Skip to result'}
+    <div className="live">
+      <div className="toolbar">
+        <button
+          className="primary"
+          onClick={() => {
+            if (finished) {
+              setProgress(0);
+              setPlaying(true);
+            } else setPlaying(!playing);
+          }}
+        >
+          {playing ? 'Pause' : finished ? 'Replay' : progress === 0 ? 'Start' : 'Resume'}
+        </button>
+        <button disabled={finished} onClick={step}>Next lap</button>
+        <div className="segmented" role="group" aria-label="Playback speed">
+          {SPEEDS.map((s) => (
+            <button key={s} aria-pressed={speed === s} onClick={() => setSpeed(s)}>
+              {s < 1 ? `${1 / s} s/lap` : `${s} lap${s > 1 ? 's' : ''}/s`}
             </button>
-          )}
-          <label className="field" style={{ flex: '1 1 200px' }}>
-            <span>Lap {lap} of {record.laps}</span>
-            <input
-              type="range"
-              min={0}
-              max={record.laps}
-              value={lap}
-              onChange={(e) => {
-                setPlaying(false);
-                setLap(Number(e.target.value));
-              }}
-            />
-          </label>
+          ))}
         </div>
-        <p className="label" style={{ marginBottom: 'var(--s-2)' }}>
-          {lap === 0 ? 'Starting grid' : STATUS_LABEL[snapshot?.status ?? 'green']}
-          {snapshot?.weather === 'wet' ? ' · Wet' : ''}
-        </p>
+        {live && (
+          <button className={finished ? 'primary' : undefined} onClick={live.onReveal}>
+            {finished ? 'See full result' : 'Skip to result'}
+          </button>
+        )}
+        <label className="field live-scrub">
+          <span>Lap {Math.min(record.laps, lap + 1)} of {record.laps}{finished ? ' · Chequered flag' : ''}</span>
+          <input
+            type="range"
+            min={0}
+            max={record.laps}
+            value={lap}
+            onChange={(e) => {
+              setPlaying(false);
+              setProgress(Number(e.target.value));
+            }}
+          />
+        </label>
+      </div>
+
+      <div className="live-grid">
+        <div className="stack">
+          <p className="label">
+            {lap === 0 ? 'Starting grid' : STATUS_LABEL[snapshot?.status ?? 'green']}
+            {snapshot?.weather === 'wet' ? ' · Wet' : ''}
+          </p>
+          <TrackMap
+            game={game}
+            trackId={trackId}
+            cars={carsAt(record, progress, baseLapTime)}
+            teamOf={teamOf}
+            highlighted={inBattle}
+            labelled={topThree}
+          />
+          <section className={`battles${battles.length > 0 ? ' active' : ''}`} aria-live="polite">
+            <h3>On-track battles</h3>
+            {battles.length === 0 ? (
+              <p className="faint">{lap === 0 ? 'Battles show here once the race is under way.' : 'Nobody within a second of the car ahead.'}</p>
+            ) : (
+              <ul className="feed">
+                {battles.map((b) => (
+                  <li key={`${b.ahead}-${b.behind}`}>
+                    <span className="kind">{b.laps === 1 ? 'New' : `${b.laps} laps`}</span>
+                    <span>
+                      Battle for P{b.position}: {code(b.behind)} is {b.gap.toFixed(1)}s behind {code(b.ahead)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
         <div className="table-wrap">
           <table className="timing">
             <thead>
@@ -103,12 +172,13 @@ export function LivePlayback({ game, record, live }: { game: GameState; record: 
               {order.map((id, i) => {
                 const was = previous ? previous.order.indexOf(id) : -1;
                 const moved = was === -1 ? 0 : was - i;
+                const interval = snapshot && i > 0 ? (snapshot.gaps[i] ?? 0) - (snapshot.gaps[i - 1] ?? 0) : null;
                 return (
-                  <tr key={id}>
+                  <tr key={id} className={inBattle.has(id) ? 'battling' : undefined}>
                     <td className="pos">{i + 1}</td>
                     <td><DriverCell game={game} id={id} teamId={teamOf.get(id) ?? null} /></td>
                     <td className="r">{snapshot ? (i === 0 ? 'Leader' : `+${(snapshot.gaps[i] ?? 0).toFixed(1)}`) : ''}</td>
-                    <td className="r dim">{intervals[i] === null || intervals[i] === undefined ? '' : `+${intervals[i]?.toFixed(1)}`}</td>
+                    <td className="r dim">{interval === null ? '' : `+${interval.toFixed(1)}`}</td>
                     <td className={moved > 0 ? 'gain' : moved < 0 ? 'loss' : ''}>
                       {moved > 0 ? `▲${moved}` : moved < 0 ? `▼${-moved}` : ''}
                     </td>
@@ -126,11 +196,12 @@ export function LivePlayback({ game, record, live }: { game: GameState; record: 
           </table>
         </div>
       </div>
-      <aside className="stack" aria-live="polite">
-        <div>
+
+      <div className="split">
+        <section>
           <h3 style={{ marginBottom: 'var(--s-2)' }}>This lap</h3>
           {lapEvents.length === 0 ? (
-            <p className="faint">{lap === 0 ? 'Press play to start the race.' : 'No passes or stops.'}</p>
+            <p className="faint">{lap === 0 ? 'Press start for lights out.' : 'No passes or stops.'}</p>
           ) : (
             <ul className="feed">
               {lapEvents.map((e, i) => (
@@ -138,16 +209,16 @@ export function LivePlayback({ game, record, live }: { game: GameState; record: 
               ))}
             </ul>
           )}
-        </div>
-        <div>
+        </section>
+        <section>
           <h3 style={{ marginBottom: 'var(--s-2)' }}>Race control</h3>
           <ul className="feed">
             {recentEvents.map((e, i) => (
               <li key={i}><span className="kind">Lap {e.lap}</span><span>{e.text}</span></li>
             ))}
           </ul>
-        </div>
-      </aside>
+        </section>
+      </div>
     </div>
   );
 }

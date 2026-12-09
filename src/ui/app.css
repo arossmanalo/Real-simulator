@@ -611,3 +611,92 @@ table.timing tr.out td {
   font-size: var(--text-sm);
   max-width: 52ch;
 }
+
+/* ---------- Live race ---------- */
+
+.live {
+  display: grid;
+  gap: var(--s-6);
+}
+
+.live-scrub {
+  flex: 1 1 220px;
+}
+
+.live-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--s-6);
+  align-items: start;
+}
+
+.track-map {
+  margin: 0;
+}
+
+.track-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 560px;
+}
+
+.track-line {
+  fill: none;
+  stroke: var(--n-700);
+  stroke-width: 22;
+  stroke-linejoin: round;
+}
+
+.track-start {
+  fill: var(--text);
+}
+
+.car {
+  stroke: var(--bg);
+  stroke-width: 3;
+}
+
+.car-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+.car-label {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  fill: var(--text);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 6;
+}
+
+.battles {
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border-left: 3px solid var(--line-strong);
+}
+
+.battles.active {
+  border-left-color: var(--accent);
+}
+
+.battles h3 {
+  margin-bottom: var(--s-2);
+}
+
+.battles.active h3 {
+  color: var(--accent);
+}
+
+table.timing tr.battling td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+@media (max-width: 900px) {
+  .live-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
