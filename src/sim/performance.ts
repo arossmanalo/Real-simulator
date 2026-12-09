@@ -26,7 +26,7 @@ export function driverScore(stats: DriverStats, session: SessionType, weather: W
   const dry =
     session === 'qualifying'
       ? 0.55 * stats.pace + 0.35 * stats.qualifying + 0.1 * stats.experience
-      : 0.6 * stats.pace + 0.15 * stats.consistency + 0.15 * stats.tyreManagement + 0.1 * stats.experience;
+      : 0.65 * stats.pace + 0.15 * stats.consistency + 0.12 * stats.tyreManagement + 0.08 * stats.experience;
   if (weather === 'dry') return dry;
   return 0.55 * dry + 0.45 * stats.wet;
 }

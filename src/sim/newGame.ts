@@ -40,6 +40,12 @@ export function calendarFromData(data: SeasonData): CalendarRound[] {
   return data.calendar.map(([trackId, name, sprint], i) => ({ round: i + 1, trackId, name, sprint }));
 }
 
+export const SEASON_FORM_SD = 1.5;
+
+export function rollSeasonForm(rng: Rng): number {
+  return Math.round(rng.normal(0, SEASON_FORM_SD) * 10) / 10;
+}
+
 /** Yearly salary in thousands of USD, rising steeply with overall rating. */
 export function salaryFor(driver: Driver): number {
   const above = Math.max(0, overall(driver) - 60);
@@ -79,6 +85,8 @@ export function createNewGame(options: NewGameOptions): GameState {
     else driver.status = 'free';
     drivers[driver.id] = driver;
   }
+
+  for (const driver of Object.values(drivers)) driver.hidden.seasonForm = rollSeasonForm(rng);
 
   const contracts: Contract[] = [];
   let contractNo = 1;

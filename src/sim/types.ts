@@ -29,6 +29,11 @@ export interface DriverHidden {
   declineRate: number;
   /** 1–99. Raises both overtake attempts and incident risk. */
   aggression: number;
+  /**
+   * Driver-score points added for the current season only, rerolled every
+   * year, so the same teammate is not always ahead.
+   */
+  seasonForm: number;
 }
 
 export type DriverStatus = 'racing' | 'reserve' | 'junior' | 'free' | 'retired';

@@ -32,8 +32,8 @@ export function rollWeekendForm(entrants: Entrant[], rng: Rng): WeekendForm {
       const sd = SETUP_SD * (1.2 - team.staff.operations / 250);
       setup[team.id] = rng.normal(0, sd);
     }
-    const formSd = 0.5 + (100 - d.stats.consistency) / 25;
-    driver[d.id] = rng.normal(0, formSd);
+    const formSd = 1.2 + (100 - d.stats.consistency) / 15;
+    driver[d.id] = d.hidden.seasonForm + rng.normal(0, formSd);
   }
   return { setup, driver };
 }

@@ -135,7 +135,7 @@ export const DRIVER_PROFILES: DriverProfile[] = [
  * age curve predicts. Applied to pace, qualifying and consistency.
  */
 const FORM_ADJUSTMENTS: Record<string, Record<number, number>> = {
-  antonelli: { 2026: 4 },
+  antonelli: { 2026: 7 },
   kubica: { 2019: -6 },
 };
 
@@ -233,6 +233,7 @@ export function buildDriver(profile: DriverProfile, year: number): Driver {
       peakAge: profile.peakAge,
       declineRate: profile.declineRate,
       aggression: profile.aggression,
+      seasonForm: 0,
     },
     morale: 70,
     seasonsWithoutSeat: 0,
