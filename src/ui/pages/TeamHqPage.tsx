@@ -206,6 +206,7 @@ function SwapNow({ game, team }: { game: GameState; team: Team }) {
   const candidates = useMemo(() => swapCandidates(game), [game]);
   const [incoming, setIncoming] = useState('');
   const [outgoing, setOutgoing] = useState('');
+  const [result, setResult] = useState<OfferResult | null>(null);
   if (isSeasonComplete(game)) return null;
   const inId = candidates.some((d) => d.id === incoming) ? incoming : (candidates[0]?.id ?? '');
   const outId = current.includes(outgoing) ? outgoing : (current[0] ?? '');
@@ -231,11 +232,12 @@ function SwapNow({ game, team }: { game: GameState; team: Team }) {
             })}
           </select>
         </label>
-        <button disabled={!inId || !outId || game.weekend !== null} onClick={() => void act((d) => swapDriverNow(d, inId, outId))}>
+        <button disabled={!inId || !outId || game.weekend !== null} onClick={() => void act((d) => swapDriverNow(d, inId, outId)).then(setResult)}>
           Make the change
         </button>
       </div>
       {game.weekend && <p className="faint" style={{ fontSize: 'var(--text-sm)' }}>Finish the current weekend first.</p>}
+      <Result result={result} />
     </div>
   );
 }

@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { activeContracts, currentEntrants } from './entrants';
 import {
+  acceptJobOffer,
+  BUDGET_FLOOR_M,
   hireStaff,
+  makeJobOffers,
   offerContract,
   releaseForNextSeason,
   setDevelopmentFocus,
   setRaceCall,
   signingTargets,
   staffHireCostM,
+  swapCandidates,
+  swapDriverNow,
 } from './manager';
 import { startNextSeason } from './offseason';
 import { playNextWeekend, playRestOfSeason } from './season';
@@ -139,5 +144,50 @@ describe('team manager mode', () => {
     const track = getTrack('bahrain');
     expect(chooseStrategy(track, 57, 1, track.pitLoss, new Rng(1), 2).stints).toHaveLength(3);
     expect(chooseStrategy(track, 57, 1, track.pitLoss, new Rng(1), 1).stints).toHaveLength(2);
+  });
+
+  it('always finds a way back: even a disgraced manager gets an offer within a few winters', () => {
+    const state = structuredClone(managerGame());
+    if (!state.manager) throw new Error('No manager');
+    state.manager.teamId = null;
+    state.manager.reputation = 0;
+    const rng = new Rng(7);
+    let winters = 0;
+    while (state.manager.offers.length === 0 && winters < 6) {
+      makeJobOffers(state, rng);
+      winters++;
+    }
+    expect(state.manager.offers.length).toBeGreaterThan(0);
+  });
+
+  it('takes a new job and runs the new team from the next season', () => {
+    const state = structuredClone(playRestOfSeason(managerGame()));
+    if (!state.manager) throw new Error('No manager');
+    state.manager.offers = ['haas'];
+    acceptJobOffer(state, 'haas');
+    expect(state.manager.teamId).toBe('haas');
+    expect(state.manager.sinceYear).toBe(2027);
+    const haasBefore = nextYearSeats(state, 'haas', 2027).map((c) => c.driverId).sort();
+    const next = startNextSeason(state);
+    expect(next.manager?.teamId).toBe('haas');
+    const haasAfter = activeContracts(next, 'race').filter((c) => c.teamId === 'haas').map((c) => c.driverId);
+    for (const id of haasBefore) expect(haasAfter).toContain(id);
+  });
+
+  it('swaps a free agent in mid-season, within the budget floor', () => {
+    const state = structuredClone(managerGame());
+    const team = state.teams.williams;
+    const incoming = swapCandidates(state)[0];
+    const outgoing = activeContracts(state, 'race').find((c) => c.teamId === 'williams');
+    if (!team || !incoming || !outgoing) throw new Error('Setup failed');
+    outgoing.endYear = 2028;
+    team.budgetM = BUDGET_FLOOR_M;
+    const refused = swapDriverNow(state, incoming.id, outgoing.driverId);
+    expect(refused.accepted).toBe(false);
+    team.budgetM = 200;
+    expect(swapDriverNow(state, incoming.id, outgoing.driverId).accepted).toBe(true);
+    const racing = currentEntrants(state).filter((e) => e.team.id === 'williams').map((e) => e.driver.id);
+    expect(racing).toContain(incoming.id);
+    expect(racing).not.toContain(outgoing.driverId);
   });
 });

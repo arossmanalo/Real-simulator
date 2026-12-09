@@ -19,6 +19,8 @@ const PROBATION_SEASONS = 1;
 export const BUDGET_FLOOR_M = 60;
 /** Most of a team's budget a single driver's salary may take. */
 export const MAX_SALARY_SHARE = 0.4;
+/** Reputation an out-of-work manager wins back each winter. */
+export const UNEMPLOYED_RECOVERY = 6;
 
 export function newManager(name: string, teamId: string, year: number): ManagerState {
   return {
@@ -100,12 +102,16 @@ export function makeJobOffers(state: GameState, rng: Rng): void {
   const manager = state.manager;
   if (state.mode !== 'manager' || !manager) return;
   const current = manager.teamId;
+  // A season away lets a bad record fade, so nobody is shut out for good.
+  if (!current) manager.reputation = clampRating(manager.reputation + UNEMPLOYED_RECOVERY);
   const teams = Object.values(state.teams).filter((t) => t.active && t.id !== current);
-  // A strong record opens doors at teams with a higher reputation.
+  // A strong record opens doors at teams with a higher reputation; the
+  // smallest teams will always talk to an out-of-work principal.
   const reach = manager.reputation + 20;
-  const willing = teams.filter((t) => t.reputation <= reach);
+  const smallest = [...teams].sort((a, b) => a.reputation - b.reputation).slice(0, 2).map((t) => t.id);
+  const willing = teams.filter((t) => t.reputation <= reach || (!current && smallest.includes(t.id)));
   let count = 0;
-  if (!current) count = manager.reputation < 20 ? rng.int(0, 1) : rng.int(1, 3);
+  if (!current) count = manager.reputation < 30 ? rng.int(0, 1) : rng.int(1, 3);
   else if (manager.reputation >= 65 && rng.chance(0.35)) count = 1;
 
   const picks: string[] = [];
@@ -274,6 +280,9 @@ export function releaseForNextSeason(state: GameState, contractId: string): Offe
   const year = signingYear(state);
   if (contract.endYear < year) return { accepted: false, message: 'That contract already ends this season.' };
   const fee = buyOutFeeM(contract, year);
+  if (team.budgetM - fee < BUDGET_FLOOR_M) {
+    return { accepted: false, message: `The $${fee}M settlement would take the budget below $${BUDGET_FLOOR_M}M.` };
+  }
   endContract(contract, year);
   team.budgetM = Math.round((team.budgetM - fee) * 10) / 10;
   addNews(state, 'drop', `${teamName(state, team.id)} will not keep ${driverName(state, contract.driverId)} for ${year} (settlement $${fee}M).`, [contract.driverId], [team.id]);
@@ -291,7 +300,7 @@ export function swapCandidates(state: GameState): Driver[] {
 }
 
 /** Mid-season change: a reserve or free agent replaces one of the race drivers for the rest of the season. */
-export function swapDriverNow(state: GameState, incomingId: string, outgoingId: string): void {
+export function swapDriverNow(state: GameState, incomingId: string, outgoingId: string): OfferResult {
   const team = requireTeam(state);
   if (state.nextRound >= state.calendar.length) throw new Error('The season is over; sign drivers for next season instead');
   if (state.weekend) throw new Error('Finish the current weekend before changing drivers');
@@ -299,6 +308,9 @@ export function swapDriverNow(state: GameState, incomingId: string, outgoingId: 
   const seat = activeContracts(state, 'race').find((c) => c.teamId === team.id && c.driverId === outgoingId);
   if (!seat) throw new Error('That driver does not race for you');
   const fee = buyOutFeeM(seat, state.year + 1);
+  if (team.budgetM - fee < BUDGET_FLOOR_M) {
+    return { accepted: false, message: `The $${fee}M settlement would take the budget below $${BUDGET_FLOOR_M}M.` };
+  }
   placeDriver(state, incomingId, team.id, outgoingId, 0);
   team.budgetM = Math.round((team.budgetM - fee) * 10) / 10;
   addNews(
@@ -308,6 +320,8 @@ export function swapDriverNow(state: GameState, incomingId: string, outgoingId: 
     [outgoingId, incomingId],
     [team.id],
   );
+  const settlement = fee > 0 ? ` Settlement for the rest of the contract: $${fee}M.` : '';
+  return { accepted: true, message: `${driverName(state, incomingId)} races for you from the next round.${settlement}` };
 }
 
 // ---------------------------------------------------------------------------
