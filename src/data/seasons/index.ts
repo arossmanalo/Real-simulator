@@ -1,9 +1,31 @@
 import { season2014 } from './2014';
+import { season2015 } from './2015';
+import { season2016 } from './2016';
+import { season2017 } from './2017';
+import { season2018 } from './2018';
+import { season2019 } from './2019';
+import { season2020 } from './2020';
+import { season2021 } from './2021';
+import { season2022 } from './2022';
+import { season2023 } from './2023';
+import { season2024 } from './2024';
+import { season2025 } from './2025';
 import { season2026 } from './2026';
 import type { SeasonData } from './types';
 
 export const SEASONS: Record<number, SeasonData> = {
   2014: season2014,
+  2015: season2015,
+  2016: season2016,
+  2017: season2017,
+  2018: season2018,
+  2019: season2019,
+  2020: season2020,
+  2021: season2021,
+  2022: season2022,
+  2023: season2023,
+  2024: season2024,
+  2025: season2025,
   2026: season2026,
 };
 
