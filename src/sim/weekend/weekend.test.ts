@@ -11,14 +11,20 @@ function game(year: number): GameState {
   return createNewGame({ startYear: year, seedText: 'test', name: 'Test', id: 't', createdAt: '2026-01-01' });
 }
 
-function weekend(state: GameState, round: CalendarRound, seed: number, isFinalRound = false) {
+function weekend(
+  state: GameState,
+  round: CalendarRound,
+  seed: number,
+  isFinalRound = false,
+  weatherOverride: 'wet' | null = null,
+) {
   return runWeekend({
     round,
     track: getTrack(round.trackId),
     entrants: currentEntrants(state),
     rules: rulesForYear(state.year),
     isFinalRound,
-    weatherOverride: null,
+    weatherOverride,
     rng: new Rng(seed),
   });
 }
@@ -37,6 +43,13 @@ describe('race weekend', () => {
     const a = weekend(state2014, opener, 11);
     const b = weekend(state2014, opener, 11);
     expect(a.race.entries.map((e) => e.driverId)).toEqual(b.race.entries.map((e) => e.driverId));
+  });
+
+  it('changes worn intermediates in a race that stays wet', () => {
+    const result = weekend(state2014, opener, 5, false, 'wet');
+    const finishers = result.race.entries.filter((e) => e.lapsCompleted === result.race.laps);
+    const pitted = finishers.filter((e) => e.pitStops > 0);
+    expect(pitted.length).toBeGreaterThan(finishers.length / 2);
   });
 
   it('runs knockout qualifying with ten cars in Q3', () => {

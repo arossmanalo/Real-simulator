@@ -195,6 +195,11 @@ export function simulateRace(input: RaceInput): RaceRecord {
       const onSlicks = car.compound !== 'inter';
       if (weather === 'wet' && onSlicks) {
         if (rng.chance(0.45 + car.entrant.team.staff.operations / 200)) pitFor = 'inter';
+      } else if (weather === 'wet' && !isSprint && remaining > 5) {
+        const wornBy =
+          tyreTimeLoss('inter', car.tyreAge, car.wear, track.baseLapTime) -
+          tyreTimeLoss('inter', 0, car.wear, track.baseLapTime);
+        if (wornBy * remaining > track.pitLoss + 2.5) pitFor = 'inter';
       } else if (weather === 'dry' && !onSlicks && lap - lastDryLap >= 2 && remaining > 2) {
         if (rng.chance(0.35 + car.entrant.team.staff.operations / 200)) {
           pitFor = pickNextDry(car, remaining);

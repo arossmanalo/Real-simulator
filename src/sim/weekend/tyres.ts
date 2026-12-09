@@ -17,7 +17,7 @@ export const COMPOUNDS: Record<Compound, CompoundSpec> = {
   soft: { offset: 0, degradation: 0.075, life: 20 },
   medium: { offset: 0.35, degradation: 0.048, life: 30 },
   hard: { offset: 0.7, degradation: 0.032, life: 42 },
-  inter: { offset: 0, degradation: 0.04, life: 35 },
+  inter: { offset: 0, degradation: 0.05, life: 35 },
 };
 
 /** Extra time per lap once a tyre is past its life. */
