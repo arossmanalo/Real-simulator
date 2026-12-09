@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { careerTotals, fullCareer, type CareerRow } from '../../sim/career';
+import { careerTotals, fullCareer, type CareerRow, type CareerTotals } from '../../sim/career';
 import { activeContracts } from '../../sim/entrants';
 import { ageInSeason, overall } from '../../sim/ratings';
 import { DRIVER_STAT_KEYS, type DriverStatus, type GameState } from '../../sim/types';
@@ -45,6 +45,19 @@ function CareerRows({ game, rows }: { game: GameState; rows: CareerRow[] }) {
   );
 }
 
+function CareerCells({ record }: { record: CareerTotals | undefined }) {
+  if (!record) return null;
+  return (
+    <>
+      <td className="r">{record.starts || ''}</td>
+      <td className="r">{record.wins || ''}</td>
+      <td className="r">{record.podiums || ''}</td>
+      <td className="r">{record.poles || ''}</td>
+      <td className={`r ${record.titles > 0 ? 'highlight' : ''}`}>{record.titles || ''}</td>
+    </>
+  );
+}
+
 const FILTERS: DriverStatus[] = ['racing', 'reserve', 'free', 'junior', 'retired'];
 
 export function DriversPage() {
@@ -55,6 +68,7 @@ export function DriversPage() {
   const drivers = Object.values(game.drivers)
     .filter((d) => d.status === status)
     .sort((a, b) => overall(b) - overall(a));
+  const records = new Map(drivers.map((d) => [d.id, careerTotals(fullCareer(game, d))]));
 
   return (
     <>
@@ -84,6 +98,11 @@ export function DriversPage() {
                   <th key={k} className="r" title={DRIVER_STAT_LABELS[k]}>{DRIVER_STAT_LABELS[k].slice(0, 4)}</th>
                 ))}
                 <th className="r">Overall</th>
+                <th className="r" title="Career starts">Starts</th>
+                <th className="r" title="Career wins">Wins</th>
+                <th className="r" title="Career podiums">Pod</th>
+                <th className="r" title="Career poles">Poles</th>
+                <th className="r" title="World titles">Titles</th>
               </tr>
             </thead>
             <tbody>
@@ -100,6 +119,7 @@ export function DriversPage() {
                     <td key={k} className="r dim">{d.stats[k]}</td>
                   ))}
                   <td className="r"><strong>{overall(d)}</strong></td>
+                  <CareerCells record={records.get(d.id)} />
                 </tr>
               ))}
             </tbody>
