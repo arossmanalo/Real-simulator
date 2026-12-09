@@ -1,13 +1,49 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { careerTotals, fullCareer, type CareerRow } from '../../sim/career';
 import { activeContracts } from '../../sim/entrants';
 import { ageInSeason, overall } from '../../sim/ratings';
-import { DRIVER_STAT_KEYS, type DriverStatus } from '../../sim/types';
+import { DRIVER_STAT_KEYS, type DriverStatus, type GameState } from '../../sim/types';
 import { DriverCell, TeamLink, TeamMark } from '../components/links';
 import { StatBars } from '../components/StatBars';
 import { money, ordinal } from '../format';
 import { DRIVER_STAT_LABELS, STATUS_LABELS } from '../labels';
 import { useOpenGame } from '../store';
+
+function CareerTeam({ game, row }: { game: GameState; row: CareerRow }) {
+  if (row.realTeamName) {
+    return (
+      <>
+        <TeamMark game={game} teamId={null} />
+        {row.realTeamName}
+      </>
+    );
+  }
+  if (!row.teamId) return <>—</>;
+  return (
+    <>
+      <TeamMark game={game} teamId={row.teamId} />
+      {game.history.find((h) => h.year === row.year)?.teamNames[row.teamId] ?? row.teamId}
+    </>
+  );
+}
+
+function CareerRows({ game, rows }: { game: GameState; rows: CareerRow[] }) {
+  return (
+    <>
+      {rows.map((c) => (
+        <tr key={c.year}>
+          <td>{c.year}</td>
+          <td><CareerTeam game={game} row={c} /></td>
+          <td className="r">{c.championshipPosition ? ordinal(c.championshipPosition) : 'NC'}</td>
+          <td className="r">{c.wins || ''}</td>
+          <td className="r">{c.podiums || ''}</td>
+          <td className="r">{c.points}</td>
+        </tr>
+      ))}
+    </>
+  );
+}
 
 const FILTERS: DriverStatus[] = ['racing', 'reserve', 'free', 'junior', 'retired'];
 
@@ -85,10 +121,10 @@ export function DriverPage() {
   const season = game.results
     .map((w) => ({ w, entry: w.race.entries.find((e) => e.driverId === id) }))
     .filter((x) => x.entry);
-  const totals = driver.career.reduce(
-    (t, c) => ({ starts: t.starts + c.starts, wins: t.wins + c.wins, podiums: t.podiums + c.podiums, titles: t.titles + (c.championshipPosition === 1 && c.starts > 0 ? 1 : 0) }),
-    { starts: 0, wins: 0, podiums: 0, titles: 0 },
-  );
+  const career = fullCareer(game, driver).filter((c) => c.starts > 0);
+  const totals = careerTotals(career);
+  const simulated = career.filter((c) => !c.real).reverse();
+  const real = career.filter((c) => c.real).reverse();
 
   return (
     <>
@@ -113,6 +149,8 @@ export function DriverPage() {
           <div><p className="label">Overall</p><p className="value num">{overall(driver)}</p></div>
           <div><p className="label">Starts</p><p className="value num">{totals.starts}</p></div>
           <div><p className="label">Wins</p><p className="value num">{totals.wins}</p></div>
+          <div><p className="label">Podiums</p><p className="value num">{totals.podiums}</p></div>
+          <div><p className="label">Poles</p><p className="value num">{totals.poles}</p></div>
           <div><p className="label">Titles</p><p className="value num">{totals.titles}</p></div>
         </div>
       </div>
@@ -156,35 +194,36 @@ export function DriverPage() {
           )}
         </div>
         <aside>
-          <h3 style={{ marginBottom: 'var(--s-2)' }}>Career in this world</h3>
-          {driver.career.filter((c) => c.starts > 0).length === 0 ? (
-            <p className="faint">No completed F1 seasons in this save yet.</p>
+          <h3 style={{ marginBottom: 'var(--s-2)' }}>Career</h3>
+          {career.length === 0 ? (
+            <p className="faint">No Formula One starts yet.</p>
           ) : (
-            <table className="timing">
-              <thead>
-                <tr>
-                  <th>Year</th>
-                  <th>Team</th>
-                  <th className="r">Pos</th>
-                  <th className="r">Wins</th>
-                  <th className="r">Pts</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...driver.career].reverse().filter((c) => c.starts > 0).map((c) => (
-                  <tr key={c.year}>
-                    <td>{c.year}</td>
-                    <td>
-                      <TeamMark game={game} teamId={c.teamId} />
-                      {c.teamId ? (game.history.find((h) => h.year === c.year)?.teamNames[c.teamId] ?? c.teamId) : '—'}
-                    </td>
-                    <td className="r">{c.championshipPosition ? ordinal(c.championshipPosition) : ''}</td>
-                    <td className="r">{c.wins || ''}</td>
-                    <td className="r">{c.points}</td>
+            <div className="table-wrap">
+              <table className="timing">
+                <thead>
+                  <tr>
+                    <th>Year</th>
+                    <th>Team</th>
+                    <th className="r">Pos</th>
+                    <th className="r">Wins</th>
+                    <th className="r">Pod</th>
+                    <th className="r">Pts</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                {simulated.length > 0 && (
+                  <tbody>
+                    <tr className="group-row"><td colSpan={6}>In this save</td></tr>
+                    <CareerRows game={game} rows={simulated} />
+                  </tbody>
+                )}
+                {real.length > 0 && (
+                  <tbody>
+                    <tr className="group-row"><td colSpan={6}>Real F1, before {game.startYear}</td></tr>
+                    <CareerRows game={game} rows={real} />
+                  </tbody>
+                )}
+              </table>
+            </div>
           )}
         </aside>
       </div>

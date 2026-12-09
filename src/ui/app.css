@@ -423,6 +423,16 @@ table.timing tr.out td {
 
 /* ---------- Bits ---------- */
 
+.timing tr.group-row td {
+  padding-top: var(--s-4);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
 .statline {
   display: flex;
   flex-wrap: wrap;

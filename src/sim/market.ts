@@ -1,3 +1,4 @@
+import { careerTotals, fullCareer } from './career';
 import { addNews, driverName, teamName } from './news';
 import { salaryFor } from './newGame';
 import { ageInSeason, overall } from './ratings';
@@ -67,18 +68,16 @@ export function retireDrivers(state: GameState, nextYear: number, rng: Rng): voi
     if (age >= 40) chance = underContract ? 0.3 : 0.7;
     else if (age >= 36 && rating < 86) chance = underContract ? 0.1 : 0.4;
     else if (age >= 33 && rating < 78) chance = underContract ? 0.05 : 0.4;
-    const hasRaced = driver.career.some((c) => c.starts > 0);
-    if (!underContract && hasRaced && age >= 25 && driver.seasonsWithoutSeat >= 2) chance = Math.max(chance, 0.6);
+    const record = careerTotals(fullCareer(state, driver));
+    if (!underContract && record.starts > 0 && age >= 25 && driver.seasonsWithoutSeat >= 2) chance = Math.max(chance, 0.6);
     if (!rng.chance(chance)) continue;
 
     driver.status = 'retired';
     for (const c of state.contracts) if (c.driverId === driver.id) endContract(c, nextYear);
-    const starts = driver.career.reduce((s, c) => s + c.starts, 0);
-    const wins = driver.career.reduce((s, c) => s + c.wins, 0);
-    const titles = driver.career.filter((c) => c.championshipPosition === 1 && c.starts > 0).length;
+    const { starts, wins, titles } = record;
     if (starts > 0) {
-      const record = titles > 0 ? `${titles}× champion, ${wins} wins` : wins > 0 ? `${wins} wins` : `${starts} sim starts`;
-      addNews(state, 'retirement', `${driverName(state, driver.id)} retires from F1 at ${age} (${record}).`, [driver.id]);
+      const summary = titles > 0 ? `${titles}× champion, ${wins} wins` : wins > 0 ? `${wins} wins` : `${starts} starts`;
+      addNews(state, 'retirement', `${driverName(state, driver.id)} retires from F1 at ${age} (${summary}).`, [driver.id]);
     } else if (driver.career.length > 0 || driver.isReal) {
       addNews(state, 'retirement', `${driverName(state, driver.id)} retires at ${age}.`, [driver.id]);
     }
@@ -304,7 +303,7 @@ function announceSigning(state: GameState, driver: Driver, candidate: Candidate,
   const deal = `${years}-year deal`;
   const team = teamName(state, teamId);
   const name = driverName(state, driver.id);
-  const starts = driver.career.reduce((s, c) => s + c.starts, 0);
+  const { starts } = careerTotals(fullCareer(state, driver));
   if (candidate.previousTeamId === teamId) {
     addNews(state, 'contract', `${name} stays at ${team} on a new ${deal}.`, [driver.id], [teamId]);
   } else if (candidate.contractToBuyOut) {
