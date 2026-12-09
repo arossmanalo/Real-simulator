@@ -125,5 +125,6 @@ export function createNewGame(options: NewGameOptions): GameState {
     news: [],
     nextNewsId: 1,
     weatherOverrides: {},
+    weekend: null,
   };
 }

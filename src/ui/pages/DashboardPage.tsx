@@ -3,6 +3,7 @@ import { getTrack } from '../../data/tracks';
 import { constructorStandings, driverStandings } from '../../sim/standings';
 import { DriverCell, TeamLink, TeamMark } from '../components/links';
 import { NewsFeed } from '../components/NewsFeed';
+import { TitleClinch } from '../components/TitleClinch';
 import { TrackProfile } from '../components/TrackProfile';
 import { useOpenGame } from '../store';
 
@@ -19,6 +20,7 @@ export function DashboardPage() {
   return (
     <div className="split">
       <div className="stack">
+        <TitleClinch game={game} />
         {next ? (
           <section>
             <p className="label">Next up · Round {next.round}{next.sprint ? ' · Sprint weekend' : ''}</p>

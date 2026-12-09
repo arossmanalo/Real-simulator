@@ -6,22 +6,24 @@ import { addNews, driverName, teamName } from './news';
 import { Rng } from './rng';
 import { rulesForYear } from './rules';
 import { constructorStandings, driverStandings } from './standings';
-import type { GameState, SeasonSummary } from './types';
-import { runWeekend } from './weekend/weekend';
+import type { CalendarRound, GameState, SeasonSummary, SessionId, WeekendInProgress } from './types';
+import { rollWeekendForm } from './weekend/entrant';
+import {
+  emptySessions,
+  runSession,
+  weekendResult,
+  weekendSessions,
+  type WeekendInput,
+} from './weekend/weekend';
 
 export function isSeasonComplete(state: GameState): boolean {
   return state.nextRound >= state.calendar.length;
 }
 
-/** Runs the next race weekend and returns the new state. */
-export function playNextWeekend(prev: GameState): GameState {
-  if (isSeasonComplete(prev)) throw new Error('The season is over; start the next season first');
-  const state = structuredClone(prev);
+function weekendInput(state: GameState, rng: Rng): WeekendInput {
   const round = state.calendar[state.nextRound];
   if (!round) throw new Error(`Round ${state.nextRound + 1} is missing from the calendar`);
-  const rng = new Rng(state.rngState);
-
-  const result = runWeekend({
+  return {
     round,
     track: getTrack(round.trackId),
     entrants: currentEntrants(state),
@@ -29,10 +31,42 @@ export function playNextWeekend(prev: GameState): GameState {
     isFinalRound: state.nextRound === state.calendar.length - 1,
     weatherOverride: state.weatherOverrides[round.round] ?? null,
     rng,
-  });
+  };
+}
+
+/** The next round's timetable, in running order. */
+export function sessionsForNextRound(state: GameState): SessionId[] {
+  const round = state.calendar[state.nextRound];
+  return round ? weekendSessions(round, rulesForYear(state.year)) : [];
+}
+
+/** The session the player can run next, or null once all have run. */
+export function nextSession(state: GameState): SessionId | null {
+  const weekend = state.weekend;
+  const done = weekend?.done ?? [];
+  return sessionsForNextRound(state).find((id) => !done.includes(id) && id !== weekend?.watching) ?? null;
+}
+
+/** Opens the next weekend: rolls each team's form for it. Does nothing if one is open. */
+function openWeekend(state: GameState, input: WeekendInput): WeekendInProgress {
+  if (state.weekend) return state.weekend;
+  const weekend: WeekendInProgress = {
+    round: input.round.round,
+    form: rollWeekendForm(input.entrants, input.rng),
+    ...emptySessions(),
+    done: [],
+    watching: null,
+  };
+  state.weekend = weekend;
+  return weekend;
+}
+
+/** Stores the finished weekend and runs everything that follows a race. */
+function closeWeekend(state: GameState, weekend: WeekendInProgress, round: CalendarRound, rng: Rng): void {
+  const result = weekendResult(round, weekend);
   state.results.push(result);
   delete state.weatherOverrides[round.round];
-
+  state.weekend = null;
   state.nextRound++;
   const winner = result.race.entries[0];
   if (winner) {
@@ -46,8 +80,80 @@ export function playNextWeekend(prev: GameState): GameState {
   }
   developCarsAfterWeekend(state, rng);
   considerMidSeasonDrops(state, rng);
+}
+
+/** Marks a session finished; finishing the race closes the weekend. */
+function finishSession(state: GameState, weekend: WeekendInProgress, id: SessionId, input: WeekendInput): void {
+  weekend.done.push(id);
+  if (id === 'race') closeWeekend(state, weekend, input.round, input.rng);
+}
+
+export interface SessionOptions {
+  /**
+   * Keep the result hidden while the player watches it live. Only the sprint
+   * and the race can be watched.
+   */
+  watch: boolean;
+}
+
+type Step = (state: GameState, input: WeekendInput) => void;
+
+/** Applies a weekend step to a copy of the state, threading the random stream through. */
+function step(prev: GameState, apply: Step): GameState {
+  if (isSeasonComplete(prev)) throw new Error('The season is over; start the next season first');
+  const state = structuredClone(prev);
+  const rng = new Rng(state.rngState);
+  apply(state, weekendInput(state, rng));
   state.rngState = rng.state;
   return state;
+}
+
+const runNext = (options: SessionOptions): Step => (state, input) => {
+  const weekend = openWeekend(state, input);
+  if (weekend.watching) throw new Error('Finish watching the current session first');
+  const id = nextSession(state);
+  if (!id) throw new Error('Every session of this weekend has run');
+  runSession(id, input, weekend.form, weekend);
+  if (options.watch && (id === 'sprint' || id === 'race')) weekend.watching = id;
+  else finishSession(state, weekend, id, input);
+};
+
+const reveal: Step = (state, input) => {
+  const weekend = state.weekend;
+  if (!weekend?.watching) return;
+  const id = weekend.watching;
+  weekend.watching = null;
+  finishSession(state, weekend, id, input);
+};
+
+/** Runs the next session of the weekend, opening the weekend if needed. */
+export function runNextSession(prev: GameState, options: SessionOptions): GameState {
+  return step(prev, runNext(options));
+}
+
+/** Skips the next session. Only practice can be skipped; it decides nothing. */
+export function skipNextSession(prev: GameState): GameState {
+  return step(prev, (state, input) => {
+    const weekend = openWeekend(state, input);
+    const id = nextSession(state);
+    if (!id || !id.startsWith('fp')) throw new Error('Only practice sessions can be skipped');
+    weekend.done.push(id);
+  });
+}
+
+/** Ends the live view of a session and reveals its result. */
+export function revealWatchedSession(prev: GameState): GameState {
+  if (!prev.weekend?.watching) return prev;
+  return step(prev, reveal);
+}
+
+/** Runs whatever is left of the next weekend and closes it. */
+export function playNextWeekend(prev: GameState): GameState {
+  return step(prev, (state, input) => {
+    const round = state.nextRound;
+    reveal(state, input);
+    while (state.nextRound === round) runNext({ watch: false })(state, input);
+  });
 }
 
 export function playRestOfSeason(prev: GameState): GameState {

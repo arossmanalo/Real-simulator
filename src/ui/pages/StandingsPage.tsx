@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { constructorStandings, driverStandings } from '../../sim/standings';
 import type { GameState, StandingRow, WeekendResult } from '../../sim/types';
 import { DriverCell, TeamLink, TeamMark } from '../components/links';
+import { TitleClinch } from '../components/TitleClinch';
 import { useOpenGame } from '../store';
 
 function resultCell(weekend: WeekendResult, driverId: string): { text: string; className: string } {
@@ -105,6 +106,7 @@ export function StandingsPage() {
           <h1>{game.year} standings</h1>
         </div>
       </div>
+      <TitleClinch game={game} />
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'drivers'} onClick={() => setTab('drivers')}>Drivers</button>
         <button role="tab" aria-selected={tab === 'constructors'} onClick={() => setTab('constructors')}>Constructors</button>
