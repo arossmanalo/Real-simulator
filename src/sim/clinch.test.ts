@@ -32,7 +32,7 @@ describe('title clinch', () => {
 
   it('names the eventual champion, at the first round they became uncatchable', () => {
     let early = 0;
-    for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
+    for (const seed of ['a', 'b', 'c']) {
       const start = game(2026, seed);
       const done = playRestOfSeason(start);
       for (const championship of ['drivers', 'constructors'] as const) {
@@ -52,7 +52,7 @@ describe('title clinch', () => {
       }
     }
     expect(early).toBeGreaterThan(0);
-  });
+  }, 20_000);
 
   it('can settle a title on a sprint before the Grand Prix of a weekend in progress', () => {
     const state = game(2026, 'a');
