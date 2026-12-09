@@ -1,0 +1,13 @@
+node_modules
+dist
+*.tsbuildinfo
+.vite
+coverage
+.env
+.env.*
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.log
+.claude/settings.local.json
