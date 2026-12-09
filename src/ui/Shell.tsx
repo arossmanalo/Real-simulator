@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { isSeasonComplete } from '../sim/season';
+import { isSeasonComplete, nextSession } from '../sim/season';
+import { sessionLabel } from './sessions';
 import { rememberedSaveId, useGame } from './store';
 
 const NAV = [
@@ -34,6 +35,10 @@ export function Shell() {
 
   const done = isSeasonComplete(game);
   const next = game.calendar[game.nextRound];
+  const upcoming = nextSession(game);
+  const sessionNote = game.weekend?.watching
+    ? ` · ${sessionLabel(game.weekend.watching, game.year)} live`
+    : game.weekend && upcoming ? ` · ${sessionLabel(upcoming, game.year)} next` : '';
 
   return (
     <>
@@ -42,7 +47,9 @@ export function Shell() {
           <div className="shell-title">
             <strong>{game.year} season</strong>
             <span className="dim">
-              {done ? 'All rounds complete' : `Round ${game.nextRound + 1} of ${game.calendar.length}: ${next?.name ?? ''}`}
+              {done
+                ? 'All rounds complete'
+                : `Round ${game.nextRound + 1} of ${game.calendar.length}: ${next?.name ?? ''}${sessionNote}`}
             </span>
           </div>
           <div className="shell-actions">
@@ -52,12 +59,17 @@ export function Shell() {
               </button>
             ) : (
               <>
+                <button className="primary" onClick={() => navigate(`/game/round/${next?.round ?? game.nextRound + 1}`)}>
+                  {game.weekend ? 'Continue weekend' : 'Go to weekend'}
+                </button>
                 <button
-                  className="primary"
                   disabled={busy}
-                  onClick={() => void playWeekend().then(() => navigate(`/game/round/${game.nextRound + 1}`))}
+                  onClick={() => {
+                    const round = next?.round ?? game.nextRound + 1;
+                    void playWeekend().then(() => navigate(`/game/round/${round}`));
+                  }}
                 >
-                  {busy ? 'Simulating…' : `Run ${next?.sprint ? 'sprint weekend' : 'race weekend'}`}
+                  {busy ? 'Simulating…' : 'Simulate weekend'}
                 </button>
                 <button disabled={busy} onClick={() => void playSeason()}>Run rest of season</button>
               </>

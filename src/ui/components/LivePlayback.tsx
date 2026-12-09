@@ -5,10 +5,19 @@ import { DriverCell } from './links';
 const SPEEDS = [1, 3, 8] as const;
 const STATUS_LABEL = { green: 'Green flag', safetyCar: 'Safety car', virtualSafetyCar: 'Virtual safety car' };
 
-/** Replays a recorded race lap by lap as a timing tower. */
-export function LivePlayback({ game, record }: { game: GameState; record: RaceRecord }) {
+interface LiveOptions {
+  /** Ends the live view and reveals the result. */
+  onReveal: () => void;
+}
+
+/**
+ * Plays a race lap by lap as a timing tower. With `live`, the race is being
+ * watched for the first time: it starts on its own and offers to reveal the
+ * full result.
+ */
+export function LivePlayback({ game, record, live }: { game: GameState; record: RaceRecord; live?: LiveOptions }) {
   const [lap, setLap] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(live !== undefined);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(3);
 
   useEffect(() => {
@@ -56,6 +65,11 @@ export function LivePlayback({ game, record }: { game: GameState; record: RaceRe
               </button>
             ))}
           </div>
+          {live && (
+            <button className={lap >= record.laps ? 'primary' : undefined} onClick={live.onReveal}>
+              {lap >= record.laps ? 'See full result' : 'Skip to result'}
+            </button>
+          )}
           <label className="field" style={{ flex: '1 1 200px' }}>
             <span>Lap {lap} of {record.laps}</span>
             <input

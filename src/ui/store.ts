@@ -2,7 +2,14 @@ import { create } from 'zustand';
 import { createNewGame, type NewGameOptions } from '../sim/newGame';
 import { addNews } from '../sim/news';
 import { startNextSeason } from '../sim/offseason';
-import { isSeasonComplete, playNextWeekend, playRestOfSeason } from '../sim/season';
+import {
+  isSeasonComplete,
+  playNextWeekend,
+  playRestOfSeason,
+  revealWatchedSession,
+  runNextSession,
+  skipNextSession,
+} from '../sim/season';
 import type { GameState } from '../sim/types';
 import { loadSave, writeSave } from '../storage/saves';
 
@@ -15,6 +22,11 @@ interface GameStore {
   adopt: (state: GameState) => Promise<void>;
   close: () => void;
   playWeekend: () => Promise<void>;
+  /** Runs the next session of the weekend; `watch` keeps a sprint or race hidden for the live view. */
+  runSession: (watch: boolean) => Promise<void>;
+  skipSession: () => Promise<void>;
+  /** Ends the live view and reveals the watched session's result. */
+  revealSession: () => Promise<void>;
   playSeason: () => Promise<void>;
   nextSeason: () => Promise<void>;
   /** God-mode change: applies the edit to a copy, logs it in the news and saves. */
@@ -111,6 +123,9 @@ export const useGame = create<GameStore>((set, get) => {
     },
 
     playWeekend: () => run((s) => (isSeasonComplete(s) ? s : playNextWeekend(s))),
+    runSession: (watch) => run((s) => runNextSession(s, { watch })),
+    skipSession: () => run((s) => skipNextSession(s)),
+    revealSession: () => run((s) => revealWatchedSession(s)),
     playSeason: () => run((s) => playRestOfSeason(s)),
     nextSeason: () => run((s) => startNextSeason(s)),
 

@@ -1,4 +1,4 @@
-import type { GameState, QualifyingResult, RaceRecord } from '../../sim/types';
+import type { GameState, PracticeResult, QualifyingResult, RaceRecord } from '../../sim/types';
 import { gap, lapTime, raceGap } from '../format';
 import { DriverCell, TeamLink } from './links';
 
@@ -77,6 +77,38 @@ export function ClassificationTable({ game, record }: { game: GameState; record:
               </tr>
             );
           })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function PracticeTable({ game, result }: { game: GameState; result: PracticeResult }) {
+  const fastest = result.entries[0]?.bestLap ?? null;
+  return (
+    <div className="table-wrap">
+      <table className="timing">
+        <thead>
+          <tr>
+            <th>Pos</th>
+            <th>Driver</th>
+            <th>Team</th>
+            <th className="r">Best lap</th>
+            <th className="r">Gap</th>
+            <th className="r">Laps</th>
+          </tr>
+        </thead>
+        <tbody>
+          {result.entries.map((e) => (
+            <tr key={e.driverId}>
+              <td className="pos">{e.position}</td>
+              <td><DriverCell game={game} id={e.driverId} teamId={e.teamId} /></td>
+              <td className="dim"><TeamLink game={game} id={e.teamId} /></td>
+              <td className="r">{lapTime(e.bestLap)}</td>
+              <td className="r dim">{e.position === 1 || fastest === null ? '' : gap(e.bestLap - fastest)}</td>
+              <td className="r">{e.laps}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

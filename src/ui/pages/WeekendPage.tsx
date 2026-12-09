@@ -1,20 +1,51 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getTrack } from '../../data/tracks';
-import type { GameState, RaceRecord, WeekendResult } from '../../sim/types';
+import { rulesForYear } from '../../sim/rules';
+import type {
+  CalendarRound,
+  GameState,
+  PracticeResult,
+  QualifyingResult,
+  RaceRecord,
+  SessionId,
+  WeekendSessions,
+} from '../../sim/types';
+import { weekendSessions } from '../../sim/weekend/weekend';
 import { LivePlayback } from '../components/LivePlayback';
 import { DriverCell } from '../components/links';
 import { PositionChart } from '../components/PositionChart';
-import { ClassificationTable, QualifyingTable } from '../components/tables';
+import { ClassificationTable, PracticeTable, QualifyingTable } from '../components/tables';
 import { TrackProfile } from '../components/TrackProfile';
-import { useOpenGame } from '../store';
+import { isPractice, isWatchable, sessionLabel } from '../sessions';
+import { useGame, useOpenGame } from '../store';
 
-type Session = 'race' | 'qualifying' | 'sprint' | 'sprintQualifying';
-type RaceView = 'result' | 'summary' | 'live';
+type RaceView = 'result' | 'summary' | 'replay';
+type SessionRecord =
+  | { kind: 'practice'; result: PracticeResult }
+  | { kind: 'qualifying'; result: QualifyingResult }
+  | { kind: 'race'; result: RaceRecord };
 
 const KEY_EVENTS: RaceRecord['events'][number]['kind'][] = [
   'start', 'mechanical', 'crash', 'collision', 'safetyCar', 'virtualSafetyCar', 'greenFlag', 'rain', 'drying', 'fastestLap', 'finish',
 ];
+
+function recordOf(sessions: WeekendSessions, id: SessionId): SessionRecord | null {
+  if (isPractice(id)) {
+    const result = sessions.practice.find((p) => p.number === Number(id.slice(2)));
+    return result ? { kind: 'practice', result } : null;
+  }
+  if (id === 'qualifying' || id === 'sprintQualifying') {
+    const result = sessions[id];
+    return result ? { kind: 'qualifying', result } : null;
+  }
+  const result = sessions[id === 'sprint' ? 'sprint' : 'race'];
+  return result ? { kind: 'race', result } : null;
+}
+
+function leaderOf(record: SessionRecord): { driverId: string; teamId: string } | undefined {
+  return record.result.entries[0];
+}
 
 function RaceSession({ game, record }: { game: GameState; record: RaceRecord }) {
   const [view, setView] = useState<RaceView>('summary');
@@ -28,7 +59,7 @@ function RaceSession({ game, record }: { game: GameState; record: RaceRecord }) 
         <div className="segmented" role="group" aria-label="How to show the race">
           <button aria-pressed={view === 'result'} onClick={() => setView('result')}>Result</button>
           <button aria-pressed={view === 'summary'} onClick={() => setView('summary')}>Summary</button>
-          <button aria-pressed={view === 'live'} onClick={() => setView('live')}>Live replay</button>
+          <button aria-pressed={view === 'replay'} onClick={() => setView('replay')}>Replay</button>
         </div>
         <p className="dim" style={{ fontSize: 'var(--text-sm)' }}>
           {record.laps} laps · {record.weather === 'wet' ? 'rain affected' : 'dry'} · {overtakes} passes · {stops} stops · {dnfs} retirements
@@ -62,31 +93,112 @@ function RaceSession({ game, record }: { game: GameState; record: RaceRecord }) 
         </>
       )}
 
-      {view === 'live' && <LivePlayback key={record.laps + record.entries.map((e) => e.driverId).join()} game={game} record={record} />}
+      {view === 'replay' && <LivePlayback game={game} record={record} />}
     </div>
   );
 }
 
-function sessionsOf(result: WeekendResult): { id: Session; label: string }[] {
-  const list: { id: Session; label: string }[] = [{ id: 'race', label: 'Grand Prix' }, { id: 'qualifying', label: 'Qualifying' }];
-  if (result.sprint) list.push({ id: 'sprint', label: 'Sprint' });
-  if (result.sprintQualifying) list.push({ id: 'sprintQualifying', label: 'Sprint shootout' });
-  return list;
+function SessionResult({ game, record }: { game: GameState; record: SessionRecord }) {
+  if (record.kind === 'race') return <RaceSession game={game} record={record.result} />;
+  return (
+    <div className="stack">
+      {record.result.weather === 'wet' && <p className="label" style={{ color: 'var(--wet)' }}>Wet session</p>}
+      {record.kind === 'practice'
+        ? <PracticeTable game={game} result={record.result} />
+        : <QualifyingTable game={game} result={record.result} />}
+    </div>
+  );
+}
+
+/** The run, skip and watch buttons for the next session of the weekend. */
+function SessionControls({ game, id }: { game: GameState; id: SessionId }) {
+  const busy = useGame((s) => s.busy);
+  const { runSession, skipSession, playWeekend } = useGame.getState();
+  const label = sessionLabel(id, game.year);
+
+  return (
+    <section className="session-control" aria-label="Next session">
+      <div>
+        <p className="label">Next session</p>
+        <h2>{label}</h2>
+        <p className="dim">
+          {isPractice(id) && 'Shows who has pace this weekend. It does not decide any grid.'}
+          {id === 'qualifying' && 'Q1, Q2 and Q3 set the Grand Prix grid.'}
+          {id === 'sprintQualifying' && 'Sets the grid for the sprint.'}
+          {isWatchable(id) && 'Watch it lap by lap on the track map, or get the result straight away.'}
+        </p>
+      </div>
+      <div className="toolbar">
+        {isWatchable(id) ? (
+          <>
+            <button className="primary" disabled={busy} onClick={() => void runSession(true)}>Watch live</button>
+            <button disabled={busy} onClick={() => void runSession(false)}>Simulate instantly</button>
+          </>
+        ) : (
+          <button className="primary" disabled={busy} onClick={() => void runSession(false)}>Run {label.toLowerCase()}</button>
+        )}
+        {isPractice(id) && <button disabled={busy} onClick={() => void skipSession()}>Skip {label.toLowerCase()}</button>}
+        <button className="ghost" disabled={busy} onClick={() => void playWeekend()}>Simulate rest of weekend</button>
+      </div>
+    </section>
+  );
+}
+
+interface WeekendView {
+  sessions: WeekendSessions | null;
+  done: SessionId[];
+  watching: SessionId | null;
+  /** The session the player can run now, if this is the next round. */
+  next: SessionId | null;
+}
+
+function viewOf(game: GameState, round: CalendarRound, timetable: SessionId[]): WeekendView {
+  const result = game.results.find((r) => r.round === round.round);
+  if (result) return { sessions: result, done: timetable, watching: null, next: null };
+  const isNextRound = game.calendar[game.nextRound]?.round === round.round;
+  const live = isNextRound && game.weekend?.round === round.round ? game.weekend : null;
+  const done = live?.done ?? [];
+  const watching = live?.watching ?? null;
+  const next = isNextRound && !watching ? timetable.find((id) => !done.includes(id)) ?? null : null;
+  return { sessions: live, done, watching, next };
 }
 
 export function WeekendPage() {
   const game = useOpenGame();
+  const revealSession = useGame((s) => s.revealSession);
   const roundNumber = Number(useParams().round);
   const round = game.calendar.find((r) => r.round === roundNumber);
-  const result = game.results.find((r) => r.round === roundNumber);
-  const [session, setSession] = useState<Session>('race');
+  const [picked, setPicked] = useState<{ id: SessionId; at: number } | null>(null);
 
   if (!round) {
     return <p className="empty">There is no round {roundNumber} this season. <Link to="/game/calendar">Back to the calendar</Link></p>;
   }
 
   const track = getTrack(round.trackId);
+  const timetable = weekendSessions(round, rulesForYear(game.year));
+  const { sessions, done, watching, next } = viewOf(game, round, timetable);
+  const result = game.results.find((r) => r.round === round.round);
   const winner = result?.race.entries[0];
+
+  const ran = (id: SessionId) => (sessions ? recordOf(sessions, id) : null);
+  const viewable = timetable.filter((id) => id === watching || (done.includes(id) && ran(id)));
+  // A pick only holds until another session runs; then the newest one shows.
+  const progress = done.length + (watching ? 1 : 0);
+  const latest = watching ?? viewable[viewable.length - 1] ?? null;
+  const selected = picked && picked.at === progress && viewable.includes(picked.id) ? picked.id : latest;
+  const selectedRecord = selected && selected !== watching ? ran(selected) : null;
+  const watchedRecord = watching && sessions ? recordOf(sessions, watching) : null;
+
+  const statusOf = (id: SessionId): string => {
+    if (id === watching) return 'Live';
+    if (done.includes(id)) {
+      const record = ran(id);
+      const leader = record ? leaderOf(record) : undefined;
+      if (!record) return 'Skipped';
+      return leader ? `P1 ${game.drivers[leader.driverId]?.lastName ?? ''}` : 'Done';
+    }
+    return id === next ? 'Next' : '';
+  };
 
   return (
     <>
@@ -104,33 +216,43 @@ export function WeekendPage() {
         )}
       </div>
 
-      {!result ? (
-        <section className="stack">
-          <p className="dim">This weekend has not been run yet.</p>
-          <TrackProfile game={game} trackId={round.trackId} />
-        </section>
-      ) : (
-        <>
-          <div className="tabs" role="tablist">
-            {sessionsOf(result).map((s) => (
-              <button key={s.id} role="tab" aria-selected={session === s.id} onClick={() => setSession(s.id)}>
-                {s.label}
-              </button>
-            ))}
-          </div>
-          {session === 'race' && <RaceSession key={`race-${round.round}`} game={game} record={result.race} />}
-          {session === 'sprint' && result.sprint && <RaceSession key={`sprint-${round.round}`} game={game} record={result.sprint} />}
-          {session === 'qualifying' && (
-            <>
-              {result.qualifying.weather === 'wet' && <p className="label" style={{ color: 'var(--wet)' }}>Wet session</p>}
-              <QualifyingTable game={game} result={result.qualifying} />
-            </>
-          )}
-          {session === 'sprintQualifying' && result.sprintQualifying && (
-            <QualifyingTable game={game} result={result.sprintQualifying} />
-          )}
-        </>
-      )}
+      <div className="tabs timetable" role="tablist" aria-label="Sessions">
+        {timetable.map((id) => {
+          const open = viewable.includes(id);
+          return (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={selected === id}
+              disabled={!open}
+              onClick={() => setPicked({ id, at: progress })}
+            >
+              <span>{sessionLabel(id, game.year)}</span>
+              <span className={`timetable-status${id === watching || id === next ? ' now' : ''}`}>{statusOf(id)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="stack">
+        {next && <SessionControls game={game} id={next} />}
+
+        {selected === watching && watchedRecord?.kind === 'race' ? (
+          <LivePlayback
+            key={`live-${round.round}-${watching}`}
+            game={game}
+            record={watchedRecord.result}
+            live={{ onReveal: () => void revealSession() }}
+          />
+        ) : selectedRecord ? (
+          <SessionResult key={`${round.round}-${selected}`} game={game} record={selectedRecord} />
+        ) : (
+          <section className="stack">
+            <p className="dim">{next ? 'Nothing has run yet this weekend.' : 'This weekend has not been run yet.'}</p>
+            <TrackProfile game={game} trackId={round.trackId} />
+          </section>
+        )}
+      </div>
     </>
   );
 }
