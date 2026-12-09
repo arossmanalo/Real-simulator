@@ -92,6 +92,17 @@ export function setTrainingFocus(state: GameState, focus: TrainableStat | null):
 
 /** Extra rating points a winter of focused training adds to the chosen skill. */
 export const TRAINING_GAIN = 2;
+/** All-round training adds a point to this many of the weakest skills. */
+export const ALL_ROUND_SKILLS = 2;
+/** Training cannot lift a skill further than this above the driver's potential. */
+export const TRAINING_HEADROOM = 4;
+
+function train(driver: Driver, key: TrainableStat, gain: number): void {
+  const limit = Math.min(99, driver.hidden.potential + TRAINING_HEADROOM);
+  const current = driver.stats[key];
+  if (current >= limit) return;
+  driver.stats[key] = clampRating(Math.min(limit, current + gain));
+}
 
 /** Winter training for the career driver, on top of normal development. */
 export function applyTraining(state: GameState): void {
@@ -99,8 +110,12 @@ export function applyTraining(state: GameState): void {
   const driver = id ? state.drivers[id] : undefined;
   if (!driver || driver.status === 'retired' || !state.career) return;
   const focus = state.career.trainingFocus;
-  if (focus) driver.stats[focus] = clampRating(driver.stats[focus] + TRAINING_GAIN);
-  else for (const key of SKILL_KEYS) driver.stats[key] = clampRating(driver.stats[key] + TRAINING_GAIN / SKILL_KEYS.length);
+  if (focus) {
+    train(driver, focus, TRAINING_GAIN);
+    return;
+  }
+  const weakest = [...SKILL_KEYS].sort((a, b) => driver.stats[a] - driver.stats[b]).slice(0, ALL_ROUND_SKILLS);
+  for (const key of weakest) train(driver, key, 1);
 }
 
 function contractsCovering(state: GameState, year: number, role: Contract['role']): Contract[] {

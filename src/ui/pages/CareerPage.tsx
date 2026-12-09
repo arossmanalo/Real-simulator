@@ -1,5 +1,12 @@
 import { Link } from 'react-router-dom';
-import { acceptCareerOffer, declineCareerOffers, setTrainingFocus, TRAINING_GAIN } from '../../sim/careerMode';
+import {
+  acceptCareerOffer,
+  ALL_ROUND_SKILLS,
+  declineCareerOffers,
+  setTrainingFocus,
+  TRAINING_GAIN,
+  TRAINING_HEADROOM,
+} from '../../sim/careerMode';
 import { activeContracts } from '../../sim/entrants';
 import { ageInSeason, overall } from '../../sim/ratings';
 import { isSeasonComplete } from '../../sim/season';
@@ -114,14 +121,15 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
               void act((d) => setTrainingFocus(d, focus));
             }}
           >
-            <option value="">All-round (a little on every skill)</option>
+            <option value="">All-round (+1 on your {ALL_ROUND_SKILLS} weakest skills)</option>
             {TRAINABLE.map((k) => (
               <option key={k} value={k}>{DRIVER_STAT_LABELS[k]} (now {Math.round(driver.stats[k])})</option>
             ))}
           </select>
         </label>
         <p className="dim" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--s-2)', maxWidth: '70ch' }}>
-          Each winter the focus skill gains {TRAINING_GAIN} extra points on top of normal growth.
+          Each winter the focus skill gains {TRAINING_GAIN} extra points on top of normal growth. Training
+          cannot take a skill more than {TRAINING_HEADROOM} above your ceiling of {driver.hidden.potential}.
         </p>
         <div style={{ marginTop: 'var(--s-4)', maxWidth: 520 }}>
           <StatBars rows={DRIVER_STAT_KEYS.map((k) => ({ label: DRIVER_STAT_LABELS[k], value: driver.stats[k] }))} />
