@@ -1,3 +1,4 @@
+import { DECLINE_SHARE, GROWTH_PER_YEAR, PLATEAU_YEARS, SKILL_KEYS, type SkillKey } from '../sim/aging';
 import { ageInSeason, clampRating, overallFromStats } from '../sim/ratings';
 import type { Driver, DriverStats } from '../sim/types';
 
@@ -143,36 +144,31 @@ export const PROFILES_BY_ID: Record<string, DriverProfile> = Object.fromEntries(
   DRIVER_PROFILES.map((p) => [p.id, p]),
 );
 
-/** Rating points gained per year of growth before the peak, per stat. */
-const GROWTH_PER_YEAR = [0.6, 0.7, 1.2, 1.2, 1.8, 1.6, 0.9, 0.6];
-/** How strongly each stat fades after the peak plateau (1 = full decline rate). */
-const DECLINE_SHARE = [1, 1, 0.5, 0.4, 0.4, 0.3, 0.6, 0.5];
-const PLATEAU_YEARS = 3;
 const MAX_GROWTH_DEFICIT = 30;
 
 /** Ratings of a profile at a given age, before experience. */
 export function statsAtAge(profile: DriverProfile, age: number): Omit<DriverStats, 'experience'> {
-  const values = profile.peak.map((peak, i) => {
-    const growth = GROWTH_PER_YEAR[i] ?? 1;
-    const declineShare = DECLINE_SHARE[i] ?? 1;
+  const stats: Partial<Record<SkillKey, number>> = {};
+  SKILL_KEYS.forEach((key, i) => {
+    const peak = profile.peak[i] ?? 50;
+    let value = peak;
     if (age < profile.peakAge) {
-      return peak - Math.min(MAX_GROWTH_DEFICIT, (profile.peakAge - age) * growth);
+      value = peak - Math.min(MAX_GROWTH_DEFICIT, (profile.peakAge - age) * GROWTH_PER_YEAR[key]);
+    } else {
+      const yearsPastPlateau = age - profile.peakAge - PLATEAU_YEARS;
+      if (yearsPastPlateau > 0) value = peak - yearsPastPlateau * profile.declineRate * DECLINE_SHARE[key];
     }
-    const yearsPastPlateau = age - profile.peakAge - PLATEAU_YEARS;
-    if (yearsPastPlateau <= 0) return peak;
-    return peak - yearsPastPlateau * profile.declineRate * declineShare;
+    stats[key] = clampRating(value);
   });
-  const [pace, qualifying, racecraft, defending, consistency, tyreManagement, wet, starts] =
-    values.map(clampRating);
   return {
-    pace: pace ?? 50,
-    qualifying: qualifying ?? 50,
-    racecraft: racecraft ?? 50,
-    defending: defending ?? 50,
-    consistency: consistency ?? 50,
-    tyreManagement: tyreManagement ?? 50,
-    wet: wet ?? 50,
-    starts: starts ?? 50,
+    pace: stats.pace ?? 50,
+    qualifying: stats.qualifying ?? 50,
+    racecraft: stats.racecraft ?? 50,
+    defending: stats.defending ?? 50,
+    consistency: stats.consistency ?? 50,
+    tyreManagement: stats.tyreManagement ?? 50,
+    wet: stats.wet ?? 50,
+    starts: stats.starts ?? 50,
   };
 }
 

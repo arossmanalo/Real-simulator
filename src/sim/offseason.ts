@@ -1,0 +1,85 @@
+import { SEASONS, seasonDataFor } from '../data/seasons';
+import { ageAllDrivers } from './aging';
+import { evolveTeamsForNewSeason } from './development';
+import { endContract, refreshStatuses, retireDrivers, runDriverMarket, signReserves } from './market';
+import { calendarFromData, teamFromData } from './newGame';
+import { addNews } from './news';
+import { Rng } from './rng';
+import { announceChampions, isSeasonComplete, recordCareers, summariseSeason } from './season';
+import { addNewTalent, pruneJuniors } from './talent';
+import type { GameState } from './types';
+
+/**
+ * Up to 2026, teams enter, leave, rename and change engine supplier as they
+ * did in real life. Car performance and line-ups stay fully simulated.
+ */
+export function applyRealTeamChanges(state: GameState, nextYear: number): void {
+  const data = SEASONS[nextYear];
+  if (!data) return;
+  const listed = new Set(data.teams.map((t) => t.id));
+
+  for (const team of Object.values(state.teams)) {
+    if (!team.active || listed.has(team.id)) continue;
+    team.active = false;
+    for (const c of state.contracts) if (c.teamId === team.id) endContract(c, nextYear);
+    addNews(state, 'team', `${team.name} will not be on the ${nextYear} grid.`, [], [team.id]);
+  }
+
+  for (const entry of data.teams) {
+    if (!state.engines[entry.engineId]) {
+      const engine = data.engines.find((e) => e.id === entry.engineId);
+      if (!engine) throw new Error(`Season ${nextYear} references unknown engine ${entry.engineId}`);
+      state.engines[engine.id] = { ...engine };
+      addNews(state, 'team', `${engine.name} enter F1 as an engine supplier for ${nextYear}.`);
+    }
+    const existing = state.teams[entry.id];
+    if (!existing || !existing.active) {
+      state.teams[entry.id] = teamFromData(entry);
+      addNews(state, 'team', `${entry.name} join the grid for ${nextYear}.`, [], [entry.id]);
+      continue;
+    }
+    if (existing.name !== entry.name) {
+      addNews(state, 'team', `${existing.shortName} will race as ${entry.shortName === existing.shortName ? entry.name : entry.shortName} in ${nextYear}.`, [], [entry.id]);
+    }
+    if (existing.engineId !== entry.engineId) {
+      const engineName = state.engines[entry.engineId]?.name ?? entry.engineId;
+      addNews(state, 'team', `${entry.shortName} switch to ${engineName} power for ${nextYear}.`, [], [entry.id]);
+    }
+    existing.name = entry.name;
+    existing.shortName = entry.shortName;
+    existing.colour = entry.colour;
+    existing.engineId = entry.engineId;
+    existing.juniorOf = entry.juniorOf;
+  }
+}
+
+/** Archives the finished season, runs the winter, and sets up the next season. */
+export function startNextSeason(prev: GameState): GameState {
+  if (!isSeasonComplete(prev)) throw new Error('Finish the current season before starting the next one');
+  const state = structuredClone(prev);
+  const rng = new Rng(state.rngState);
+  const nextYear = state.year + 1;
+
+  const summary = summariseSeason(state);
+  state.history.push(summary);
+  recordCareers(state, summary);
+  announceChampions(state, summary);
+
+  applyRealTeamChanges(state, nextYear);
+  retireDrivers(state, nextYear, rng);
+  runDriverMarket(state, nextYear, rng);
+  signReserves(state, nextYear);
+  evolveTeamsForNewSeason(state, nextYear, rng);
+  ageAllDrivers(state, nextYear, rng);
+  pruneJuniors(state, nextYear);
+  addNewTalent(state, nextYear, rng);
+  refreshStatuses(state, nextYear);
+
+  state.year = nextYear;
+  state.calendar = calendarFromData(seasonDataFor(nextYear));
+  state.results = [];
+  state.nextRound = 0;
+  state.weatherOverrides = {};
+  state.rngState = rng.state;
+  return state;
+}

@@ -1,5 +1,7 @@
 import { getTrack } from '../data/tracks';
+import { developCarsAfterWeekend } from './development';
 import { currentEntrants } from './entrants';
+import { considerMidSeasonDrops } from './midseason';
 import { addNews, driverName, teamName } from './news';
 import { Rng } from './rng';
 import { rulesForYear } from './rules';
@@ -42,6 +44,8 @@ export function playNextWeekend(prev: GameState): GameState {
     );
   }
   state.nextRound++;
+  developCarsAfterWeekend(state, rng);
+  considerMidSeasonDrops(state, rng);
   state.rngState = rng.state;
   return state;
 }

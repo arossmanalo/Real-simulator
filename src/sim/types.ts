@@ -121,6 +121,8 @@ export interface Team {
    * Only meaningful in the season before a regulation reset.
    */
   nextYearFocus: number;
+  /** Development points banked toward the next upgrade package. */
+  devBank: number;
   upgrades: UpgradeRecord[];
   active: boolean;
 }

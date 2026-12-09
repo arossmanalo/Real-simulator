@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "calibrate": "tsx scripts/calibrate.ts"
+    "calibrate": "tsx scripts/calibrate.ts",
+    "longrun": "tsx scripts/longrun.ts"
   },
   "dependencies": {
     "idb": "^8.0.4",

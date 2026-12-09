@@ -1,6 +1,7 @@
 import { buildDriver, DRIVER_PROFILES, isInPool } from '../data/drivers';
 import { SEASONS } from '../data/seasons';
 import type { SeasonData, SeasonTeamData } from '../data/seasons/types';
+import { rollSeasonForm } from './aging';
 import { overall } from './ratings';
 import { Rng, seedFromString } from './rng';
 import {
@@ -31,6 +32,7 @@ export function teamFromData(data: SeasonTeamData): Team {
     staff: { ...data.staff },
     car: carFromTuple(data.car),
     nextYearFocus: 0,
+    devBank: 0,
     upgrades: [],
     active: true,
   };
@@ -38,12 +40,6 @@ export function teamFromData(data: SeasonTeamData): Team {
 
 export function calendarFromData(data: SeasonData): CalendarRound[] {
   return data.calendar.map(([trackId, name, sprint], i) => ({ round: i + 1, trackId, name, sprint }));
-}
-
-export const SEASON_FORM_SD = 1.5;
-
-export function rollSeasonForm(rng: Rng): number {
-  return Math.round(rng.normal(0, SEASON_FORM_SD) * 10) / 10;
 }
 
 /** Yearly salary in thousands of USD, rising steeply with overall rating. */
