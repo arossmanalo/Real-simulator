@@ -527,3 +527,37 @@ table.timing tr.out td {
     animation: none !important;
   }
 }
+
+/* ---------- Title clinch ---------- */
+
+.clinch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4) var(--s-8);
+  padding: var(--s-3) var(--s-4);
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+}
+
+.clinch-row {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.clinch .label {
+  color: var(--accent);
+}
+
+.clinch-name {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.clinch .dim {
+  font-size: var(--text-sm);
+}
+
+.page-head + .clinch {
+  margin-bottom: var(--s-6);
+}
