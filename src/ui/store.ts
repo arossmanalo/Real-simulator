@@ -1,0 +1,134 @@
+import { create } from 'zustand';
+import { createNewGame, type NewGameOptions } from '../sim/newGame';
+import { addNews } from '../sim/news';
+import { startNextSeason } from '../sim/offseason';
+import { isSeasonComplete, playNextWeekend, playRestOfSeason } from '../sim/season';
+import type { GameState } from '../sim/types';
+import { loadSave, writeSave } from '../storage/saves';
+
+interface GameStore {
+  game: GameState | null;
+  busy: boolean;
+  error: string | null;
+  start: (options: Omit<NewGameOptions, 'id' | 'createdAt'>) => Promise<void>;
+  open: (id: string) => Promise<void>;
+  adopt: (state: GameState) => Promise<void>;
+  close: () => void;
+  playWeekend: () => Promise<void>;
+  playSeason: () => Promise<void>;
+  nextSeason: () => Promise<void>;
+  /** God-mode change: applies the edit to a copy, logs it in the news and saves. */
+  edit: (description: string, apply: (draft: GameState) => void) => Promise<void>;
+  clearError: () => void;
+}
+
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+const OPEN_SAVE_KEY = 'paddock.openSave';
+
+/** Id of the save open in this tab, kept so a page reload can reopen it. */
+export function rememberedSaveId(): string | null {
+  return sessionStorage.getItem(OPEN_SAVE_KEY);
+}
+
+function remember(id: string | null) {
+  if (id) sessionStorage.setItem(OPEN_SAVE_KEY, id);
+  else sessionStorage.removeItem(OPEN_SAVE_KEY);
+}
+
+/** Lets React paint the busy state before a long synchronous simulation runs. */
+const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+export const useGame = create<GameStore>((set, get) => {
+  const run = async (step: (state: GameState) => GameState) => {
+    const current = get().game;
+    if (!current || get().busy) return;
+    set({ busy: true, error: null });
+    await nextFrame();
+    try {
+      const next = step(current);
+      set({ game: next });
+      await writeSave(next);
+    } catch (error) {
+      set({ error: `Could not finish that: ${message(error)}` });
+    } finally {
+      set({ busy: false });
+    }
+  };
+
+  return {
+    game: null,
+    busy: false,
+    error: null,
+
+    start: async (options) => {
+      set({ busy: true, error: null });
+      try {
+        const game = createNewGame({ ...options, id: crypto.randomUUID(), createdAt: new Date().toISOString() });
+        await writeSave(game);
+        set({ game });
+        remember(game.id);
+      } catch (error) {
+        set({ error: `Could not create the game: ${message(error)}` });
+      } finally {
+        set({ busy: false });
+      }
+    },
+
+    open: async (id) => {
+      set({ busy: true, error: null });
+      try {
+        const game = await loadSave(id);
+        if (!game) throw new Error('that save no longer exists');
+        set({ game });
+        remember(game.id);
+      } catch (error) {
+        remember(null);
+        set({ error: `Could not open the save: ${message(error)}` });
+      } finally {
+        set({ busy: false });
+      }
+    },
+
+    adopt: async (state) => {
+      set({ busy: true, error: null });
+      try {
+        await writeSave(state);
+        set({ game: state });
+        remember(state.id);
+      } catch (error) {
+        set({ error: `Could not store the imported save: ${message(error)}` });
+      } finally {
+        set({ busy: false });
+      }
+    },
+
+    close: () => {
+      remember(null);
+      set({ game: null, error: null });
+    },
+
+    playWeekend: () => run((s) => (isSeasonComplete(s) ? s : playNextWeekend(s))),
+    playSeason: () => run((s) => playRestOfSeason(s)),
+    nextSeason: () => run((s) => startNextSeason(s)),
+
+    edit: (description, apply) =>
+      run((s) => {
+        const draft = structuredClone(s);
+        apply(draft);
+        addNews(draft, 'godMode', description);
+        return draft;
+      }),
+
+    clearError: () => set({ error: null }),
+  };
+});
+
+/** The open game; components under the game routes can rely on it existing. */
+export function useOpenGame(): GameState {
+  const game = useGame((s) => s.game);
+  if (!game) throw new Error('No game is open');
+  return game;
+}

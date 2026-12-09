@@ -1,0 +1,36 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { CalendarPage } from './pages/CalendarPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { DriverPage, DriversPage } from './pages/DriversPage';
+import { GodModePage } from './pages/GodModePage';
+import { HistoryPage } from './pages/HistoryPage';
+import { NewsPage } from './pages/NewsPage';
+import { SavesPage } from './pages/SavesPage';
+import { StandingsPage } from './pages/StandingsPage';
+import { TeamPage, TeamsPage } from './pages/TeamsPage';
+import { WeekendPage } from './pages/WeekendPage';
+import { Shell } from './Shell';
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<SavesPage />} />
+        <Route path="/game" element={<Shell />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="calendar" element={<CalendarPage />} />
+          <Route path="round/:round" element={<WeekendPage />} />
+          <Route path="standings" element={<StandingsPage />} />
+          <Route path="teams" element={<TeamsPage />} />
+          <Route path="teams/:id" element={<TeamPage />} />
+          <Route path="drivers" element={<DriversPage />} />
+          <Route path="drivers/:id" element={<DriverPage />} />
+          <Route path="news" element={<NewsPage />} />
+          <Route path="history" element={<HistoryPage />} />
+          <Route path="god" element={<GodModePage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}

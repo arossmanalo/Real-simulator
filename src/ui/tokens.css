@@ -1,0 +1,62 @@
+/*
+ * Direction: a pit-wall timing screen. Dense tables, tabular figures,
+ * a dark neutral field, team colours as the only colour, and one amber
+ * accent for the thing that matters most on screen.
+ */
+:root {
+  /* Neutrals, tinted slightly cool */
+  --n-950: #0d0f12;
+  --n-900: #13161a;
+  --n-850: #181c21;
+  --n-800: #1f242a;
+  --n-700: #2b3139;
+  --n-600: #3b434d;
+  --n-400: #77818c;
+  --n-300: #9aa3ad;
+  --n-100: #e4e7ea;
+
+  --bg: var(--n-950);
+  --surface: var(--n-900);
+  --surface-raised: var(--n-850);
+  --hover: var(--n-800);
+  --line: var(--n-700);
+  --line-strong: var(--n-600);
+  --text: var(--n-100);
+  --text-dim: var(--n-300);
+  --text-faint: var(--n-400);
+
+  /* One accent: timing-screen amber */
+  --accent: #f2b632;
+  --accent-ink: #1a1405;
+
+  /* Status */
+  --gain: #3fb950;
+  --loss: #f0605a;
+  --wet: #5aa9e6;
+
+  /* Type */
+  --font-body: 'Barlow', 'Segoe UI', sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', sans-serif;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+  --text-2xl: 40px;
+
+  /* Spacing (4-based) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-12: 48px;
+
+  --radius-sm: 2px;
+  --radius-md: 6px;
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.45);
+
+  --duration: 180ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
