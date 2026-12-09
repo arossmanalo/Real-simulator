@@ -194,6 +194,14 @@ export function signingTargets(state: GameState): SigningTarget[] {
     .sort((a, b) => b.value - a.value);
 }
 
+/**
+ * Pay above what the driver asks for comes out of the budget at signing, so
+ * outbidding rivals has a real cost. Salaries themselves are not modelled.
+ */
+export function signingBonusM(driver: Driver, salaryK: number, years: number): number {
+  return Math.round((Math.max(0, salaryK - salaryFor(driver)) * years) / 100) / 10;
+}
+
 export interface OfferResult {
   accepted: boolean;
   message: string;
@@ -230,7 +238,11 @@ export function offerContract(state: GameState, driverId: string, years: number,
   const length = Math.max(1, Math.min(5, Math.round(years)));
   const held = contractsFor(state, year, (c) => c.driverId === driverId && c.role === 'race')[0];
   const fee = held ? buyOutFeeM(held, year) : 0;
-  if (team.budgetM - fee < BUDGET_FLOOR_M) return { accepted: false, message: `The ${fee}M buy-out would take the budget below ${BUDGET_FLOOR_M}M.` };
+  const bonus = signingBonusM(driver, salaryK, length);
+  const cost = Math.round((fee + bonus) * 10) / 10;
+  if (team.budgetM - cost < BUDGET_FLOOR_M) {
+    return { accepted: false, message: `The $${cost}M up front would take the budget below $${BUDGET_FLOOR_M}M.` };
+  }
 
   const appeal = offerAppeal(state, team, driver, salaryK);
   const name = driverName(state, driverId);
@@ -238,10 +250,8 @@ export function offerContract(state: GameState, driverId: string, years: number,
     const reason = appeal > -10 ? 'a little more money or a stronger car' : 'a front-running team';
     return { accepted: false, message: `${name} turns the offer down. They are holding out for ${reason}.` };
   }
-  if (held) {
-    endContract(held, year);
-    team.budgetM = Math.round((team.budgetM - fee) * 10) / 10;
-  }
+  if (held) endContract(held, year);
+  team.budgetM = Math.round((team.budgetM - cost) * 10) / 10;
   for (const c of contractsFor(state, year, (c) => c.driverId === driverId && c.role === 'reserve')) endContract(c, year);
   const contract = signContract(state, driver, team.id, 'race', year, year + length - 1);
   contract.salaryK = Math.round(salaryK);
@@ -252,7 +262,8 @@ export function offerContract(state: GameState, driverId: string, years: number,
     [driverId],
     [team.id],
   );
-  return { accepted: true, message: `${name} signs a ${length}-year deal from ${year}.` };
+  const upFront = cost > 0 ? ` $${cost}M paid up front.` : '';
+  return { accepted: true, message: `${name} signs a ${length}-year deal from ${year}.${upFront}` };
 }
 
 /** Ends one of the player's contracts before the signing year, paying off what is left. */

@@ -91,6 +91,18 @@ describe('team manager mode', () => {
     expect(next.manager?.teamId).toBe('williams');
   });
 
+  it('charges pay above the asking salary to the budget', () => {
+    const state = playRestOfSeason(managerGame());
+    const draft = structuredClone(state);
+    for (const seat of nextYearSeats(draft, 'williams', 2027)) releaseForNextSeason(draft, seat.id);
+    const team = draft.teams.williams;
+    const target = signingTargets(draft).find((t) => t.contractedTo === null && t.value < 80);
+    if (!team || !target) throw new Error('Setup failed');
+    const before = team.budgetM;
+    expect(offerContract(draft, target.driver.id, 2, target.askingK + 1000).accepted).toBe(true);
+    expect(team.budgetM).toBeCloseTo(before - 2, 1);
+  });
+
   it('spends budget on staff', () => {
     const state = managerGame();
     const team = state.teams.williams;
