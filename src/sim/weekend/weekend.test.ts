@@ -97,6 +97,17 @@ describe('race weekend', () => {
     expect(result.sprintQualifying).toBeNull();
   });
 
+  it('sets the Grand Prix grid from the sprint result in 2021', () => {
+    const state = game(2021);
+    const sprintRound = firstRound(state, (r) => r.sprint);
+    const result = weekend(state, sprintRound, 6);
+    expect(result.sprintQualifying).toBeNull();
+    expect(result.sprint?.entries[0]?.points).toBe(3);
+    const sprintOrder = result.sprint?.entries.map((e) => e.driverId);
+    const raceGrid = [...result.race.entries].sort((a, b) => a.grid - b.grid).map((e) => e.driverId);
+    expect(raceGrid).toEqual(sprintOrder);
+  });
+
   it('runs a shootout and a scoring sprint on a 2026 sprint weekend', () => {
     const state = game(2026);
     const sprintRound = firstRound(state, (r) => r.sprint);
