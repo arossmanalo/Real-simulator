@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { careerTotals, fullCareer, type CareerRow, type CareerTotals } from '../../sim/career';
+import { isCustomDriver } from '../../sim/customDriver';
 import { activeContracts } from '../../sim/entrants';
 import { ageInSeason, overall } from '../../sim/ratings';
 import { DRIVER_STAT_KEYS, type DriverStatus, type GameState } from '../../sim/types';
@@ -110,7 +111,7 @@ export function DriversPage() {
                 <tr key={d.id}>
                   <td>
                     <DriverCell game={game} id={d.id} teamId={teamOf(d.id)} />
-                    {!d.isReal && <span className="faint"> · gen</span>}
+                    {!d.isReal && <span className="faint"> · {isCustomDriver(d) ? 'custom' : 'gen'}</span>}
                   </td>
                   <td className="dim"><TeamLink game={game} id={teamOf(d.id)} /></td>
                   <td className="dim">{d.nationality}</td>
@@ -152,7 +153,7 @@ export function DriverPage() {
         <div>
           <p className="label">
             {STATUS_LABELS[driver.status]} · {driver.nationality} · age {ageInSeason(driver, game.year)}
-            {!driver.isReal && ' · generated driver'}
+            {!driver.isReal && (isCustomDriver(driver) ? ' · custom driver' : ' · generated driver')}
           </p>
           <h1>
             {current && <TeamMark game={game} teamId={current.teamId} />}

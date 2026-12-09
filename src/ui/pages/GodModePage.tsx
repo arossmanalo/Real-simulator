@@ -3,22 +3,15 @@ import { activeContracts } from '../../sim/entrants';
 import { extendContract, placeDriver, releaseDriver } from '../../sim/godMode';
 import { clampRating, overall } from '../../sim/ratings';
 import { CAR_STAT_KEYS, DRIVER_STAT_KEYS, type Driver, type GameState, type Team } from '../../sim/types';
+import { AddDriverForm } from '../components/AddDriverForm';
+import { NumberField } from '../components/NumberField';
 import { CAR_LABELS, DRIVER_STAT_LABELS } from '../labels';
 import { useGame, useOpenGame } from '../store';
 
-type Tab = 'driver' | 'team' | 'roster' | 'weather';
+type Tab = 'driver' | 'add' | 'team' | 'roster' | 'weather';
 
 function fullName(d: Driver): string {
   return `${d.firstName} ${d.lastName}`;
-}
-
-function NumberField({ label, value, onChange, step = 1 }: { label: string; value: number; onChange: (v: number) => void; step?: number }) {
-  return (
-    <label className="field">
-      <span>{label}</span>
-      <input type="number" step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-    </label>
-  );
 }
 
 function DriverEditor({ game, driver }: { game: GameState; driver: Driver }) {
@@ -280,7 +273,7 @@ export function GodModePage() {
         </div>
       </div>
       <div className="tabs" role="tablist">
-        {([['driver', 'Driver ratings'], ['team', 'Cars and teams'], ['roster', 'Seats and contracts'], ['weather', 'Weather']] as const).map(([id, label]) => (
+        {([['driver', 'Driver ratings'], ['add', 'Add a driver'], ['team', 'Cars and teams'], ['roster', 'Seats and contracts'], ['weather', 'Weather']] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
@@ -307,6 +300,7 @@ export function GodModePage() {
           {team && <TeamEditor key={`${team.id}-${game.news.length}`} game={game} team={team} />}
         </div>
       )}
+      {tab === 'add' && <AddDriverForm game={game} />}
       {tab === 'roster' && <RosterEditor game={game} />}
       {tab === 'weather' && <WeatherEditor game={game} />}
     </>
