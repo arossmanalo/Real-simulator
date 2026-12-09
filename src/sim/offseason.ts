@@ -59,6 +59,8 @@ export function startNextSeason(prev: GameState): GameState {
   const state = structuredClone(prev);
   const rng = new Rng(state.rngState);
   const nextYear = state.year + 1;
+  // Winter news is stamped one past the final round, so it sorts after the last race.
+  state.nextRound = state.calendar.length + 1;
 
   const summary = summariseSeason(state);
   state.history.push(summary);

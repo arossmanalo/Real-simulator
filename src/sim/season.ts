@@ -33,6 +33,7 @@ export function playNextWeekend(prev: GameState): GameState {
   state.results.push(result);
   delete state.weatherOverrides[round.round];
 
+  state.nextRound++;
   const winner = result.race.entries[0];
   if (winner) {
     addNews(
@@ -43,7 +44,6 @@ export function playNextWeekend(prev: GameState): GameState {
       [winner.teamId],
     );
   }
-  state.nextRound++;
   developCarsAfterWeekend(state, rng);
   considerMidSeasonDrops(state, rng);
   state.rngState = rng.state;

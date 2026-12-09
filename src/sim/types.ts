@@ -298,6 +298,7 @@ export type NewsKind =
 export interface NewsItem {
   id: number;
   year: number;
+  /** Rounds completed in that year when the news broke (0 = pre-season, rounds + 1 = winter). */
   round: number;
   kind: NewsKind;
   text: string;
