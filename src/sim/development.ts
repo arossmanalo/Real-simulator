@@ -95,6 +95,28 @@ export function developCarsAfterWeekend(state: GameState, rng: Rng): void {
   }
 }
 
+export type ConceptKind = 'nailed' | 'strong' | 'par' | 'missed';
+
+/**
+ * How a team's car concept for new regulations turns out. Any team can nail
+ * the rules; switching early to the new car (nextYearFocus, 0 to 1) shifts the
+ * odds towards a good concept, which is how teams out of contention catch up.
+ */
+const CONCEPT_OUTCOMES: { kind: ConceptKind; bonus: number; weight: (focus: number) => number }[] = [
+  { kind: 'nailed', bonus: 10, weight: (focus) => 0.1 + 0.25 * focus },
+  { kind: 'strong', bonus: 2.5, weight: () => 0.25 },
+  { kind: 'par', bonus: 0, weight: () => 0.4 },
+  { kind: 'missed', bonus: -5, weight: (focus) => 0.25 - 0.2 * focus },
+];
+
+export function rollConcept(focus: number, rng: Rng): { kind: ConceptKind; bonus: number } {
+  const outcome = rng.weighted(CONCEPT_OUTCOMES, (o) => o.weight(focus));
+  return { kind: outcome.kind, bonus: outcome.bonus };
+}
+
+/** Share of a team's lead over an average car that survives a regulation reset. */
+const RESET_CARRY_OVER = 0.45;
+
 function averageCar(team: Team): number {
   return CAR_STAT_KEYS.reduce((s, k) => s + team.car[k], 0) / CAR_STAT_KEYS.length;
 }
@@ -114,15 +136,21 @@ export function evolveTeamsForNewSeason(state: GameState, nextYear: number, rng:
 
   for (const team of active) {
     const strength = averageCar(team);
-    // How well this winter's car concept works out, shared by every area of the car.
-    const concept = rng.normal(0, reset ? 3.5 : 1.6);
     if (reset) {
-      const base = 80 + (strength - 80) * 0.3 + (team.staff.technical - 75) * 0.2 + team.nextYearFocus * 8 + concept;
+      const concept = rollConcept(team.nextYearFocus, rng);
+      const base = 80 + (strength - 80) * RESET_CARRY_OVER + (team.staff.technical - 75) * 0.2 + concept.bonus + rng.normal(0, 1.5);
+      if (concept.kind === 'nailed') {
+        addNews(state, 'regulation', `Pre-season testing: ${teamName(state, team.id)} look to have nailed the ${nextYear} rules.`, [], [team.id]);
+      } else if (concept.kind === 'missed') {
+        addNews(state, 'regulation', `Pre-season testing: ${teamName(state, team.id)} are struggling with their ${nextYear} car.`, [], [team.id]);
+      }
       for (const key of CAR_STAT_KEYS) {
         if (key === 'pitCrew') continue;
         team.car[key] = clampRating(base + rng.normal(0, 2.5) - (key === 'reliability' ? 6 : 0));
       }
     } else {
+      // How well this winter's update works out, shared by every area of the car.
+      const concept = rng.normal(0, 1.6);
       for (const key of CAR_STAT_KEYS) {
         if (key === 'pitCrew') continue;
         const carryOver = team.car[key] + (fieldAverage - strength) * 0.15 + concept + rng.normal(0, 1);
