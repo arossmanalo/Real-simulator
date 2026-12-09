@@ -20,6 +20,13 @@ export const COMPOUNDS: Record<Compound, CompoundSpec> = {
   inter: { offset: 0, degradation: 0.05, life: 35 },
 };
 
+/**
+ * Seconds a stop is worth beyond lap time on a track where passing is easy
+ * (overtaking 1): fresh tyres win places on track. Where passing is hard,
+ * track position matters more and teams stop less.
+ */
+export const FRESH_TYRE_VALUE = 18;
+
 /** Extra time per lap once a tyre is past its life. */
 const CLIFF_PER_LAP = 0.35;
 
@@ -93,7 +100,7 @@ export function chooseStrategy(
   for (const plan of plans.length > 0 ? plans : PLANS) {
     const lengths = splitLaps(plan, laps, wear);
     if (lengths.some((l) => l < 3)) continue;
-    let cost = (plan.length - 1) * pitLoss;
+    let cost = (plan.length - 1) * (pitLoss - FRESH_TYRE_VALUE * track.overtaking);
     plan.forEach((c, i) => {
       cost += stintCost(c, lengths[i] ?? 0, wear, track.baseLapTime);
     });
