@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SKILL_KEYS } from './aging';
-import { acceptCareerOffer, careerStartingTeams, rookieSpec, setTrainingFocus, TALENT_POTENTIAL } from './careerMode';
+import { acceptCareerOffer, applyTraining, careerStartingTeams, rookieSpec, setTrainingFocus, TALENT_POTENTIAL } from './careerMode';
 import { activeContracts } from './entrants';
 import { startNextSeason } from './offseason';
 import { overall } from './ratings';
@@ -11,8 +11,12 @@ import type { GameState } from './types';
 
 const options = { startYear: 2026, seedText: 'career', name: 'C', id: 'c', createdAt: '' };
 
-function careerGame(startTeamId: string | null, talent: 'prodigy' | 'strong' | 'solid' = 'strong'): GameState {
-  return startGame(options, {
+function careerGame(
+  startTeamId: string | null,
+  talent: 'prodigy' | 'strong' | 'solid' = 'strong',
+  seedText = options.seedText,
+): GameState {
+  return startGame({ ...options, seedText }, {
     mode: 'career',
     career: { firstName: 'Test', lastName: 'Driver', nationality: 'PHI', age: 19, talent, startTeamId },
   });
@@ -74,5 +78,62 @@ describe('career mode', () => {
     const chosen = offers[index >= 0 ? index : 0];
     const contract = next.contracts.find((c) => c.driverId === id && c.startYear <= 2027 && c.endYear >= 2027);
     expect(contract?.teamId).toBe(chosen?.teamId);
+  });
+
+  const seeds = ['a', 'b', 'c', 'd'];
+
+  it('keeps a re-signed deal even after a season beaten by the teammate', () => {
+    for (const seed of seeds) {
+      const state = structuredClone(careerGame('haas', 'solid', seed));
+      const id = state.career?.driverId ?? '';
+      const driver = state.drivers[id];
+      if (!driver || !state.career) throw new Error('Driver missing');
+      for (const key of SKILL_KEYS) driver.stats[key] = 45;
+      const done = structuredClone(playRestOfSeason(state));
+      if (!done.career) throw new Error('Career missing');
+      done.career.offers = [{ teamId: 'haas', role: 'race', years: 2, salaryK: 1000 }];
+      acceptCareerOffer(done, 0);
+      const next = startNextSeason(done);
+      const seat = activeContracts(next, 'race').find((c) => c.driverId === id);
+      expect(seat?.teamId, `seed ${seed}`).toBe('haas');
+    }
+  }, 30_000);
+
+  it('is never bought out of a contract without accepting an offer', () => {
+    for (const seed of seeds) {
+      const state = structuredClone(careerGame('cadillac', 'prodigy', seed));
+      const id = state.career?.driverId ?? '';
+      const driver = state.drivers[id];
+      if (!driver) throw new Error('Driver missing');
+      for (const key of SKILL_KEYS) driver.stats[key] = 96;
+      const next = startNextSeason(playRestOfSeason(state));
+      const seat = activeContracts(next, 'race').find((c) => c.driverId === id);
+      expect(seat?.teamId, `seed ${seed}`).toBe('cadillac');
+    }
+  }, 30_000);
+
+  it('all-round training lifts the two weakest skills by a point', () => {
+    const state = structuredClone(careerGame(null));
+    const driver = state.drivers[state.career?.driverId ?? ''];
+    if (!driver) throw new Error('Driver missing');
+    for (const key of SKILL_KEYS) driver.stats[key] = 70;
+    driver.stats.wet = 60;
+    driver.stats.starts = 62;
+    applyTraining(state);
+    expect(driver.stats.wet).toBe(61);
+    expect(driver.stats.starts).toBe(63);
+    expect(driver.stats.pace).toBe(70);
+  });
+
+  it('focused training stops a few points above potential', () => {
+    const state = structuredClone(careerGame(null, 'solid'));
+    const driver = state.drivers[state.career?.driverId ?? ''];
+    if (!driver || !state.career) throw new Error('Driver missing');
+    state.career.trainingFocus = 'pace';
+    driver.stats.pace = driver.hidden.potential + 3;
+    applyTraining(state);
+    expect(driver.stats.pace).toBe(driver.hidden.potential + 4);
+    applyTraining(state);
+    expect(driver.stats.pace).toBe(driver.hidden.potential + 4);
   });
 });
