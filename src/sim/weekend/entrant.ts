@@ -1,24 +1,14 @@
 import { carScore, driverScore, type SessionType } from '../performance';
 import type { Rng } from '../rng';
-import type { Driver, EngineSupplier, Team, Track, Weather } from '../types';
+import type { Driver, EngineSupplier, Team, Track, Weather, WeekendForm } from '../types';
+
+export type { WeekendForm };
 
 /** A driver and the car they race this weekend. */
 export interface Entrant {
   driver: Driver;
   team: Team;
   engine: EngineSupplier;
-}
-
-/**
- * Per-weekend randomness: how well each team nailed the setup and how sharp
- * each driver is. This is a large part of why the fastest car does not win
- * every race.
- */
-export interface WeekendForm {
-  /** Car-score points added to each team, keyed by team id. */
-  setup: Record<string, number>;
-  /** Driver-score points added to each driver, keyed by driver id. */
-  driver: Record<string, number>;
 }
 
 export const SETUP_SD = 1.3;

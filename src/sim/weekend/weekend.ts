@@ -1,7 +1,17 @@
 import type { SeasonRules } from '../rules';
 import type { Rng } from '../rng';
-import type { CalendarRound, RaceRecord, Track, Weather, WeekendResult } from '../types';
+import type {
+  CalendarRound,
+  RaceRecord,
+  SessionId,
+  Track,
+  Weather,
+  WeekendForm,
+  WeekendResult,
+  WeekendSessions,
+} from '../types';
 import { rollWeekendForm, type Entrant } from './entrant';
+import { runPractice } from './practice';
 import { runQualifying } from './qualifying';
 import { simulateRace } from './race';
 
@@ -58,76 +68,119 @@ export function sprintLaps(raceLaps: number): number {
   return Math.round(raceLaps / 3);
 }
 
-export function runWeekend(input: WeekendInput): WeekendResult {
-  const { round, track, entrants, rules, rng, weatherOverride } = input;
-  const form = rollWeekendForm(entrants, rng);
+/** The weekend timetable for a round, in running order. */
+export function weekendSessions(round: CalendarRound, rules: SeasonRules): SessionId[] {
+  if (!round.sprint || rules.sprintFormat === 'none') return ['fp1', 'fp2', 'fp3', 'qualifying', 'race'];
+  if (rules.sprintFormat === 'sprintSetsGrid') return ['fp1', 'qualifying', 'fp2', 'sprint', 'race'];
+  // 2023 ran Friday qualifying before Saturday's shootout; from 2024 the sprint comes first.
+  if (rules.year === 2023) return ['fp1', 'qualifying', 'sprintQualifying', 'sprint', 'race'];
+  return ['fp1', 'sprintQualifying', 'sprint', 'qualifying', 'race'];
+}
+
+export function emptySessions(): WeekendSessions {
+  return { practice: [], sprintQualifying: null, sprint: null, qualifying: null, race: null };
+}
+
+/**
+ * Lines the cars up in the given order. A driver entered after that session
+ * ran (a god-mode swap mid-weekend) starts from the back.
+ */
+function gridFrom(order: string[], entrants: Entrant[]): Entrant[] {
   const byId = new Map(entrants.map((e) => [e.driver.id, e]));
-  const gridFrom = (ids: string[]) =>
-    ids.map((id) => {
-      const entrant = byId.get(id);
-      if (!entrant) throw new Error(`Driver ${id} is not entered this weekend`);
-      return entrant;
-    });
+  const placed = order.flatMap((id) => byId.get(id) ?? []);
+  const late = entrants.filter((e) => !order.includes(e.driver.id));
+  return [...placed, ...late];
+}
 
-  const hasSprint = round.sprint && rules.sprintFormat !== 'none';
-  const raceMultiplier = rules.doublePointsFinal && input.isFinalRound ? 2 : 1;
+function orderOf(session: { entries: { driverId: string }[] } | null, needed: string): string[] {
+  if (!session) throw new Error(`The ${needed} has to run before this session`);
+  return session.entries.map((e) => e.driverId);
+}
 
-  let sprintQualifying: WeekendResult['sprintQualifying'] = null;
-  let sprint: RaceRecord | null = null;
-  let raceGridIds: string[];
+/** Runs one session and stores its result in `sessions`. */
+export function runSession(
+  id: SessionId,
+  input: WeekendInput,
+  form: WeekendForm,
+  sessions: WeekendSessions,
+): void {
+  const { round, track, entrants, rules, rng, weatherOverride } = input;
 
-  const qualifying = runQualifying(
-    'qualifying',
-    entrants,
-    track,
-    sessionWeather(track, weatherOverride, rng),
-    form,
-    rng,
-  );
-  const qualiOrder = qualifying.entries.map((e) => e.driverId);
-  raceGridIds = qualiOrder;
-
-  if (hasSprint) {
-    let sprintGridIds = qualiOrder;
-    if (rules.sprintFormat === 'shootout') {
-      sprintQualifying = runQualifying(
-        'sprintQualifying',
-        entrants,
-        track,
-        sessionWeather(track, weatherOverride, rng),
-        form,
-        rng,
-      );
-      sprintGridIds = sprintQualifying.entries.map((e) => e.driverId);
+  switch (id) {
+    case 'fp1':
+    case 'fp2':
+    case 'fp3': {
+      const number = Number(id.slice(2));
+      const weather = sessionWeather(track, weatherOverride, rng);
+      sessions.practice.push(runPractice(number, entrants, track, weather, form, rng));
+      return;
     }
-    const laps = sprintLaps(track.laps);
-    sprint = simulateRace({
-      kind: 'sprint',
-      laps,
-      grid: gridFrom(sprintGridIds),
-      track,
-      weatherByLap: raceWeatherPlan(laps, track, weatherOverride, rng),
-      form,
-      overtakeAid: true,
-      rng,
-    });
-    awardPoints(sprint, rules.sprintPoints, false, 1);
-    if (rules.sprintFormat === 'sprintSetsGrid') {
-      raceGridIds = sprint.entries.map((e) => e.driverId);
+    case 'qualifying':
+    case 'sprintQualifying': {
+      const weather = sessionWeather(track, weatherOverride, rng);
+      sessions[id] = runQualifying(id, entrants, track, weather, form, rng);
+      return;
+    }
+    case 'sprint': {
+      const gridOrder = rules.sprintFormat === 'shootout'
+        ? orderOf(sessions.sprintQualifying, 'sprint shootout')
+        : orderOf(sessions.qualifying, 'qualifying');
+      const laps = sprintLaps(track.laps);
+      const sprint = simulateRace({
+        kind: 'sprint',
+        laps,
+        grid: gridFrom(gridOrder, entrants),
+        track,
+        weatherByLap: raceWeatherPlan(laps, track, weatherOverride, rng),
+        form,
+        overtakeAid: true,
+        rng,
+      });
+      awardPoints(sprint, rules.sprintPoints, false, 1);
+      sessions.sprint = sprint;
+      return;
+    }
+    case 'race': {
+      const gridOrder = round.sprint && rules.sprintFormat === 'sprintSetsGrid'
+        ? orderOf(sessions.sprint, 'sprint')
+        : orderOf(sessions.qualifying, 'qualifying');
+      const race = simulateRace({
+        kind: 'race',
+        laps: track.laps,
+        grid: gridFrom(gridOrder, entrants),
+        track,
+        weatherByLap: raceWeatherPlan(track.laps, track, weatherOverride, rng),
+        form,
+        overtakeAid: true,
+        rng,
+      });
+      const multiplier = rules.doublePointsFinal && input.isFinalRound ? 2 : 1;
+      awardPoints(race, rules.racePoints, rules.fastestLapPoint, multiplier);
+      sessions.race = race;
+      return;
     }
   }
+}
 
-  const race = simulateRace({
-    kind: 'race',
-    laps: track.laps,
-    grid: gridFrom(raceGridIds),
-    track,
-    weatherByLap: raceWeatherPlan(track.laps, track, weatherOverride, rng),
-    form,
-    overtakeAid: true,
-    rng,
-  });
-  awardPoints(race, rules.racePoints, rules.fastestLapPoint, raceMultiplier);
+/** Packs a weekend whose qualifying and race have both run into its stored result. */
+export function weekendResult(round: CalendarRound, sessions: WeekendSessions): WeekendResult {
+  const { qualifying, race } = sessions;
+  if (!qualifying || !race) throw new Error(`Round ${round.round} cannot finish before qualifying and the race`);
+  return {
+    round: round.round,
+    trackId: round.trackId,
+    practice: sessions.practice,
+    sprintQualifying: sessions.sprintQualifying,
+    sprint: sessions.sprint,
+    qualifying,
+    race,
+  };
+}
 
-  return { round: round.round, trackId: track.id, sprintQualifying, sprint, qualifying, race };
+/** Runs every session of a weekend in one go. */
+export function runWeekend(input: WeekendInput): WeekendResult {
+  const form = rollWeekendForm(input.entrants, input.rng);
+  const sessions = emptySessions();
+  for (const id of weekendSessions(input.round, input.rules)) runSession(id, input, form, sessions);
+  return weekendResult(input.round, sessions);
 }

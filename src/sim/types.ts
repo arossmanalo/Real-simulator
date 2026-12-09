@@ -195,6 +195,22 @@ export interface QualifyingResult {
   entries: QualifyingEntry[];
 }
 
+/** One driver's practice session: best lap and how many laps they ran. */
+export interface PracticeEntry {
+  driverId: string;
+  teamId: string;
+  position: number;
+  bestLap: number;
+  laps: number;
+}
+
+export interface PracticeResult {
+  /** 1, 2 or 3, as in FP1–FP3. */
+  number: number;
+  weather: Weather;
+  entries: PracticeEntry[];
+}
+
 export type FinishStatus = 'finished' | 'dnf';
 
 export interface RaceEntry {
@@ -259,10 +275,48 @@ export interface RaceRecord {
 export interface WeekendResult {
   round: number;
   trackId: string;
+  /** Practice sessions that were run; skipped ones are absent. */
+  practice: PracticeResult[];
   sprintQualifying: QualifyingResult | null;
   sprint: RaceRecord | null;
   qualifying: QualifyingResult;
   race: RaceRecord;
+}
+
+export type SessionId = 'fp1' | 'fp2' | 'fp3' | 'sprintQualifying' | 'sprint' | 'qualifying' | 'race';
+
+/**
+ * Per-weekend randomness: how well each team nailed the setup and how sharp
+ * each driver is. This is a large part of why the fastest car does not win
+ * every race.
+ */
+export interface WeekendForm {
+  /** Car-score points added to each team, keyed by team id. */
+  setup: Record<string, number>;
+  /** Driver-score points added to each driver, keyed by driver id. */
+  driver: Record<string, number>;
+}
+
+/** Sessions of a weekend run so far. Sessions still to come are null or missing. */
+export interface WeekendSessions {
+  practice: PracticeResult[];
+  sprintQualifying: QualifyingResult | null;
+  sprint: RaceRecord | null;
+  qualifying: QualifyingResult | null;
+  race: RaceRecord | null;
+}
+
+/** A weekend the player is stepping through one session at a time. */
+export interface WeekendInProgress extends WeekendSessions {
+  round: number;
+  form: WeekendForm;
+  /** Sessions finished or skipped, in running order. */
+  done: SessionId[];
+  /**
+   * A session already simulated that the player is watching live. Its result
+   * stays hidden until the replay ends or the player reveals it.
+   */
+  watching: SessionId | null;
 }
 
 export interface StandingRow {
@@ -306,7 +360,7 @@ export interface NewsItem {
   teamIds: string[];
 }
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface GameState {
   version: typeof SAVE_VERSION;
@@ -330,4 +384,6 @@ export interface GameState {
   nextNewsId: number;
   /** God-mode weather overrides for upcoming rounds, keyed by round number. */
   weatherOverrides: Record<number, Weather>;
+  /** The next weekend, while the player is part-way through it. */
+  weekend: WeekendInProgress | null;
 }

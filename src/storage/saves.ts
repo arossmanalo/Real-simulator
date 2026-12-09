@@ -51,7 +51,10 @@ export async function listSaves(): Promise<SaveMeta[]> {
 
 export async function loadSave(id: string): Promise<GameState | null> {
   const record = await (await db()).get('saves', id);
-  return record ? record.state : null;
+  if (!record) return null;
+  const data: unknown = record.state;
+  if (!isRecord(data)) throw new Error('The stored save is damaged. Delete it from the saves list.');
+  return toGameState(data);
 }
 
 export async function writeSave(state: GameState): Promise<void> {
@@ -79,7 +82,20 @@ function badFields(data: Record<string, unknown>): string[] {
     ...ARRAY_FIELDS.filter((k) => !Array.isArray(data[k])),
     ...NUMBER_FIELDS.filter((k) => typeof data[k] !== 'number'),
     ...STRING_FIELDS.filter((k) => typeof data[k] !== 'string'),
+    ...(data.weekend === null || isRecord(data.weekend) ? [] : ['weekend']),
   ];
+}
+
+/**
+ * Brings a save written by an older version of the app up to the current
+ * shape. Version 1 had no practice sessions and no part-run weekend.
+ */
+export function upgradeSave(data: Record<string, unknown>): Record<string, unknown> {
+  if (data.version !== 1) return data;
+  const results = Array.isArray(data.results)
+    ? data.results.map((r: unknown) => (isRecord(r) ? { ...r, practice: r.practice ?? [] } : r))
+    : data.results;
+  return { ...data, version: 2, results, weekend: null };
 }
 
 function isGameState(data: Record<string, unknown>): data is Record<string, unknown> & GameState {
@@ -98,6 +114,12 @@ export function parseSaveFile(text: string): GameState {
     throw new Error('This file is not valid JSON. Choose a save exported from this simulator.');
   }
   if (!isRecord(data)) throw new Error('This file is not a simulator save.');
+  return toGameState(data);
+}
+
+/** Upgrades an older save, then checks its version and top-level fields. */
+function toGameState(raw: Record<string, unknown>): GameState {
+  const data = upgradeSave(raw);
   if (data.version !== SAVE_VERSION) {
     throw new Error(`Unsupported save version ${String(data.version)}; this app reads version ${SAVE_VERSION}.`);
   }
