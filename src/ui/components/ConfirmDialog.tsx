@@ -24,12 +24,17 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const safeChoice = useRef<HTMLButtonElement>(null);
   const titleId = useId();
 
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    if (open && !element.open) element.showModal();
+    if (open && !element.open) {
+      element.showModal();
+      // Focus starts on the safe choice, not on the first button.
+      safeChoice.current?.focus();
+    }
     if (!open && element.open) element.close();
   }, [open]);
 
@@ -50,8 +55,7 @@ export function ConfirmDialog({
         <button className={danger ? 'danger-fill' : 'primary'} onClick={onConfirm}>
           {confirmLabel}
         </button>
-        {/* Focus starts on the safe choice. */}
-        <button autoFocus onClick={onCancel}>{cancelLabel}</button>
+        <button ref={safeChoice} onClick={onCancel}>{cancelLabel}</button>
       </div>
     </dialog>
   );
