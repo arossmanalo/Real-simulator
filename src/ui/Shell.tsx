@@ -130,9 +130,8 @@ export function Shell() {
   const wornTeamId = override ?? homeTeamId(game);
   const livery = liveryFor(wornTeamId ? game.teams[wornTeamId]?.colour : null);
   const done = isSeasonComplete(game);
-  // Wide screens get these weekend buttons from the home page's next-race block instead.
+  // Home has its own weekend and call-up buttons, so the bar does not repeat them there.
   const onHome = location.pathname === '/game' || location.pathname === '/game/';
-  const homeDuplicate = onHome ? ' home-duplicate' : '';
   const next = game.calendar[game.nextRound];
   // The next round's own page has its session controls, so the bar does not repeat them.
   const onNextWeekend = next !== undefined && location.pathname === `/game/round/${next.round}`;
@@ -255,25 +254,24 @@ export function Shell() {
                   <button className="ghost" disabled={busy} onClick={() => setAskRestOfSeason(true)}>
                     Run rest of season
                   </button>
-                  {!onNextWeekend && (
+                  {!onNextWeekend && !onHome && (
                     <>
                       <button
-                        className={homeDuplicate.trim() || undefined}
                         disabled={busy}
                         onClick={() => raceOn.guard(() => void playWeekend().then(() => navigate(`/game/round/${firstLeft}`)))}
                       >
                         {busy ? 'Simulating…' : 'Simulate weekend'}
                       </button>
                       <button
-                        className={callUp ? homeDuplicate.trim() || undefined : `primary${homeDuplicate}`}
+                        className={callUp ? undefined : 'primary'}
                         onClick={() => navigate(`/game/round/${firstLeft}`)}
                       >
                         {game.weekend ? 'Continue weekend' : 'Go to weekend'}
                       </button>
                     </>
                   )}
-                  {callUp && location.pathname !== '/game/hq' && (
-                    <button className={`primary${homeDuplicate}`} onClick={() => navigate('/game/hq')}>
+                  {callUp && !onHome && location.pathname !== '/game/hq' && (
+                    <button className="primary" onClick={() => navigate('/game/hq')}>
                       Answer the {callUpTeam(game, callUp)} offer
                     </button>
                   )}

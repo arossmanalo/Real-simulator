@@ -351,12 +351,6 @@ main.solo {
   font-size: 21px;
 }
 
-@media (min-width: 961px) {
-  .topbar-actions .home-duplicate {
-    display: none;
-  }
-}
-
 @media (max-width: 960px) {
   .app {
     grid-template-columns: minmax(0, 1fr);
