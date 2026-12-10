@@ -73,7 +73,7 @@ function RaceSession({ game, record, trackId }: { game: GameState; record: RaceR
 
       {view === 'summary' && (
         <>
-          <div className="split">
+          <div className="split result-split">
             <ClassificationTable game={game} record={record} />
             <section>
               <h3 style={{ marginBottom: 'var(--s-2)' }}>Key moments</h3>
@@ -163,6 +163,16 @@ function SessionControls({ game, id }: { game: GameState; id: SessionId }) {
   );
 }
 
+/** On a phone the session strip scrolls sideways; this keeps the session being shown in view. */
+function keepInView(tab: HTMLElement | null): void {
+  const strip = tab?.parentElement;
+  if (!tab || !strip) return;
+  const stripBox = strip.getBoundingClientRect();
+  const tabBox = tab.getBoundingClientRect();
+  if (tabBox.left < stripBox.left) strip.scrollLeft -= stripBox.left - tabBox.left;
+  else if (tabBox.right > stripBox.right) strip.scrollLeft += tabBox.right - stripBox.right;
+}
+
 interface WeekendView {
   sessions: WeekendSessions | null;
   done: SessionId[];
@@ -239,6 +249,7 @@ export function WeekendPage() {
               key={id}
               role="tab"
               aria-selected={selected === id}
+              ref={selected === id ? keepInView : undefined}
               disabled={!open}
               onClick={() => setPicked({ id, at: progress })}
             >

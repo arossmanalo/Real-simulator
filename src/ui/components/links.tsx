@@ -28,11 +28,33 @@ export function TeamLink({ game, id }: { game: GameState; id: string | null }) {
 }
 
 /** Team bar plus driver name, the standard way a driver appears in a table. */
-export function DriverCell({ game, id, teamId }: { game: GameState; id: string; teamId: string | null }) {
+/** A driver link whose first name drops away on a phone, where the column is narrow. */
+function PhoneShortName({ game, id }: { game: GameState; id: string }) {
+  const driver = game.drivers[id];
+  if (!driver) return <span>{id}</span>;
+  return (
+    <Link to={`/game/drivers/${id}`}>
+      <span className="first-name">{driver.firstName} </span>
+      {driver.lastName}
+    </Link>
+  );
+}
+
+/**
+ * A driver with their team chip. With `teamLine`, the team's name also shows
+ * under the driver on a phone, for tables that drop their Team column there.
+ */
+export function DriverCell({ game, id, teamId, teamLine = false }: {
+  game: GameState;
+  id: string;
+  teamId: string | null;
+  teamLine?: boolean;
+}) {
   return (
     <>
       <TeamMark game={game} teamId={teamId} />
-      <DriverLink game={game} id={id} />
+      {teamLine ? <PhoneShortName game={game} id={id} /> : <DriverLink game={game} id={id} />}
+      {teamLine && teamId && <span className="team-line">{game.teams[teamId]?.shortName ?? teamId}</span>}
     </>
   );
 }

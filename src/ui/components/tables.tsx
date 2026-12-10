@@ -50,11 +50,11 @@ export function ClassificationTable({ game, record }: { game: GameState; record:
           <tr>
             <th>Pos</th>
             <th>Driver</th>
-            <th>Team</th>
-            <th className="r">Grid</th>
+            <th className="wide-only">Team</th>
+            <th className="r wide-only">Grid</th>
             <th className="r">+/-</th>
-            <th className="r">Stops</th>
-            <th className="r">Best lap</th>
+            <th className="r wide-only">Stops</th>
+            <th className="r wide-only">Best lap</th>
             <th className="r">Time / gap</th>
             <th className="r">Pts</th>
           </tr>
@@ -65,14 +65,14 @@ export function ClassificationTable({ game, record }: { game: GameState; record:
             return (
               <tr key={e.driverId} className={rowClass(game, e.driverId, e.teamId, e.status === 'dnf' ? 'out' : undefined)}>
                 <td className="pos">{e.status === 'dnf' ? 'DNF' : e.position}</td>
-                <td><DriverCell game={game} id={e.driverId} teamId={e.teamId} /></td>
-                <td className="dim"><TeamLink game={game} id={e.teamId} /></td>
-                <td className="r">{e.grid}</td>
+                <td><DriverCell game={game} id={e.driverId} teamId={e.teamId} teamLine /></td>
+                <td className="dim wide-only"><TeamLink game={game} id={e.teamId} /></td>
+                <td className="r wide-only">{e.grid}</td>
                 <td className={`r ${change && change > 0 ? 'gain' : change && change < 0 ? 'loss' : 'faint'}`}>
                   {change === null ? '' : change > 0 ? `▲${change}` : change < 0 ? `▼${-change}` : '–'}
                 </td>
-                <td className="r">{e.pitStops}</td>
-                <td className={`r ${e.fastestLap ? 'highlight' : ''}`}>{lapTime(e.bestLap)}</td>
+                <td className="r wide-only">{e.pitStops}</td>
+                <td className={`r wide-only ${e.fastestLap ? 'highlight' : ''}`}>{lapTime(e.bestLap)}</td>
                 <td className="r">{raceGap(e, winner, record.laps)}</td>
                 <td className="r">{e.points > 0 ? e.points : ''}</td>
               </tr>

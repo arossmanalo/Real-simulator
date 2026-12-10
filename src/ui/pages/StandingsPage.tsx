@@ -45,7 +45,7 @@ function DriverTable({ game, rows }: { game: GameState; rows: StandingRow[] }) {
             <tr key={row.id} className={rowClass(game, row.id, teamOf.get(row.id) ?? null)}>
               <td className="pos">{i + 1}</td>
               <td className="r wide-only"><RaceNumber game={game} number={numberOf(row.id)} teamId={teamOf.get(row.id) ?? null} /></td>
-              <td><DriverCell game={game} id={row.id} teamId={teamOf.get(row.id) ?? null} /></td>
+              <td><DriverCell game={game} id={row.id} teamId={teamOf.get(row.id) ?? null} teamLine /></td>
               <td className="dim wide-only"><TeamLink game={game} id={teamOf.get(row.id) ?? null} /></td>
               <td className="r"><strong>{row.points}</strong></td>
               <td className="r faint">{i === 0 ? '' : `−${leader - row.points}`}</td>

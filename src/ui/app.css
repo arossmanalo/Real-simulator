@@ -454,6 +454,13 @@ main.solo {
   }
 }
 
+/* The race classification needs its full width until the screen is wide enough for both columns. */
+@media (max-width: 1600px) {
+  .split.result-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .section-title {
   display: flex;
   flex-wrap: wrap;
@@ -834,10 +841,30 @@ table.timing tr.mine td {
   background: var(--accent-wash);
 }
 
-/* Columns a phone can do without: the team chip and the driver page carry the same facts. */
+/* Columns a phone can do without; the team's name moves under the driver so it is never colour alone. */
+.team-line {
+  display: none;
+}
+
 @media (max-width: 640px) {
   table.timing .wide-only {
     display: none;
+  }
+
+  table.timing .team-line {
+    display: block;
+    padding-left: calc(6px + var(--s-3));
+    font-size: var(--text-xs);
+    color: var(--text-dim);
+  }
+
+  table.timing .first-name {
+    display: none;
+  }
+
+  table.timing th,
+  table.timing td {
+    padding-inline: var(--s-2);
   }
 }
 
