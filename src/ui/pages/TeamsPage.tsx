@@ -102,7 +102,6 @@ export function TeamPage() {
           <section>
             <h3 style={{ marginBottom: 'var(--s-3)' }}>Car</h3>
             <StatBars
-              colour={team.colour}
               rows={[
                 { label: 'Engine power', value: engine?.power ?? 0 },
                 { label: 'Engine reliability', value: engine?.reliability ?? 0 },

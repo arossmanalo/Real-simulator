@@ -49,7 +49,7 @@ function NavList({ game, onPick }: { game: GameState; onPick?: () => void }) {
 }
 
 /** Who the player is, shown at the foot of the navigation. */
-function Identity({ game }: { game: GameState }) {
+function Identity({ game, wornTeamId }: { game: GameState; wornTeamId: string | null }) {
   if (game.mode === 'career' && game.career) {
     const driver = game.drivers[game.career.driverId];
     const teamId = homeTeamId(game);
@@ -71,12 +71,12 @@ function Identity({ game }: { game: GameState }) {
       </p>
     );
   }
-  const teamId = homeTeamId(game);
+  const worn = wornTeamId ? game.teams[wornTeamId] : undefined;
   return (
     <p className="rail-who">
       Watching
       <strong>{game.year} season</strong>
-      {teamId && game.teams[teamId] ? `${game.teams[teamId].shortName} colours` : ''}
+      {worn ? `${worn.shortName} colours` : ''}
     </p>
   );
 }
@@ -106,10 +106,12 @@ export function Shell() {
     return <Navigate to="/" replace />;
   }
 
-  const livery = liveryFor(game.teams[override ?? homeTeamId(game) ?? '']?.colour);
+  const wornTeamId = override ?? homeTeamId(game);
+  const livery = liveryFor(wornTeamId ? game.teams[wornTeamId]?.colour : null);
   const done = isSeasonComplete(game);
-  // Home carries the weekend buttons itself, as its largest element.
+  // Wide screens get these weekend buttons from the home page's next-race block instead.
   const onHome = location.pathname === '/game' || location.pathname === '/game/';
+  const homeDuplicate = onHome ? ' home-duplicate' : '';
   const next = game.calendar[game.nextRound];
   const upcoming = nextSession(game);
   const sessionNote = game.weekend?.watching
@@ -143,7 +145,7 @@ export function Shell() {
           <NavLink to="/game" end className="wordmark">PADDOCK</NavLink>
           <NavList game={game} />
           <div className="rail-foot">
-            <Identity game={game} />
+            <Identity game={game} wornTeamId={wornTeamId} />
             <button onClick={leave}>Saves and new game</button>
           </div>
         </aside>
@@ -160,7 +162,7 @@ export function Shell() {
             </div>
             <NavList game={game} onPick={() => sheet.current?.close()} />
             <div className="rail-foot">
-              <Identity game={game} />
+              <Identity game={game} wornTeamId={wornTeamId} />
               <button onClick={leave}>Saves and new game</button>
             </div>
           </dialog>
@@ -183,17 +185,16 @@ export function Shell() {
                 </button>
               ) : (
                 <>
-                  {!onHome && (
-                    <button
-                      disabled={busy}
-                      onClick={() => {
-                        const round = next?.round ?? game.nextRound + 1;
-                        void playWeekend().then(() => navigate(`/game/round/${round}`));
-                      }}
-                    >
-                      {busy ? 'Simulating…' : 'Simulate weekend'}
-                    </button>
-                  )}
+                  <button
+                    className={homeDuplicate.trim() || undefined}
+                    disabled={busy}
+                    onClick={() => {
+                      const round = next?.round ?? game.nextRound + 1;
+                      void playWeekend().then(() => navigate(`/game/round/${round}`));
+                    }}
+                  >
+                    {busy ? 'Simulating…' : 'Simulate weekend'}
+                  </button>
                   <button
                     disabled={busy}
                     onClick={() =>
@@ -205,11 +206,12 @@ export function Shell() {
                   >
                     Run rest of season
                   </button>
-                  {!onHome && (
-                    <button className="primary" onClick={() => navigate(`/game/round/${next?.round ?? game.nextRound + 1}`)}>
-                      {game.weekend ? 'Continue weekend' : 'Go to weekend'}
-                    </button>
-                  )}
+                  <button
+                    className={`primary${homeDuplicate}`}
+                    onClick={() => navigate(`/game/round/${next?.round ?? game.nextRound + 1}`)}
+                  >
+                    {game.weekend ? 'Continue weekend' : 'Go to weekend'}
+                  </button>
                 </>
               )}
             </div>

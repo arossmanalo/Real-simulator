@@ -8,8 +8,8 @@ const NEUTRAL = '#9aa1b0';
 const GROUND = '#0d0f14';
 const INK_DARK = '#0d0f14';
 const INK_LIGHT = '#f4f5f7';
-/** Team colour used as text on the dark ground must reach this contrast. */
-const TEXT_CONTRAST = 3;
+/** Team colour used as text on the dark ground must read as body text. */
+const TEXT_CONTRAST = 4.5;
 
 type Rgb = [number, number, number];
 
@@ -50,10 +50,19 @@ export interface Livery {
 }
 
 export function liveryFor(colour: string | null | undefined): Livery {
-  const field = colour && parse(colour) ? colour : NEUTRAL;
-  const ink = contrast(field, INK_DARK) >= contrast(field, INK_LIGHT) ? INK_DARK : INK_LIGHT;
-  let text = field;
-  const rgb = parse(field);
+  const base = colour && parse(colour) ? colour : NEUTRAL;
+  const dark = contrast(base, INK_DARK);
+  const light = contrast(base, INK_LIGHT);
+  // Mid-tone colours (some blues) reach neither ink at 4.5:1; those take the
+  // light ink and a field deepened just enough for it, so rail labels stay readable.
+  const ink = dark >= light && dark >= TEXT_CONTRAST ? INK_DARK : INK_LIGHT;
+  const rgb = parse(base);
+  let field = base;
+  for (let step = 1; rgb && contrast(field, ink) < TEXT_CONTRAST && step <= 10; step++) {
+    const keep = 1 - step / 20;
+    field = toHex([rgb[0] * keep, rgb[1] * keep, rgb[2] * keep]);
+  }
+  let text = base;
   for (let step = 1; rgb && contrast(text, GROUND) < TEXT_CONTRAST && step <= 10; step++) {
     const mix = step / 10;
     text = toHex([rgb[0] + (255 - rgb[0]) * mix, rgb[1] + (255 - rgb[1]) * mix, rgb[2] + (255 - rgb[2]) * mix]);

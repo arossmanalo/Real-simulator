@@ -4,7 +4,7 @@ export interface StatRow {
 }
 
 /** Labelled 0–99 bars; the best value in the set is drawn in white. */
-export function StatBars({ rows, colour }: { rows: StatRow[]; colour?: string }) {
+export function StatBars({ rows }: { rows: StatRow[] }) {
   const best = Math.max(...rows.map((r) => r.value));
   return (
     <div className="stack" style={{ gap: 'var(--s-2)' }}>
@@ -15,7 +15,7 @@ export function StatBars({ rows, colour }: { rows: StatRow[]; colour?: string })
             <span
               style={{
                 width: `${Math.max(0, Math.min(100, row.value))}%`,
-                background: row.value === best ? 'var(--text)' : colour ?? undefined,
+                background: row.value === best ? 'var(--text)' : undefined,
               }}
             />
           </span>

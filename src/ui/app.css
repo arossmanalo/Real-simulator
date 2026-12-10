@@ -332,6 +332,12 @@ main.solo {
   font-size: 21px;
 }
 
+@media (min-width: 961px) {
+  .topbar-actions .home-duplicate {
+    display: none;
+  }
+}
+
 @media (max-width: 960px) {
   .app {
     grid-template-columns: minmax(0, 1fr);
@@ -370,6 +376,7 @@ main.solo {
   }
 
   .topbar-actions .primary {
+    order: -1;
     flex: 1 1 100%;
     justify-content: center;
   }
@@ -530,6 +537,7 @@ textarea {
   font: inherit;
   font-size: var(--text-md);
   min-height: 44px;
+  max-width: 100%;
   padding: 0 var(--s-3);
   background: var(--surface);
   color: var(--text);
@@ -570,6 +578,7 @@ input[type='number'] {
   display: flex;
   flex-direction: column;
   gap: var(--s-1);
+  min-width: 0;
 }
 
 .field > span {
@@ -755,7 +764,8 @@ table.timing tr.mine td a {
 }
 
 .highlight {
-  color: var(--accent);
+  color: var(--text);
+  font-weight: 700;
 }
 
 .timing tr.group-row td {
@@ -832,7 +842,7 @@ table.timing tr.mine td a {
 }
 
 .feed .kind.godMode {
-  color: var(--accent);
+  color: var(--text);
 }
 
 @media (max-width: 560px) {
@@ -936,7 +946,7 @@ table.timing tr.mine td a {
 }
 
 .timetable-status.now {
-  color: var(--accent);
+  color: var(--text);
   font-weight: 600;
 }
 
@@ -1017,7 +1027,7 @@ table.timing tr.mine td a {
 
 .car-ring {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--text);
   stroke-width: 4;
 }
 
@@ -1038,7 +1048,7 @@ table.timing tr.mine td a {
 }
 
 .battles.active {
-  border-color: var(--accent);
+  border-color: var(--team-text);
 }
 
 .battles h3 {
@@ -1046,11 +1056,11 @@ table.timing tr.mine td a {
 }
 
 .battles.active h3 {
-  color: var(--accent);
+  color: var(--team-text);
 }
 
 table.timing tr.battling td {
-  background: var(--accent-wash);
+  background: var(--hover);
 }
 
 @media (max-width: 900px) {
@@ -1079,8 +1089,27 @@ table.timing tr.battling td {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--s-2) var(--s-8);
-  padding: var(--s-8);
-  background: var(--surface);
+  padding-top: var(--s-6);
+  border-top: 4px solid var(--team);
+}
+
+.round-mark {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+
+.circuit-outline {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+}
+
+.circuit-outline path {
+  fill: none;
+  stroke: var(--text-dim);
+  stroke-width: 14;
+  stroke-linejoin: round;
 }
 
 .round-number {
@@ -1117,6 +1146,13 @@ table.timing tr.battling td {
   margin-top: var(--s-6);
 }
 
+/* Below the rail breakpoint the top bar carries these weekend buttons. */
+@media (max-width: 960px) {
+  .next-actions {
+    display: none;
+  }
+}
+
 .next-race .track-detail {
   grid-column: 1 / -1;
   margin-top: var(--s-6);
@@ -1125,12 +1161,8 @@ table.timing tr.battling td {
 }
 
 .tower {
-  background: var(--surface);
-  padding: var(--s-6) 0;
-}
-
-.tower .section-title {
-  padding: 0 var(--s-6);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line-strong);
 }
 
 .tower-row {
@@ -1139,7 +1171,7 @@ table.timing tr.battling td {
   align-items: center;
   gap: var(--s-3);
   min-height: 44px;
-  padding: 0 var(--s-6);
+  padding: 0 var(--s-2);
   font-variant-numeric: tabular-nums;
   text-decoration: none;
   color: inherit;
@@ -1296,19 +1328,19 @@ a.tower-row:hover {
 @media (max-width: 640px) {
   .next-race {
     grid-template-columns: minmax(0, 1fr);
-    padding: var(--s-6) var(--s-4);
+  }
+
+  .round-mark {
+    flex-direction: row;
+    align-items: center;
   }
 
   .round-number {
     font-size: 112px;
   }
 
-  .tower-row {
-    padding: 0 var(--s-4);
-  }
-
-  .tower .section-title {
-    padding: 0 var(--s-4);
+  .circuit-outline {
+    max-width: 140px;
   }
 }
 

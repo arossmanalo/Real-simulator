@@ -188,32 +188,34 @@ export function DriverPage() {
           {season.length > 0 && (
             <section>
               <h3 style={{ marginBottom: 'var(--s-2)' }}>{game.year} so far</h3>
-              <table className="timing">
-                <thead>
-                  <tr>
-                    <th>Rd</th>
-                    <th>Grand Prix</th>
-                    <th className="r">Grid</th>
-                    <th className="r">Result</th>
-                    <th className="r">Pts</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {season.map(({ w, entry }) =>
-                    entry ? (
-                      <tr key={w.round}>
-                        <td className="pos">{w.round}</td>
-                        <td><Link to={`/game/round/${w.round}`}>{game.calendar.find((r) => r.round === w.round)?.name}</Link></td>
-                        <td className="r">{entry.grid}</td>
-                        <td className={`r ${entry.status === 'dnf' ? 'loss' : entry.position === 1 ? 'highlight' : ''}`}>
-                          {entry.status === 'dnf' ? 'Ret' : entry.position}
-                        </td>
-                        <td className="r">{entry.points || ''}</td>
-                      </tr>
-                    ) : null,
-                  )}
-                </tbody>
-              </table>
+              <div className="table-wrap">
+                <table className="timing">
+                  <thead>
+                    <tr>
+                      <th>Rd</th>
+                      <th>Grand Prix</th>
+                      <th className="r">Grid</th>
+                      <th className="r">Result</th>
+                      <th className="r">Pts</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {season.map(({ w, entry }) =>
+                      entry ? (
+                        <tr key={w.round}>
+                          <td className="pos">{w.round}</td>
+                          <td><Link to={`/game/round/${w.round}`}>{game.calendar.find((r) => r.round === w.round)?.name}</Link></td>
+                          <td className="r">{entry.grid}</td>
+                          <td className={`r ${entry.status === 'dnf' ? 'loss' : entry.position === 1 ? 'highlight' : ''}`}>
+                            {entry.status === 'dnf' ? 'Ret' : entry.position}
+                          </td>
+                          <td className="r">{entry.points || ''}</td>
+                        </tr>
+                      ) : null,
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </section>
           )}
         </div>

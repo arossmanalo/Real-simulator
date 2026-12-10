@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { TRACK_OUTLINES } from '../../data/trackOutlines';
 import { getTrack } from '../../data/tracks';
 import { mustAnswerOffers } from '../../sim/careerMode';
 import { activeContracts } from '../../sim/entrants';
@@ -14,8 +16,30 @@ import { ordinal } from '../format';
 import { isMine } from '../player';
 import { sessionLabel } from '../sessions';
 import { useGame, useOpenGame } from '../store';
+import { outlinePath } from '../trackMap';
 
 const TOWER_ROWS = 10;
+const OUTLINE_PADDING = 24;
+
+/** The circuit's shape, drawn under the round number. */
+function CircuitOutline({ trackId, name }: { trackId: string; name: string }) {
+  const outline = TRACK_OUTLINES[trackId];
+  const d = useMemo(() => {
+    const path = outline ? outlinePath(outline) : null;
+    return path ? `M${path.points.map(([x, y]) => `${x},${y}`).join('L')}Z` : null;
+  }, [outline]);
+  if (!outline || !d) return null;
+  return (
+    <svg
+      className="circuit-outline"
+      viewBox={`${-OUTLINE_PADDING} ${-OUTLINE_PADDING} ${outline.width + OUTLINE_PADDING * 2} ${outline.height + OUTLINE_PADDING * 2}`}
+      role="img"
+      aria-label={`Layout of ${name}`}
+    >
+      <path d={d} />
+    </svg>
+  );
+}
 
 function lastTeamOf(game: GameState): Map<string, string> {
   const teamOf = new Map<string, string>();
@@ -55,18 +79,23 @@ function NextRace({ game }: { game: GameState }) {
 
   const track = getTrack(next.trackId);
   const upcoming = nextSession(game);
+  const live = game.weekend?.watching ?? null;
+  let status = 'Next up · Practice';
+  if (live) status = `Live now · ${sessionLabel(live, game.year)}`;
+  else if (upcoming) status = `Next up · ${sessionLabel(upcoming, game.year)}`;
   return (
     <section className="next-race" aria-labelledby="next-race-name">
-      <p className="round-number" aria-hidden="true">{String(next.round).padStart(2, '0')}</p>
+      <div className="round-mark">
+        <p className="round-number" aria-hidden="true">{String(next.round).padStart(2, '0')}</p>
+        <CircuitOutline trackId={next.trackId} name={track.name} />
+      </div>
       <div>
         <h1 id="next-race-name">{next.name}</h1>
         <p className="meta">
           Round {next.round} of {game.calendar.length} · {track.name}, {track.country} · {track.laps} laps
           {next.sprint ? ' · sprint weekend' : ''}
         </p>
-        <span className="slab">
-          Next up · {upcoming ? sessionLabel(upcoming, game.year) : 'Practice'}
-        </span>
+        <span className="slab">{status}</span>
         <div className="next-actions">
           <button className="primary big" onClick={() => navigate(`/game/round/${next.round}`)}>
             {game.weekend ? 'Continue weekend' : 'Go to weekend'}
