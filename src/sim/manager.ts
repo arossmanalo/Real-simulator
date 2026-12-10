@@ -272,6 +272,13 @@ export function offerContract(state: GameState, driverId: string, years: number,
   return { accepted: true, message: `${name} signs a ${length}-year deal from ${year}.${upFront}` };
 }
 
+/** How many race drivers the player's team has signed for the signing year. */
+export function signedForNextSeason(state: GameState): number {
+  const teamId = managedTeamId(state);
+  if (!teamId) return 2;
+  return contractsFor(state, signingYear(state), (c) => c.teamId === teamId && c.role === 'race').length;
+}
+
 /** Ends one of the player's contracts before the signing year, paying off what is left. */
 export function releaseForNextSeason(state: GameState, contractId: string): OfferResult {
   const team = requireTeam(state);

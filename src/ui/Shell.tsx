@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { signedForNextSeason } from '../sim/manager';
 import { isSeasonComplete, nextSession } from '../sim/season';
 import { sessionLabel } from './sessions';
 import { rememberedSaveId, useGame } from './store';
@@ -54,7 +55,18 @@ export function Shell() {
           </div>
           <div className="shell-actions">
             {done ? (
-              <button className="primary" disabled={busy} onClick={() => void nextSeason().then(() => navigate('/game/news'))}>
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => {
+                  const signed = signedForNextSeason(game);
+                  const warning =
+                    `Your team has ${signed} of 2 race drivers signed for ${game.year + 1}. ` +
+                    'The team will fill the empty seat itself over the winter. Start the season anyway?';
+                  if (signed < 2 && !window.confirm(warning)) return;
+                  void nextSeason().then(() => navigate('/game/news'));
+                }}
+              >
                 {busy ? 'Running the winter…' : `Start the ${game.year + 1} season`}
               </button>
             ) : (

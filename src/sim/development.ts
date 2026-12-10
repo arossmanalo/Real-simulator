@@ -88,6 +88,15 @@ export function developCarsAfterWeekend(state: GameState, rng: Rng): void {
   const half = Math.floor(state.calendar.length / 2);
   if (state.nextRound === half && isRegulationReset(state.year + 1)) {
     const order = constructorStandings(state.results).map((r) => r.id);
+    if (playerTeam && state.manager) {
+      addNews(
+        state,
+        'regulation',
+        `New rules arrive in ${state.year + 1}. Rivals are moving people to their new cars: decide in Team HQ how much of your effort goes to next year.`,
+        [],
+        [playerTeam],
+      );
+    }
     for (const team of Object.values(state.teams)) {
       // The player decides their own split between this car and next year's.
       if (!team.active || team.id === playerTeam) continue;
