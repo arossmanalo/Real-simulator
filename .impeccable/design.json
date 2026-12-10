@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T00:00:00Z",
+  "title": "Design System: Paddock",
+  "extensions": {
+    "colorMeta": {
+      "livery-fallback": { "role": "primary", "displayName": "The Livery (fallback Livery Grey)", "canonical": "#9aa1b0", "runtimeVariable": "--team", "derived": ["--team-ink", "--team-text"], "tonalRamp": ["#1c1e22", "#33363d", "#4d5159", "#686d78", "#838894", "#9aa1b0", "#c3c7d0", "#e6e8ec"] },
+      "pit-amber": { "role": "secondary", "displayName": "Pit Amber", "canonical": "#ffb81c", "tonalRamp": ["#2b1f03", "#4d3705", "#7a5708", "#a8780d", "#d69a13", "#ffb81c", "#ffd16b", "#ffeac0"] },
+      "pit-amber-hover": { "role": "secondary", "displayName": "Pit Amber Hover", "canonical": "#ffc94d", "tonalRamp": ["#2b1f03", "#4d3705", "#7a5708", "#a8780d", "#d69a13", "#ffc94d", "#ffd16b", "#ffeac0"] },
+      "amber-ink": { "role": "secondary", "displayName": "Amber Ink", "canonical": "#1a1405", "tonalRamp": ["#1a1405", "#2b1f03", "#4d3705", "#7a5708", "#a8780d", "#d69a13", "#ffd16b", "#ffeac0"] },
+      "amber-wash": { "role": "secondary", "displayName": "Amber Wash", "canonical": "rgba(255, 184, 28, 0.12)", "tonalRamp": ["#2b1f03", "#4d3705", "#7a5708", "#a8780d", "#d69a13", "#ffb81c", "#ffd16b", "#ffeac0"] },
+      "night-ground": { "role": "neutral", "displayName": "Night Ground", "canonical": "#0d0f14", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
+      "surface": { "role": "neutral", "displayName": "Surface", "canonical": "#121520", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
+      "surface-raised": { "role": "neutral", "displayName": "Surface Raised", "canonical": "#171b27", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
+      "hover": { "role": "neutral", "displayName": "Hover", "canonical": "#1e2331", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
+      "line": { "role": "neutral", "displayName": "Line", "canonical": "#2a3042", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
+      "line-strong": { "role": "neutral", "displayName": "Line Strong", "canonical": "#3a4257", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
+      "text-faint": { "role": "neutral", "displayName": "Text Faint", "canonical": "#7e869b", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
+      "text-dim": { "role": "neutral", "displayName": "Text Dim", "canonical": "#a5acbd", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
+      "broadcast-white": { "role": "neutral", "displayName": "Broadcast White", "canonical": "#f4f5f7", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
+      "gain": { "role": "status", "displayName": "Gain", "canonical": "#3fcf6a", "tonalRamp": ["#08200f", "#0f3a1c", "#18592b", "#21803d", "#2ea852", "#3fcf6a", "#86e3a2", "#cff5da"] },
+      "loss": { "role": "status", "displayName": "Loss", "canonical": "#ff6b5e", "tonalRamp": ["#2b0d0a", "#4d1712", "#7a241c", "#a83328", "#d64a3d", "#ff6b5e", "#ff9f96", "#ffd6d2"] },
+      "wet": { "role": "status", "displayName": "Wet", "canonical": "#5aa9e6", "tonalRamp": ["#0b1a26", "#132e44", "#1f4a6c", "#2d6a99", "#4189c2", "#5aa9e6", "#97c8ef", "#d4e8f8"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The next round number on home, italic, in --team-text. 112px on phones." },
+      "headline": { "displayName": "Headline", "purpose": "Page titles, italic. The GP name on home scales clamp(40px, 5vw, 64px); the landing save name clamp(44px, 5vw, 68px)." },
+      "title": { "displayName": "Title", "purpose": "Section headings, italic." },
+      "title-sm": { "displayName": "Title small", "purpose": "Sub-section headings and form legends, upright." },
+      "body": { "displayName": "Body", "purpose": "Running text and table cells; long copy capped around 56 to 60ch." },
+      "body-sm": { "displayName": "Body small", "purpose": "Metadata and field labels." },
+      "label": { "displayName": "Label", "purpose": "Uppercase stat labels, column headers, news kinds, in Text Faint." },
+      "control": { "displayName": "Control", "purpose": "Button text; 700 on primary, 21px on big buttons." }
+    },
+    "shapes": [
+      { "name": "rake", "value": "clip-path: polygon(0 0, 100% 0, calc(100% - var(--rake)) 100%, 0 100%)", "purpose": "The one slanted trailing edge, on primary buttons, caption slabs and the active rail item. Add var(--rake) to the right padding." }
+    ],
+    "shadows": [
+      { "name": "float", "value": "0 12px 32px rgba(0, 0, 0, 0.5)", "purpose": "The mobile navigation sheet only." }
+    ],
+    "motion": [
+      { "name": "duration", "value": "200ms", "purpose": "Every state transition, including the livery re-colour of the rail." },
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Default easing for colour transitions." },
+      { "name": "reduced-motion", "value": "@media (prefers-reduced-motion: reduce) { transition: none; animation: none }", "purpose": "Switches all motion off." }
+    ],
+    "breakpoints": [
+      { "name": "split-stack", "value": "1360px" },
+      { "name": "home-stack", "value": "1100px" },
+      { "name": "rail-to-topbar", "value": "960px" },
+      { "name": "landing-stack", "value": "860px" },
+      { "name": "phone", "value": "640px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The next decision on screen (Go to weekend, Answer your offers, Continue). Amber, raked trailing edge.",
+      "html": "<button class=\"ds-btn-primary\">Go to weekend</button>",
+      "css": ".ds-btn-primary { font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-size: 17px; font-weight: 700; letter-spacing: 0.02em; min-height: 44px; padding: 0 28px 0 16px; border: 1px solid var(--accent, #ffb81c); border-radius: 0; background: var(--accent, #ffb81c); color: var(--accent-ink, #1a1405); cursor: pointer; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-primary:hover { background: var(--accent-hover, #ffc94d); border-color: var(--accent-hover, #ffc94d); } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent, #ffb81c); outline-offset: 2px; } .ds-btn-primary:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action (Simulate weekend, Import a save file).",
+      "html": "<button class=\"ds-btn\">Simulate weekend</button>",
+      "css": ".ds-btn { font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-size: 17px; font-weight: 600; letter-spacing: 0.02em; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong, #3a4257); border-radius: 0; background: var(--surface-raised, #171b27); color: var(--text, #f4f5f7); cursor: pointer; transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn:hover { background: var(--hover, #1e2331); border-color: var(--text-faint, #7e869b); } .ds-btn:focus-visible { outline: 2px solid var(--accent, #ffb81c); outline-offset: 2px; } .ds-btn:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Low-weight row actions (Export, Delete, Dismiss).",
+      "html": "<button class=\"ds-btn-ghost\">Export</button>",
+      "css": ".ds-btn-ghost { font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-size: 17px; font-weight: 600; min-height: 44px; padding: 0 16px; border: 1px solid transparent; border-radius: 0; background: transparent; color: var(--text-dim, #a5acbd); cursor: pointer; transition: background-color 200ms, color 200ms; } .ds-btn-ghost:hover { background: var(--hover, #1e2331); color: var(--text, #f4f5f7); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--accent, #ffb81c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Square 44px field on Surface with an amber caret.",
+      "html": "<label class=\"ds-field\"><span>Save name</span><input class=\"ds-input\" value=\"2021 rerun\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 4px; } .ds-field > span { font-family: var(--font-body, 'Barlow', 'Segoe UI', sans-serif); font-size: 15px; color: var(--text-dim, #a5acbd); } .ds-input { font-family: var(--font-body, 'Barlow', 'Segoe UI', sans-serif); font-size: 17px; min-height: 44px; padding: 0 12px; background: var(--surface, #121520); color: var(--text, #f4f5f7); border: 1px solid var(--line-strong, #3a4257); border-radius: 0; caret-color: var(--accent, #ffb81c); } .ds-input:hover { border-color: var(--text-faint, #7e869b); } .ds-input:focus-visible { outline: 2px solid var(--accent, #ffb81c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Livery Rail",
+      "kind": "nav",
+      "refersTo": "nav-rail",
+      "description": "The navigation rail in the livery of the team in focus; the active item is a raked dark slab cut out of it.",
+      "html": "<nav class=\"ds-rail\"><span class=\"ds-wordmark\">PADDOCK</span><a href=\"#\" class=\"ds-rail-item ds-active\">Home</a><a href=\"#\" class=\"ds-rail-item\">Standings</a><a href=\"#\" class=\"ds-rail-item\">My career <span class=\"ds-flag\">Offers</span></a></nav>",
+      "css": ".ds-rail { display: flex; flex-direction: column; width: 232px; padding: 24px 0; background: var(--team, #9aa1b0); color: var(--team-ink, #0d0f14); transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-wordmark { font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-style: italic; font-weight: 800; font-size: 34px; line-height: 1; padding: 0 24px 24px; } .ds-rail-item { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 4px 24px; margin-right: 24px; font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-size: 19px; font-weight: 600; color: inherit; text-decoration: none; } .ds-rail-item:hover { background: color-mix(in srgb, var(--team-ink, #0d0f14) 12%, transparent); } .ds-rail-item:focus-visible { outline: 2px solid var(--accent, #ffb81c); outline-offset: 2px; } .ds-rail-item.ds-active { background: var(--bg, #0d0f14); color: var(--text, #f4f5f7); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); } .ds-flag { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; background: var(--accent, #ffb81c); color: var(--accent-ink, #1a1405); padding: 0 8px; }"
+    },
+    {
+      "name": "Caption Slab",
+      "kind": "chip",
+      "refersTo": "caption-slab",
+      "description": "A broadcast caption for one status line; white or livery variant.",
+      "html": "<span class=\"ds-slab\">Qualifying next</span> <span class=\"ds-slab ds-slab-team\">All 22 rounds complete</span>",
+      "css": ".ds-slab { display: inline-flex; align-items: center; background: var(--text, #f4f5f7); color: var(--bg, #0d0f14); font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-size: 15px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 28px 4px 12px; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); } .ds-slab-team { background: var(--team, #9aa1b0); color: var(--team-ink, #0d0f14); }"
+    },
+    {
+      "name": "Standings Tower",
+      "kind": "custom",
+      "refersTo": "tower-row",
+      "description": "The home screen's drivers' tower: italic positions, team chip, name, right-aligned tabular points; the player's row in amber wash.",
+      "html": "<div class=\"ds-tower\"><a href=\"#\" class=\"ds-tower-row\"><span class=\"ds-p\">1</span><span class=\"ds-chip\" style=\"background:#3671c6\"></span><span class=\"ds-who\">Verstappen <small>VER</small></span><span class=\"ds-pts\">287</span></a><a href=\"#\" class=\"ds-tower-row\"><span class=\"ds-p\">2</span><span class=\"ds-chip\" style=\"background:#27f4d2\"></span><span class=\"ds-who\">Hamilton <small>HAM</small></span><span class=\"ds-pts\">263</span></a><a href=\"#\" class=\"ds-tower-row ds-mine\"><span class=\"ds-p\">3</span><span class=\"ds-chip\" style=\"background:#ff8000\"></span><span class=\"ds-who\">Norris <small>NOR</small></span><span class=\"ds-pts\">160</span></a></div>",
+      "css": ".ds-tower { border-top: 1px solid var(--line-strong, #3a4257); padding-top: 16px; color: var(--text, #f4f5f7); } .ds-tower-row { display: grid; grid-template-columns: 2.2em 6px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; padding: 0 8px; font-variant-numeric: tabular-nums; color: inherit; text-decoration: none; } .ds-tower-row:hover { background: var(--hover, #1e2331); } .ds-tower-row:focus-visible { outline: 2px solid var(--accent, #ffb81c); outline-offset: 2px; } .ds-p { text-align: right; font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-size: 20px; font-style: italic; font-weight: 800; } .ds-chip { height: 24px; } .ds-who { font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-size: 19px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-who small { margin-left: 8px; font-family: var(--font-body, 'Barlow', sans-serif); font-size: 15px; font-weight: 400; color: var(--text-dim, #a5acbd); } .ds-pts { font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-size: 20px; font-weight: 700; text-align: right; } .ds-mine { background: var(--accent-wash, rgba(255, 184, 28, 0.12)); } .ds-mine .ds-p, .ds-mine .ds-who { color: var(--accent, #ffb81c); }"
+    },
+    {
+      "name": "Next-race Slab",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "The monumental next decision: a 4px livery rule, the round number at display size in --team-text, the GP name as headline.",
+      "html": "<section class=\"ds-next\"><p class=\"ds-round\">07</p><div><h1 class=\"ds-gp\">Monaco Grand Prix</h1><p class=\"ds-meta\">Circuit de Monaco · 78 laps</p></div></section>",
+      "css": ".ds-next { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 32px; padding-top: 24px; border-top: 4px solid var(--team, #9aa1b0); color: var(--text, #f4f5f7); } .ds-round { margin: 0; font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-size: clamp(96px, 14vw, 200px); font-style: italic; font-weight: 800; line-height: 0.8; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--team-text, #9aa1b0); } .ds-gp { margin: 8px 0 0; font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-size: clamp(40px, 5vw, 64px); font-style: italic; font-weight: 800; line-height: 1.05; letter-spacing: -0.01em; } .ds-meta { margin: 8px 0 0; font-size: 22px; color: var(--text-dim, #a5acbd); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Livery Wall",
+    "overview": "Paddock looks like broadcast TV graphics laid over a night circuit. The ground is a near-black navy. The navigation rail, the big numerals and the status block wear a solid field of the colour of the team the screen is about: the player's team in manager and career saves, the championship leader in watch saves, and the team or driver you opened on those pages. Everything else is broadcast white type on the dark ground, set in condensed italics that lean forward like on-screen timing captions.\n\nThe system is dense but loud first. The next decision (the round number, the Grand Prix name, one amber action) is always the largest thing on screen. Standings and timing sit underneath as tight 44px rows with tabular, right-aligned numerals. Structure comes from rules, space and slanted slabs, not from boxes. Corners are square, and every slant cuts at the same angle.\n\nThis is a fan's private simulator, not a dashboard product. It rejects the category default of a grey dashboard of identical rounded cards with a red accent. Team colours come from the season data and are the real identity material. No official F1 logos, fonts or broadcast assets are used.",
+    "keyCharacteristics": [
+      "A livery field (`--team`) that changes with the team in focus, with ink computed for contrast.",
+      "One accent, amber, reserved for what you can press and what is yours.",
+      "Barlow Condensed italic 700 and 800 for numerals and titles, Barlow for reading.",
+      "One rake (12px) for every slanted edge. Square corners everywhere.",
+      "Flat. The only shadow belongs to the mobile navigation sheet.",
+      "Tabular, right-aligned numerals in 44px rows."
+    ],
+    "rules": [
+      { "name": "The Amber Is Yours Rule", "body": "Amber marks something you can press or something that belongs to the player. A data highlight (race win, fastest lap, a title count, the best bar in a stat set) is never amber. It is Broadcast White, bold.", "section": "colors" },
+      { "name": "The Livery Contrast Rule", "body": "Team colour never touches text without going through the livery maths: on a field it gets `--team-ink`, as text on the ground it is `--team-text`. Small team chips may use the raw team colour because they are decorative and always sit beside a name or code.", "section": "colors" },
+      { "name": "The Colour Is Never Alone Rule", "body": "A team colour chip is always next to the team or driver name; gain and loss are always next to a signed number.", "section": "colors" },
+      { "name": "The Leaning Numeral Rule", "body": "Positions, round numbers, points and stat values are set in Barlow Condensed italic 800 (positions at 20px in rows, stat values at 34 to 40px). Upright numerals are for running text only.", "section": "typography" },
+      { "name": "The Tabular Rule", "body": "Every number that can sit above another number uses tabular figures and aligns right.", "section": "typography" },
+      { "name": "The One Shadow Rule", "body": "A shadow means the element floats over the page (a sheet, a menu, a dialog). Nothing that sits in the flow casts one.", "section": "elevation" },
+      { "name": "The One Rake Rule", "body": "Every slant in the app comes from `--rake`. Never introduce a second angle or a skew transform.", "section": "shapes" }
+    ],
+    "dos": [
+      "**Do** take team colour through `liveryFor` (`src/ui/livery.ts`) and use `--team`, `--team-ink` and `--team-text`; never put a raw team hex behind or as text.",
+      "**Do** keep amber for pressable actions, the focus ring and the player's own rows; mark data highlights with Broadcast White at weight 700.",
+      "**Do** cut every slant with `--rake` (12px) and add the same 12px to the padding on the cut side.",
+      "**Do** separate home sections with space (32px) and rules (1px Line, or the 4px livery rule over the next race).",
+      "**Do** set positions, points and round numbers in Barlow Condensed italic 800 with tabular figures, right aligned.",
+      "**Do** keep rows and controls at least 44px tall and pair every team colour with a name or code.",
+      "**Do** keep motion to 200ms ease-out colour transitions, and let `prefers-reduced-motion` switch them off."
+    ],
+    "donts": [
+      "**Don't** use amber for a race win, a fastest lap, a best stat or any other data highlight.",
+      "**Don't** round corners. The radius is 0.",
+      "**Don't** wrap home sections in bordered, rounded or shadowed cards, and don't nest boxes.",
+      "**Don't** add a shadow to anything that sits in the page flow.",
+      "**Don't** introduce a second slant angle or a skew transform.",
+      "**Don't** convey a team, a gain or a loss by colour alone.",
+      "**Don't** use official F1 logos, fonts or broadcast assets."
+    ]
+  }
+}
