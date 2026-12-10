@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SEASONS, startableYears } from '../../data/seasons';
 import {
@@ -18,9 +18,9 @@ import { ordinal } from '../format';
 import { useGame } from '../store';
 
 const MODE_LABELS: Record<GameMode, string> = {
-  watch: 'Watch: the AI runs every team',
-  manager: 'Team manager: run one team',
-  career: 'Career: race as your own driver',
+  watch: 'Watch',
+  manager: 'Team manager',
+  career: 'Career',
 };
 
 const MODE_NOTES: Record<GameMode, string> = {
@@ -40,7 +40,8 @@ const TALENT_LABELS: Record<TalentLevel, string> = {
 const MODES: GameMode[] = ['watch', 'manager', 'career'];
 const TALENTS: TalentLevel[] = ['prodigy', 'strong', 'solid'];
 
-export function NewGameForm() {
+/** Pick a starting season and mode; reports the favourite team's colour for the page's livery. */
+export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | null) => void }) {
   const years = startableYears();
   const [year, setYear] = useState(years[years.length - 1] ?? 2026);
   const [seed, setSeed] = useState(() => Math.random().toString(36).slice(2, 8));
@@ -66,6 +67,10 @@ export function NewGameForm() {
     [preview, expected],
   );
   const careerTeams = useMemo(() => careerStartingTeams(preview), [preview]);
+  const favourite = teams[0]?.colour ?? null;
+  useEffect(() => {
+    onFavourite?.(favourite);
+  }, [onFavourite, favourite]);
   const chosenTeam = teams.some((t) => t.id === teamId) ? teamId : (teams[0]?.id ?? '');
   const chosenCareerTeam = careerTeam === 'junior' || careerTeams.some((t) => t.id === careerTeam) ? careerTeam : (careerTeams[0]?.id ?? 'junior');
 
@@ -100,7 +105,7 @@ export function NewGameForm() {
 
   return (
     <form
-      className="stack"
+      className="new-game"
       onSubmit={(event) => {
         event.preventDefault();
         if (problems.length > 0) return;
@@ -109,23 +114,42 @@ export function NewGameForm() {
         });
       }}
     >
+      <fieldset className="choice-step">
+        <legend>Starting season</legend>
+        <div className="year-strip">
+          {years.map((y) => (
+            <label key={y}>
+              <input type="radio" name="year" value={y} checked={year === y} onChange={() => setYear(y)} />
+              {y}
+            </label>
+          ))}
+        </div>
+        {season && (
+          <p className="dim">
+            {season.teams.length} teams, {season.calendar.length} rounds,{' '}
+            {season.calendar.filter((r) => r[2]).length} sprint weekends. Favourites:{' '}
+            {teams.slice(0, 3).map((t) => t.shortName).join(', ')}.
+          </p>
+        )}
+      </fieldset>
+
+      <fieldset className="choice-step">
+        <legend>How you play</legend>
+        <div className="mode-choice">
+          {MODES.map((m) => (
+            <label key={m}>
+              <input type="radio" name="mode" value={m} checked={mode === m} onChange={() => setMode(m)} />
+              <strong>{MODE_LABELS[m]}</strong>
+              <span>{MODE_NOTES[m]}</span>
+            </label>
+          ))}
+        </div>
+        <p className="faint">The mode cannot be changed later.</p>
+      </fieldset>
+
+      <fieldset className="choice-step">
+        <legend>Save</legend>
       <div className="toolbar">
-        <label className="field">
-          <span>Starting season</span>
-          <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
-            {years.map((y) => (
-              <option key={y} value={y}>{y}</option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span>Mode</span>
-          <select value={mode} onChange={(e) => setMode(MODES.find((m) => m === e.target.value) ?? 'watch')}>
-            {MODES.map((m) => (
-              <option key={m} value={m}>{MODE_LABELS[m]}</option>
-            ))}
-          </select>
-        </label>
         <label className="field">
           <span>Save name</span>
           <input value={name} placeholder={`${year} start`} onChange={(e) => setName(e.target.value)} />
@@ -135,9 +159,11 @@ export function NewGameForm() {
           <input value={seed} onChange={(e) => setSeed(e.target.value)} required />
         </label>
       </div>
-      <p className="dim" style={{ maxWidth: '70ch', fontSize: 'var(--text-sm)' }}>{MODE_NOTES[mode]} The mode cannot be changed later.</p>
+      </fieldset>
 
       {mode === 'manager' && (
+        <fieldset className="choice-step">
+        <legend>Your team</legend>
         <div className="toolbar">
           <label className="field">
             <span>Your name</span>
@@ -154,10 +180,12 @@ export function NewGameForm() {
             </select>
           </label>
         </div>
+        </fieldset>
       )}
 
       {mode === 'career' && (
-        <div className="stack" style={{ gap: 'var(--s-3)' }}>
+        <fieldset className="choice-step">
+        <legend>Your driver</legend>
           <div className="toolbar">
             <label className="field">
               <span>First name</span>
@@ -202,22 +230,18 @@ export function NewGameForm() {
             </label>
           </div>
           {problems.length > 0 && (driver.firstName || driver.lastName || driver.nationality) && (
-            <ul className="dim" style={{ fontSize: 'var(--text-sm)' }}>
+            <ul className="dim">
               {problems.map((p) => <li key={p}>{p}</li>)}
             </ul>
           )}
-        </div>
+        </fieldset>
       )}
 
       <div>
-        <button className="primary" type="submit" disabled={busy || problems.length > 0}>Start in {year}</button>
+        <button className="primary big" type="submit" disabled={busy || problems.length > 0}>
+          {busy ? 'Building the grid…' : `Start in ${year}`}
+        </button>
       </div>
-      {season && (
-        <p className="faint" style={{ fontSize: 'var(--text-sm)' }}>
-          {season.teams.length} teams, {season.calendar.length} rounds,{' '}
-          {season.calendar.filter((r) => r[2]).length} sprint weekends.
-        </p>
-      )}
     </form>
   );
 }

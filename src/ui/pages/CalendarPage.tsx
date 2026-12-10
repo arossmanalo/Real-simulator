@@ -9,8 +9,8 @@ export function CalendarPage() {
     <>
       <div className="page-head">
         <div>
-          <p className="label">{game.calendar.length} rounds · {game.calendar.filter((r) => r.sprint).length} sprints</p>
           <h1>{game.year} calendar</h1>
+          <p className="meta">{game.calendar.length} rounds · {game.calendar.filter((r) => r.sprint).length} sprints</p>
         </div>
       </div>
       <div className="table-wrap">

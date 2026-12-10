@@ -30,7 +30,7 @@ function describe(p: ObjectiveProgress): { goal: string; target: string; now: st
   return { goal: 'Finish races', target: `${target} race${target === 1 ? '' : 's'}`, now: `${p.value}` };
 }
 
-function standing(confidence: number): { text: string; className: string } {
+export function confidenceStanding(confidence: number): { text: string; className: string } {
   if (confidence >= EXTENSION_CONFIDENCE) return { text: 'the team wants to extend your deal', className: 'gain' };
   if (confidence >= RENEWAL_CONFIDENCE) return { text: 'your seat is safe', className: '' };
   if (confidence >= RELEASE_CONFIDENCE) return { text: 'the team will not renew an expiring deal', className: 'loss' };
@@ -49,7 +49,7 @@ export function CareerObjectives({ game, career }: { game: GameState; career: Ca
     );
   }
   const confidence = career.confidence ?? 0;
-  const { text, className } = standing(confidence);
+  const { text, className } = confidenceStanding(confidence);
   const progress = objectiveProgress(game, targets, career.driverId);
   return (
     <>

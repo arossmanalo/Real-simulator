@@ -1,19 +1,19 @@
 /*
- * Direction: a pit-wall timing screen. Dense tables, tabular figures,
- * a dark neutral field, team colours as the only colour, and one amber
- * accent for the thing that matters most on screen.
+ * Direction: the livery wall. Broadcast graphics on a near-black ground; the
+ * screen wears the colours of the team it is about (--team, set by the
+ * shell), amber only for what you can press and what is yours.
  */
 :root {
-  /* Neutrals, tinted slightly cool */
-  --n-950: #0d0f12;
-  --n-900: #13161a;
-  --n-850: #181c21;
-  --n-800: #1f242a;
-  --n-700: #2b3139;
-  --n-600: #3b434d;
-  --n-400: #77818c;
-  --n-300: #9aa3ad;
-  --n-100: #e4e7ea;
+  /* Neutrals, tinted toward broadcast navy */
+  --n-950: #0d0f14;
+  --n-900: #121520;
+  --n-850: #171b27;
+  --n-800: #1e2331;
+  --n-700: #2a3042;
+  --n-600: #3a4257;
+  --n-400: #7e869b;
+  --n-300: #a5acbd;
+  --n-100: #f4f5f7;
 
   --bg: var(--n-950);
   --surface: var(--n-900);
@@ -25,26 +25,32 @@
   --text-dim: var(--n-300);
   --text-faint: var(--n-400);
 
-  /* One accent: timing-screen amber */
-  --accent: #f2b632;
+  /* The livery: overwritten per screen from the team in focus */
+  --team: #9aa1b0;
+  --team-ink: #0d0f14;
+  --team-text: #9aa1b0;
+
+  /* One accent: amber for actions and for the player's own rows */
+  --accent: #ffb81c;
+  --accent-hover: #ffc94d;
   --accent-ink: #1a1405;
-  /* Faint accent behind the player's own rows */
-  --accent-wash: rgba(242, 182, 50, 0.08);
+  --accent-wash: rgba(255, 184, 28, 0.12);
 
   /* Status */
-  --gain: #3fb950;
-  --loss: #f0605a;
+  --gain: #3fcf6a;
+  --loss: #ff6b5e;
   --wet: #5aa9e6;
 
   /* Type */
   --font-body: 'Barlow', 'Segoe UI', sans-serif;
   --font-display: 'Barlow Condensed', 'Barlow', sans-serif;
-  --text-xs: 12px;
-  --text-sm: 14px;
-  --text-md: 16px;
-  --text-lg: 20px;
-  --text-xl: 28px;
-  --text-2xl: 40px;
+  --text-xs: 13px;
+  --text-sm: 15px;
+  --text-md: 17px;
+  --text-lg: 22px;
+  --text-xl: 32px;
+  --text-2xl: 52px;
+  --text-hero: clamp(96px, 14vw, 200px);
 
   /* Spacing (4-based) */
   --s-1: 4px;
@@ -54,11 +60,14 @@
   --s-6: 24px;
   --s-8: 32px;
   --s-12: 48px;
+  --s-16: 64px;
 
+  /* Every slanted edge in the app cuts at this one angle */
+  --rake: 12px;
   --radius-sm: 2px;
-  --radius-md: 6px;
-  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.5);
 
-  --duration: 180ms;
-  --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --rail-width: 232px;
+  --duration: 200ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }

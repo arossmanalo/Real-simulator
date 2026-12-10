@@ -8,6 +8,7 @@ import { DriverLink, TeamMark } from '../components/links';
 import { StatBars } from '../components/StatBars';
 import { money, ordinal } from '../format';
 import { CAR_LABELS } from '../labels';
+import { useLiveryOverride } from '../livery';
 import { useOpenGame } from '../store';
 
 function lineup(game: GameState, teamId: string) {
@@ -24,8 +25,8 @@ export function TeamsPage() {
     <>
       <div className="page-head">
         <div>
-          <p className="label">Sorted by overall car strength</p>
           <h1>Teams and cars</h1>
+          <p className="meta">Sorted by overall car strength</p>
         </div>
       </div>
       <div className="table-wrap">
@@ -69,6 +70,7 @@ export function TeamPage() {
   const game = useOpenGame();
   const id = useParams().id ?? '';
   const team = game.teams[id];
+  useLiveryOverride(team ? team.id : null);
   if (!team) return <p className="empty">No team with that id. <Link to="/game/teams">All teams</Link></p>;
 
   const engine = game.engines[team.engineId];
@@ -85,8 +87,8 @@ export function TeamPage() {
     <>
       <div className="page-head">
         <div>
-          <p className="label">{team.active ? `${game.year} · ${standing >= 0 ? `${ordinal(standing + 1)} in the championship` : 'no points yet'}` : 'No longer competing'}</p>
-          <h1><TeamMark game={game} teamId={team.id} />{team.name}</h1>
+          <h1>{team.name}</h1>
+          <p className="meta">{team.active ? `${game.year} · ${standing >= 0 ? `${ordinal(standing + 1)} in the championship` : 'no points yet'}` : 'No longer competing'}</p>
           <p className="dim">
             {engine?.name} power · budget ${team.budgetM}M · reputation {Math.round(team.reputation)}
             {team.juniorOf && <> · junior team of <Link to={`/game/teams/${team.juniorOf}`}>{game.teams[team.juniorOf]?.shortName}</Link></>}

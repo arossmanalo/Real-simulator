@@ -213,9 +213,10 @@ export function WeekendPage() {
     <>
       <div className="page-head">
         <div>
-          <p className="label">{game.year} · Round {round.round}{round.sprint ? ' · Sprint weekend' : ''}</p>
           <h1>{round.name}</h1>
-          <p className="dim">{track.name}, {track.country}</p>
+          <p className="meta">
+            {game.year} · Round {round.round}{round.sprint ? ' · Sprint weekend' : ''} · {track.name}, {track.country}
+          </p>
         </div>
         {winner && (
           <div>

@@ -268,8 +268,8 @@ export function GodModePage() {
     <>
       <div className="page-head">
         <div>
-          <p className="label">Every change is logged in the news feed</p>
           <h1>God mode</h1>
+          <p className="meta">Every change is logged in the news feed</p>
         </div>
       </div>
       <div className="tabs" role="tablist">

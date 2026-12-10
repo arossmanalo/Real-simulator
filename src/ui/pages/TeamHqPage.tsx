@@ -335,8 +335,8 @@ export function TeamHqPage({ game, manager }: { game: GameState; manager: Manage
     <div className="stack">
       <header className="page-head" style={{ marginBottom: 0 }}>
         <div>
-          <p className="label">Team manager · {manager.name}</p>
           <h1>{team ? team.name : 'Out of work'}</h1>
+          <p className="meta">Team manager · {manager.name}</p>
         </div>
       </header>
 

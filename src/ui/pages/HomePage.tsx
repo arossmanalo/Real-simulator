@@ -1,0 +1,283 @@
+import { Link, useNavigate } from 'react-router-dom';
+import { getTrack } from '../../data/tracks';
+import { mustAnswerOffers } from '../../sim/careerMode';
+import { activeContracts } from '../../sim/entrants';
+import { hasPendingPromotion, isSeasonComplete, nextSession } from '../../sim/season';
+import { constructorStandings, driverStandings } from '../../sim/standings';
+import type { GameState } from '../../sim/types';
+import { confidenceStanding } from '../components/CareerObjectives';
+import { DriverLink, teamColour } from '../components/links';
+import { NewsFeed } from '../components/NewsFeed';
+import { TitleClinch } from '../components/TitleClinch';
+import { TrackProfile } from '../components/TrackProfile';
+import { ordinal } from '../format';
+import { isMine } from '../player';
+import { sessionLabel } from '../sessions';
+import { useGame, useOpenGame } from '../store';
+
+const TOWER_ROWS = 10;
+
+function lastTeamOf(game: GameState): Map<string, string> {
+  const teamOf = new Map<string, string>();
+  for (const w of game.results) for (const e of w.race.entries) teamOf.set(e.driverId, e.teamId);
+  for (const c of activeContracts(game, 'race')) if (!teamOf.has(c.driverId)) teamOf.set(c.driverId, c.teamId);
+  return teamOf;
+}
+
+function NextRace({ game }: { game: GameState }) {
+  const navigate = useNavigate();
+  const busy = useGame((s) => s.busy);
+  const playWeekend = useGame((s) => s.playWeekend);
+  const next = game.calendar[game.nextRound];
+
+  if (!next) {
+    const answer = mustAnswerOffers(game);
+    return (
+      <section className="next-race" aria-label="Season status">
+        <p className="round-number" aria-hidden="true">{String(game.calendar.length).padStart(2, '0')}</p>
+        <div>
+          <h1>{game.year} is in the books</h1>
+          <p className="meta">
+            {answer
+              ? 'You have contract offers to answer before the next season can start.'
+              : 'Start the next season to run the winter: contracts, retirements, upgrades and rookies.'}
+          </p>
+          <span className="slab team">All {game.calendar.length} rounds complete</span>
+          {answer && (
+            <div className="next-actions">
+              <button className="primary big" onClick={() => navigate('/game/hq')}>Answer your offers</button>
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  const track = getTrack(next.trackId);
+  const upcoming = nextSession(game);
+  return (
+    <section className="next-race" aria-labelledby="next-race-name">
+      <p className="round-number" aria-hidden="true">{String(next.round).padStart(2, '0')}</p>
+      <div>
+        <h1 id="next-race-name">{next.name}</h1>
+        <p className="meta">
+          Round {next.round} of {game.calendar.length} · {track.name}, {track.country} · {track.laps} laps
+          {next.sprint ? ' · sprint weekend' : ''}
+        </p>
+        <span className="slab">
+          Next up · {upcoming ? sessionLabel(upcoming, game.year) : 'Practice'}
+        </span>
+        <div className="next-actions">
+          <button className="primary big" onClick={() => navigate(`/game/round/${next.round}`)}>
+            {game.weekend ? 'Continue weekend' : 'Go to weekend'}
+          </button>
+          <button
+            className="big"
+            disabled={busy}
+            onClick={() => void playWeekend().then(() => navigate(`/game/round/${next.round}`))}
+          >
+            {busy ? 'Simulating…' : 'Simulate weekend'}
+          </button>
+        </div>
+      </div>
+      <div className="track-detail">
+        <TrackProfile game={game} trackId={next.trackId} />
+      </div>
+    </section>
+  );
+}
+
+function Situation({ game }: { game: GameState }) {
+  const navigate = useNavigate();
+  const standings = driverStandings(game.results);
+
+  if (game.mode === 'career' && game.career) {
+    const career = game.career;
+    const driver = game.drivers[career.driverId];
+    if (!driver) return null;
+    const row = standings.findIndex((r) => r.id === driver.id);
+    const points = standings[row]?.points ?? 0;
+    const seat = activeContracts(game).find((c) => c.driverId === driver.id);
+    const team = seat ? game.teams[seat.teamId] : undefined;
+    const confidence = career.confidence;
+    const offers = career.offers.length;
+    return (
+      <section className="situation" aria-labelledby="situation-title">
+        <div>
+          <h2 id="situation-title"><Link to="/game/hq">{driver.firstName} {driver.lastName}</Link></h2>
+          <p>
+            {seat && team ? `${seat.role === 'race' ? 'Race driver' : 'Reserve'} for ${team.name}` : 'No seat this season'}
+            {career.feeder && career.feeder.year === game.year ? ` · racing in ${career.feeder.series.toUpperCase()}` : ''}
+          </p>
+        </div>
+        <div className="statline">
+          <div><p className="label">Championship</p><p className="value num">{row >= 0 && points > 0 ? ordinal(row + 1) : '–'}</p></div>
+          <div><p className="label">Points</p><p className="value num">{points}</p></div>
+          {confidence !== undefined && seat?.role === 'race' && (
+            <div><p className="label">Team confidence</p><p className="value num">{Math.round(confidence)}</p></div>
+          )}
+        </div>
+        {confidence !== undefined && seat?.role === 'race' && (
+          <p>{`At ${Math.round(confidence)}, ${confidenceStanding(confidence).text}.`}</p>
+        )}
+        <div className="button-row">
+          <button onClick={() => navigate('/game/hq')}>
+            {offers > 0 ? `Answer ${offers} offer${offers === 1 ? '' : 's'}` : 'Open my career'}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (game.mode === 'manager' && game.manager) {
+    const manager = game.manager;
+    const team = manager.teamId ? game.teams[manager.teamId] : undefined;
+    const now = team ? constructorStandings(game.results).findIndex((r) => r.id === team.id) + 1 : 0;
+    const offers = manager.offers.length;
+    return (
+      <section className="situation" aria-labelledby="situation-title">
+        <div>
+          <h2 id="situation-title"><Link to="/game/hq">{team ? team.name : 'Out of work'}</Link></h2>
+          <p>{manager.name ? `${manager.name}, team principal` : 'Team principal'}</p>
+        </div>
+        {team && (
+          <div className="statline">
+            <div><p className="label">Board target</p><p className="value num">{manager.expectedPosition ? ordinal(manager.expectedPosition) : '–'}</p></div>
+            <div><p className="label">Now</p><p className="value num">{now > 0 && game.results.length > 0 ? ordinal(now) : '–'}</p></div>
+            <div><p className="label">Board confidence</p><p className="value num">{Math.round(manager.confidence)}</p></div>
+          </div>
+        )}
+        <div className="button-row">
+          <button onClick={() => navigate('/game/hq')}>
+            {offers > 0 ? `See ${offers} job offer${offers === 1 ? '' : 's'}` : 'Open team HQ'}
+          </button>
+        </div>
+      </section>
+    );
+  }
+  return null;
+}
+
+function LastRace({ game }: { game: GameState }) {
+  const last = game.results[game.results.length - 1];
+  const round = last ? game.calendar.find((r) => r.round === last.round) : undefined;
+  if (!last || !round) return null;
+  return (
+    <section aria-labelledby="last-race-title">
+      <div className="section-title">
+        <h2 id="last-race-title">Last race: {round.name}</h2>
+        <Link to={`/game/round/${last.round}`}>Full weekend</Link>
+      </div>
+      <ol className="podium">
+        {last.race.entries.slice(0, 3).map((e) => (
+          <li key={e.driverId}>
+            <span className="chip" style={{ background: teamColour(game, e.teamId) }} aria-hidden="true" />
+            <span className="p">{e.position}</span>
+            <span>
+              <span className="who"><DriverLink game={game} id={e.driverId} /></span>
+              <span className="dim"> · {game.teams[e.teamId]?.shortName}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function DriversTower({ game }: { game: GameState }) {
+  const teamOf = lastTeamOf(game);
+  const rows = driverStandings(game.results);
+  const mineIndex = rows.findIndex((r) => isMine(game, r.id, teamOf.get(r.id) ?? null));
+  const shown = rows.slice(0, TOWER_ROWS).map((row, i) => ({ row, i }));
+  const mineRow = rows[mineIndex];
+  const extra = mineIndex >= TOWER_ROWS && mineRow ? { row: mineRow, i: mineIndex } : null;
+  const leader = rows[0]?.points ?? 0;
+
+  const line = ({ row, i }: { row: (typeof rows)[number]; i: number }) => {
+    const driver = game.drivers[row.id];
+    const teamId = teamOf.get(row.id) ?? null;
+    const mine = isMine(game, row.id, teamId);
+    return (
+      <Link key={row.id} to={`/game/drivers/${row.id}`} className={`tower-row${mine ? ' mine' : ''}`}>
+        <span className="p">{i + 1}</span>
+        <span className="chip" style={{ background: teamColour(game, teamId) }} aria-hidden="true" />
+        <span className="who">
+          {driver?.lastName ?? row.id}
+          <small>{teamId ? game.teams[teamId]?.shortName : ''}</small>
+        </span>
+        <span className="pts" title={i > 0 ? `${leader - row.points} behind the leader` : 'Leader'}>{row.points}</span>
+      </Link>
+    );
+  };
+
+  return (
+    <section className="tower" aria-labelledby="tower-drivers">
+      <div className="section-title">
+        <h2 id="tower-drivers">Drivers</h2>
+        <Link to="/game/standings">All standings</Link>
+      </div>
+      {rows.length === 0 ? (
+        <p className="empty">The standings start after round 1.</p>
+      ) : (
+        <>
+          {shown.map(line)}
+          {extra && <div className="tower-split" aria-hidden="true" />}
+          {extra && line(extra)}
+        </>
+      )}
+    </section>
+  );
+}
+
+function ConstructorsTower({ game }: { game: GameState }) {
+  const rows = constructorStandings(game.results);
+  if (rows.length === 0) return null;
+  return (
+    <section className="tower" aria-labelledby="tower-constructors">
+      <div className="section-title">
+        <h2 id="tower-constructors">Constructors</h2>
+      </div>
+      {rows.map((row, i) => (
+        <Link key={row.id} to={`/game/teams/${row.id}`} className={`tower-row${isMine(game, null, row.id) ? ' mine' : ''}`}>
+          <span className="p">{i + 1}</span>
+          <span className="chip" style={{ background: teamColour(game, row.id) }} aria-hidden="true" />
+          <span className="who">{game.teams[row.id]?.shortName ?? row.id}</span>
+          <span className="pts">{row.points}</span>
+        </Link>
+      ))}
+    </section>
+  );
+}
+
+/** The in-game home: what is next, where you stand, and what just happened. */
+export function HomePage() {
+  const game = useOpenGame();
+  const promotion = hasPendingPromotion(game) && !isSeasonComplete(game);
+  return (
+    <div className="home">
+      <div className="home-main">
+        <TitleClinch game={game} />
+        {promotion && (
+          <div className="situation">
+            <h2>A team wants you now</h2>
+            <p>A promotion offer is waiting in My career. It lapses if you race on without answering.</p>
+          </div>
+        )}
+        <NextRace game={game} />
+        <Situation game={game} />
+        <LastRace game={game} />
+        <section aria-labelledby="news-title">
+          <div className="section-title">
+            <h2 id="news-title">Latest news</h2>
+            <Link to="/game/news">All news</Link>
+          </div>
+          <NewsFeed game={game} items={game.news.slice(-8).reverse()} />
+        </section>
+      </div>
+      <aside className="home-main" aria-label="Championship">
+        <DriversTower game={game} />
+        <ConstructorsTower game={game} />
+      </aside>
+    </div>
+  );
+}

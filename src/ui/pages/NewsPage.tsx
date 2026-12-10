@@ -33,8 +33,8 @@ export function NewsPage() {
     <>
       <div className="page-head">
         <div>
-          <p className="label">Newest first</p>
           <h1>Paddock news</h1>
+          <p className="meta">Newest first</p>
         </div>
         <div className="segmented" role="group" aria-label="Filter news">
           {FILTERS.map((f) => (

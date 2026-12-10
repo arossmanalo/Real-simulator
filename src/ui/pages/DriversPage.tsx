@@ -9,6 +9,7 @@ import { DriverCell, TeamLink, TeamMark } from '../components/links';
 import { StatBars } from '../components/StatBars';
 import { money, ordinal } from '../format';
 import { DRIVER_STAT_LABELS, STATUS_LABELS } from '../labels';
+import { useLiveryOverride } from '../livery';
 import { useOpenGame } from '../store';
 
 function CareerTeam({ game, row }: { game: GameState; row: CareerRow }) {
@@ -75,8 +76,8 @@ export function DriversPage() {
     <>
       <div className="page-head">
         <div>
-          <p className="label">{Object.values(game.drivers).filter((d) => d.status !== 'retired').length} drivers in the sport</p>
           <h1>Drivers</h1>
+          <p className="meta">{Object.values(game.drivers).filter((d) => d.status !== 'retired').length} drivers in the sport</p>
         </div>
         <div className="segmented" role="group" aria-label="Filter by status">
           {FILTERS.map((f) => (
@@ -135,6 +136,8 @@ export function DriverPage() {
   const game = useOpenGame();
   const id = useParams().id ?? '';
   const driver = game.drivers[id];
+  const seatTeam = game.contracts.find((c) => c.driverId === id && c.startYear <= game.year && c.endYear >= game.year)?.teamId;
+  useLiveryOverride(seatTeam ?? null);
   if (!driver) return <p className="empty">No driver with that id. <Link to="/game/drivers">All drivers</Link></p>;
 
   const contracts = game.contracts.filter((c) => c.driverId === id && c.endYear >= game.year && c.startYear <= c.endYear);
@@ -151,14 +154,14 @@ export function DriverPage() {
     <>
       <div className="page-head">
         <div>
-          <p className="label">
-            {STATUS_LABELS[driver.status]} · {driver.nationality} · age {ageInSeason(driver, game.year)}
-            {!driver.isReal && (isCustomDriver(driver) ? ' · custom driver' : ' · generated driver')}
-          </p>
           <h1>
             {current && <TeamMark game={game} teamId={current.teamId} />}
             {driver.firstName} {driver.lastName} <span className="faint code">{driver.code}</span>
           </h1>
+          <p className="meta">
+            {STATUS_LABELS[driver.status]} · {driver.nationality} · age {ageInSeason(driver, game.year)}
+            {!driver.isReal && (isCustomDriver(driver) ? ' · custom driver' : ' · generated driver')}
+          </p>
           {current && (
             <p className="dim">
               {current.role === 'race' ? 'Races for' : 'Reserve at'} <TeamLink game={game} id={current.teamId} /> until the end of{' '}

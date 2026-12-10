@@ -41,10 +41,10 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
     <div className="stack">
       <header className="page-head" style={{ marginBottom: 0 }}>
         <div>
-          <p className="label">Career · {STATUS_LABELS[driver.status]}</p>
           <h1>
             <Link to={`/game/drivers/${driver.id}`}>{driver.firstName} {driver.lastName}</Link>
           </h1>
+          <p className="meta">Career · {STATUS_LABELS[driver.status]}</p>
           <p className="dim">
             {seat ? <>Race driver for <TeamLink game={game} id={seat.teamId} /></> : reserve ? <>Reserve for <TeamLink game={game} id={reserve.teamId} /></> : 'No race seat this season'}
           </p>

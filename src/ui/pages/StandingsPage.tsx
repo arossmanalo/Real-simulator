@@ -103,8 +103,8 @@ export function StandingsPage() {
     <>
       <div className="page-head">
         <div>
-          <p className="label">After {game.results.length} of {game.calendar.length} rounds</p>
           <h1>{game.year} standings</h1>
+          <p className="meta">After {game.results.length} of {game.calendar.length} rounds</p>
         </div>
       </div>
       <TitleClinch game={game} />

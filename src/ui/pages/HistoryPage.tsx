@@ -79,8 +79,8 @@ export function HistoryPage() {
     <div className="stack">
       <div className="page-head" style={{ marginBottom: 0 }}>
         <div>
-          <p className="label">Since {game.startYear}</p>
           <h1>Champions</h1>
+          <p className="meta">Since {game.startYear}</p>
         </div>
       </div>
       <div className="table-wrap">
