@@ -1599,6 +1599,17 @@ a.tower-row:hover {
   }
 }
 
+/* Why the start button is greyed out, said right beside it. */
+.start-blocked {
+  margin-top: var(--s-3);
+  color: var(--text-dim);
+}
+
+.start-blocked ul {
+  margin: var(--s-1) 0 0;
+  padding-left: var(--s-6);
+}
+
 /* ---------- Landing ---------- */
 
 .landing {

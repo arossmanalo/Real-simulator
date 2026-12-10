@@ -98,7 +98,8 @@ export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | n
           ...customDriverProblems(rookieSpec({ ...driver, talent, startTeamId: null })).filter((p) => !p.startsWith('Age')),
           ...(careerAgeOk ? [] : [`Age must be a whole number from ${CAREER_MIN_AGE} to ${CAREER_MAX_AGE}.`]),
         ];
-  const blocked = problems.length > 0 || (mode === 'career' && numberProblem !== null);
+  const reasons = [...problems, ...(mode === 'career' && numberProblem ? [numberProblem] : [])];
+  const blocked = reasons.length > 0;
 
   const setup = (): ModeSetup => {
     if (mode === 'manager') return { mode, managerName, teamId: chosenTeam };
@@ -272,18 +273,26 @@ export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | n
           <p className="faint">
             Taken in {year}: {[...taken].sort((a, b) => a - b).join(', ')}. Number 1 is kept for the reigning champion.
           </p>
-          {problems.length > 0 && (driver.firstName || driver.lastName || driver.nationality) && (
-            <ul className="dim">
-              {problems.map((p) => <li key={p}>{p}</li>)}
-            </ul>
-          )}
         </fieldset>
       )}
 
       <div>
-        <button className="primary big" type="submit" disabled={busy || blocked}>
+        <button
+          className="primary big"
+          type="submit"
+          disabled={busy || blocked}
+          aria-describedby={blocked ? 'start-blocked' : undefined}
+        >
           {busy ? 'Building the grid…' : `Start in ${year}`}
         </button>
+        {blocked && (
+          <div id="start-blocked" className="start-blocked">
+            <p>Before you can start:</p>
+            <ul>
+              {reasons.map((reason) => <li key={reason}>{reason}</li>)}
+            </ul>
+          </div>
+        )}
       </div>
     </form>
   );
