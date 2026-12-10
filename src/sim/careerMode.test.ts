@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SKILL_KEYS } from './aging';
-import { acceptCareerOffer, applyTraining, careerStartingTeams, considerCareerPromotion, declineCareerOffer, mustAnswerOffers, PROMOTION_COOLDOWN_RACES, summerBreakRound, rookieSpec, setTrainingFocus, TALENT_POTENTIAL } from './careerMode';
+import { acceptCareerOffer, applyTraining, careerSeatGap, careerStartingTeams, considerCareerPromotion, declineCareerOffer, mustAnswerOffers, PROMOTION_COOLDOWN_RACES, summerBreakRound, rookieSpec, setTrainingFocus, TALENT_POTENTIAL } from './careerMode';
 import { activeContracts } from './entrants';
 import { startNextSeason } from './offseason';
 import { overall } from './ratings';
@@ -304,5 +304,22 @@ describe('career mode', () => {
       state = playNextWeekend(state);
       expect(state.career?.offers.some((o) => o.replaces !== undefined && o.teamId === team), `round ${state.nextRound}`).toBe(false);
     }
+  }, 30_000);
+
+  it('flags a season without a race seat only for a driver who has raced in F1', () => {
+    const junior = structuredClone(playRestOfSeason(careerGame(null, 'solid', 'gap')));
+    expect(careerSeatGap(junior)).toBeNull();
+
+    const racer = structuredClone(playRestOfSeason(careerGame('cadillac', 'solid', 'gap')));
+    const id = racer.career?.driverId ?? '';
+    const nextYear = racer.year + 1;
+    const raceDeal = racer.contracts.find((c) => c.driverId === id && c.role === 'race');
+    if (!raceDeal) throw new Error('No race deal');
+    raceDeal.endYear = nextYear;
+    expect(careerSeatGap(racer)).toBeNull();
+    raceDeal.endYear = racer.year;
+    expect(careerSeatGap(racer)).toBe('none');
+    racer.contracts.push({ ...raceDeal, id: 'reserve-deal', role: 'reserve', startYear: nextYear, endYear: nextYear });
+    expect(careerSeatGap(racer)).toBe('reserve');
   }, 30_000);
 });

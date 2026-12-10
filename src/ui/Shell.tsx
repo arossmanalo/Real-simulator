@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { mustAnswerOffers } from '../sim/careerMode';
+import { careerSeatGap, mustAnswerOffers } from '../sim/careerMode';
 import { signedForNextSeason } from '../sim/manager';
 import { hasPendingPromotion, isSeasonComplete, nextSession } from '../sim/season';
 import { sessionLabel } from './sessions';
@@ -69,6 +69,12 @@ export function Shell() {
                     `Your team has ${signed} of 2 race drivers signed for ${game.year + 1}. ` +
                     'The team will fill the empty seat itself over the winter. Start the season anyway?';
                   if (signed < 2 && !window.confirm(warning)) return;
+                  const gap = careerSeatGap(game);
+                  const role = gap === 'reserve' ? 'as a reserve driver, without a race seat' : 'without a seat';
+                  const seatWarning =
+                    `You go into ${game.year + 1} ${role}. Teams can still call you during the season, ` +
+                    'but you will not race until one does. Start the season anyway?';
+                  if (gap && !window.confirm(seatWarning)) return;
                   void nextSeason().then(() => navigate('/game/news'));
                 }}
               >

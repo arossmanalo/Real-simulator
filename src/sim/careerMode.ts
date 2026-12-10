@@ -1,4 +1,5 @@
 import { GROWTH_PER_YEAR, SKILL_KEYS } from './aging';
+import { careerTotals, fullCareer } from './career';
 import { addCustomDriver, type CustomDriverSpec } from './customDriver';
 import { activeContracts } from './entrants';
 import { placeDriver } from './godMode';
@@ -358,6 +359,24 @@ export function declineCareerOffer(state: GameState, index: number): void {
   career.offers = career.offers.filter((o) => o !== offer);
   if (offer.replaces === undefined) career.declined = [...(career.declined ?? []), offer.teamId];
   else snubPromotion(state, career, offer.teamId);
+}
+
+/**
+ * For a career driver who has already started an F1 race: what they are
+ * set to do next season without a race seat ('reserve' or 'none'). Null
+ * when they have a race seat for next season or have never raced in F1.
+ */
+export function careerSeatGap(state: GameState): 'reserve' | 'none' | null {
+  const career = state.career;
+  const driver = career ? state.drivers[career.driverId] : undefined;
+  if (!driver) return null;
+  const nextYear = state.year + 1;
+  const deals = state.contracts.filter((c) => c.driverId === driver.id && c.startYear <= nextYear && c.endYear >= nextYear);
+  if (deals.some((c) => c.role === 'race')) return null;
+  const racedBefore = careerTotals(fullCareer(state, driver)).starts > 0;
+  const racedThisSeason = state.results.some((w) => w.race.entries.some((e) => e.driverId === driver.id));
+  if (!racedBefore && !racedThisSeason) return null;
+  return deals.some((c) => c.role === 'reserve') ? 'reserve' : 'none';
 }
 
 /**
