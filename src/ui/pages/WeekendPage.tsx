@@ -15,8 +15,10 @@ import { weekendSessions } from '../../sim/weekend/weekend';
 import { LivePlayback } from '../components/LivePlayback';
 import { DriverCell } from '../components/links';
 import { PositionChart } from '../components/PositionChart';
+import { RaceCallsPanel } from '../components/RaceCallsPanel';
 import { ClassificationTable, PracticeTable, QualifyingTable } from '../components/tables';
 import { TrackProfile } from '../components/TrackProfile';
+import { playerCarIds } from '../player';
 import { isPractice, isWatchable, sessionLabel } from '../sessions';
 import { useGame, useOpenGame } from '../store';
 
@@ -115,6 +117,7 @@ function SessionControls({ game, id }: { game: GameState; id: SessionId }) {
   const busy = useGame((s) => s.busy);
   const { runSession, skipSession, playWeekend } = useGame.getState();
   const label = sessionLabel(id, game.year);
+  const myCars = isWatchable(id) ? playerCarIds(game) : [];
 
   return (
     <section className="session-control" aria-label="Next session">
@@ -140,6 +143,12 @@ function SessionControls({ game, id }: { game: GameState; id: SessionId }) {
         {isPractice(id) && <button disabled={busy} onClick={() => void skipSession()}>Skip {label.toLowerCase()}</button>}
         <button className="ghost" disabled={busy} onClick={() => void playWeekend()}>Simulate rest of weekend</button>
       </div>
+      {myCars.length > 0 && (
+        <details className="race-calls">
+          <summary>Your instructions for the {label.toLowerCase()}</summary>
+          <RaceCallsPanel game={game} driverIds={myCars} />
+        </details>
+      )}
     </section>
   );
 }

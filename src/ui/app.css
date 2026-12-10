@@ -394,6 +394,14 @@ table.timing tr.out td {
   color: var(--text-faint);
 }
 
+table.timing tr.mine td {
+  background: var(--accent-wash);
+}
+
+table.timing tr.mine td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
 .team-mark {
   display: inline-block;
   width: 4px;
@@ -610,6 +618,20 @@ table.timing tr.out td {
 .session-control .dim {
   font-size: var(--text-sm);
   max-width: 52ch;
+}
+
+.session-control .race-calls {
+  flex-basis: 100%;
+}
+
+.race-calls summary {
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: var(--text-sm);
+}
+
+.race-calls[open] summary {
+  margin-bottom: var(--s-3);
 }
 
 /* ---------- Live race ---------- */

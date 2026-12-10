@@ -5,6 +5,7 @@ import type { GameState, RaceRecord } from '../../sim/types';
 import { carsAt } from '../trackMap';
 import { DriverCell } from './links';
 import { TrackMap } from './TrackMap';
+import { isMine } from '../player';
 
 /** Playback speeds in laps per second. */
 const SPEEDS = [0.25, 1, 4] as const;
@@ -87,7 +88,8 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
     .reverse();
   const lapEvents = record.events.filter((e) => e.lap === lap && (e.kind === 'overtake' || e.kind === 'pit'));
   const inBattle = new Set(battles.flatMap((b) => [b.ahead, b.behind]));
-  const topThree = new Set(order.slice(0, 3));
+  // Leaders and the player's own cars always carry a label on the map.
+  const labelled = new Set([...order.slice(0, 3), ...record.entries.filter((e) => isMine(game, e.driverId, e.teamId)).map((e) => e.driverId)]);
   const code = (id: string) => game.drivers[id]?.code ?? id;
 
   const step = () => {
@@ -166,7 +168,7 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
             cars={carsAt(record, progress, baseLapTime)}
             teamOf={teamOf}
             highlighted={inBattle}
-            labelled={topThree}
+            labelled={labelled}
           />
         </div>
 

@@ -1,6 +1,7 @@
 import type { GameState, PracticeResult, QualifyingResult, RaceRecord } from '../../sim/types';
 import { gap, lapTime, raceGap } from '../format';
 import { DriverCell, TeamLink } from './links';
+import { rowClass } from '../player';
 
 export function QualifyingTable({ game, result }: { game: GameState; result: QualifyingResult }) {
   const best = (e: QualifyingResult['entries'][number]) => e.q3 ?? e.q2 ?? e.q1;
@@ -23,7 +24,7 @@ export function QualifyingTable({ game, result }: { game: GameState; result: Qua
           {result.entries.map((e) => {
             const time = best(e);
             return (
-              <tr key={e.driverId}>
+              <tr key={e.driverId} className={rowClass(game, e.driverId, e.teamId)}>
                 <td className="pos">{e.position}</td>
                 <td><DriverCell game={game} id={e.driverId} teamId={e.teamId} /></td>
                 <td className="dim"><TeamLink game={game} id={e.teamId} /></td>
@@ -62,7 +63,7 @@ export function ClassificationTable({ game, record }: { game: GameState; record:
           {record.entries.map((e) => {
             const change = e.status === 'finished' ? e.grid - e.position : null;
             return (
-              <tr key={e.driverId} className={e.status === 'dnf' ? 'out' : undefined}>
+              <tr key={e.driverId} className={rowClass(game, e.driverId, e.teamId, e.status === 'dnf' ? 'out' : undefined)}>
                 <td className="pos">{e.status === 'dnf' ? 'DNF' : e.position}</td>
                 <td><DriverCell game={game} id={e.driverId} teamId={e.teamId} /></td>
                 <td className="dim"><TeamLink game={game} id={e.teamId} /></td>
@@ -100,7 +101,7 @@ export function PracticeTable({ game, result }: { game: GameState; result: Pract
         </thead>
         <tbody>
           {result.entries.map((e) => (
-            <tr key={e.driverId}>
+            <tr key={e.driverId} className={rowClass(game, e.driverId, e.teamId)}>
               <td className="pos">{e.position}</td>
               <td><DriverCell game={game} id={e.driverId} teamId={e.teamId} /></td>
               <td className="dim"><TeamLink game={game} id={e.teamId} /></td>

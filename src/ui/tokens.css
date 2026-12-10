@@ -28,6 +28,8 @@
   /* One accent: timing-screen amber */
   --accent: #f2b632;
   --accent-ink: #1a1405;
+  /* Faint accent behind the player's own rows */
+  --accent-wash: rgba(242, 182, 50, 0.08);
 
   /* Status */
   --gain: #3fb950;

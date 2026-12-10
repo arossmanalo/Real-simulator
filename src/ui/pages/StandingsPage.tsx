@@ -3,6 +3,7 @@ import { constructorStandings, driverStandings } from '../../sim/standings';
 import type { GameState, StandingRow, WeekendResult } from '../../sim/types';
 import { DriverCell, TeamLink, TeamMark } from '../components/links';
 import { TitleClinch } from '../components/TitleClinch';
+import { rowClass } from '../player';
 import { useOpenGame } from '../store';
 
 function resultCell(weekend: WeekendResult, driverId: string): { text: string; className: string } {
@@ -36,7 +37,7 @@ function DriverTable({ game, rows }: { game: GameState; rows: StandingRow[] }) {
         </thead>
         <tbody>
           {rows.map((row, i) => (
-            <tr key={row.id}>
+            <tr key={row.id} className={rowClass(game, row.id, teamOf.get(row.id) ?? null)}>
               <td className="pos">{i + 1}</td>
               <td><DriverCell game={game} id={row.id} teamId={teamOf.get(row.id) ?? null} /></td>
               <td className="dim"><TeamLink game={game} id={teamOf.get(row.id) ?? null} /></td>
@@ -75,7 +76,7 @@ function ConstructorTable({ game, rows }: { game: GameState; rows: StandingRow[]
           {rows.map((row, i) => {
             const team = game.teams[row.id];
             return (
-              <tr key={row.id}>
+              <tr key={row.id} className={rowClass(game, null, row.id)}>
                 <td className="pos">{i + 1}</td>
                 <td><TeamMark game={game} teamId={row.id} /><TeamLink game={game} id={row.id} /></td>
                 <td className="dim">{team ? game.engines[team.engineId]?.name : ''}</td>
