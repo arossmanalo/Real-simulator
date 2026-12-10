@@ -6,5 +6,20 @@
       "maxChars": 8000
     }
   },
-  "buildPath": "code"
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/ui/app.css"
+        ],
+        "createdAt": "2026-12-10T15:20:20.388Z",
+        "reason": "Agent: every button has border-radius 0 (app.css:470) and DESIGN.md sets radius 0 everywhere; the .tabs underline sits on square corners"
+      }
+    ]
+  }
 }
