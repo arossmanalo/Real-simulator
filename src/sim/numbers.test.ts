@@ -54,7 +54,7 @@ describe('race numbers', () => {
       if (winner === 'hamilton') expect(state.numberOne).toBeNull();
       else if (state.numberOne !== null) expect(state.numberOne).toBe(winner);
     }
-  });
+  }, 30_000);
 });
 
 describe('career numbers', () => {

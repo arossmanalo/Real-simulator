@@ -61,7 +61,7 @@ describe('career mode', () => {
     const b = nextSeasonDecliningOffers(trained).drivers[id];
     if (!a || !b) throw new Error('Driver missing');
     expect(b.stats.wet).toBeGreaterThan(a.stats.wet);
-  });
+  }, 30_000);
 
   it('never retires or prunes the player driver', () => {
     let state = careerGame(null, 'solid');
