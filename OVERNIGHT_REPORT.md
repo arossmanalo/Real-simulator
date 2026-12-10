@@ -91,38 +91,15 @@ God mode is available in every mode.
   forever.
 - **Budget:** releases and mid-season swaps can't take the budget below the $60M floor.
 
-## Your PC ran out of memory during the night (please read)
-Around the end of the night, the Windows process **RuntimeBroker** (PID 13512) had taken
-**72 GB** of memory, almost certainly a Windows leak. That left too little for anything else,
-so tests and lint could no longer start. I didn't kill it because it is a system process
-and you were asleep. Restarting the PC, or ending that RuntimeBroker in Task Manager,
-fixes it.
-
-### Finished but not committed, because it couldn't be checked
-These changes are in your working folder, not in git yet. They passed the type check, but
-I couldn't run lint, the tests or a browser check before memory ran out. After a restart,
-run `npm run lint` and `npm test`, then commit them if they pass.
+## Last batch (committed after your restart)
 - Your own cars are highlighted (amber edge) in results, qualifying, practice and
   standings tables, and always labelled on the live track map.
-- The race weekend page has a "Your instructions for the race/sprint" panel, so you can
-  change pace and stops right before a session.
+- The race weekend page has a "Your instructions for the race/sprint" panel.
 - Starting a new season with fewer than 2 drivers signed asks you to confirm first.
-- Drivers judge teams by their cars before the first race of a season. Before this, every
-  team looked like a backmarker in pre-season, so drivers refused offers they'd accept
-  later.
+- Drivers judge teams by their cars before the first race of a season, so pre-season
+  offers are no longer refused unfairly.
 - The saves list shows each save's mode (older saves show "Watch").
-- Halfway through a season before a rules change, manager mode posts a reminder to set how
-  much effort goes into next year's car.
-
-Files: `src/sim/development.ts`, `src/sim/manager.ts`, `src/sim/valuation.ts`,
-`src/sim/valuation.test.ts`, `src/storage/saves.ts`, `src/ui/Shell.tsx`, `src/ui/app.css`,
-`src/ui/tokens.css`, `src/ui/player.ts` (new), `src/ui/components/LivePlayback.tsx`,
-`src/ui/components/tables.tsx`, `src/ui/pages/SavesPage.tsx`,
-`src/ui/pages/StandingsPage.tsx`, `src/ui/pages/WeekendPage.tsx`.
-
-Also: `npm run lint` scans a leftover copy of the project in `.claude/worktrees/weekend-sim`
-(left from the session that built the weekend runner). It can be deleted, or added to the
-lint ignore list.
+- Before a rules change, manager mode reminds you mid-season to plan next year's car.
 
 ## Smaller changes
 - A long multi-season test got a 20-second time limit. It was timing out when run
