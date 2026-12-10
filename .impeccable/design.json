@@ -1,54 +1,356 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T00:00:00Z",
+  "generatedAt": "2026-12-10T15:19:46Z",
   "title": "Design System: Paddock",
   "extensions": {
     "colorMeta": {
-      "livery-fallback": { "role": "primary", "displayName": "The Livery (fallback Livery Grey)", "canonical": "#9aa1b0", "runtimeVariable": "--team", "derived": ["--team-ink", "--team-text"], "tonalRamp": ["#1c1e22", "#33363d", "#4d5159", "#686d78", "#838894", "#9aa1b0", "#c3c7d0", "#e6e8ec"] },
-      "pit-amber": { "role": "secondary", "displayName": "Pit Amber", "canonical": "#ffb81c", "tonalRamp": ["#2b1f03", "#4d3705", "#7a5708", "#a8780d", "#d69a13", "#ffb81c", "#ffd16b", "#ffeac0"] },
-      "pit-amber-hover": { "role": "secondary", "displayName": "Pit Amber Hover", "canonical": "#ffc94d", "tonalRamp": ["#2b1f03", "#4d3705", "#7a5708", "#a8780d", "#d69a13", "#ffc94d", "#ffd16b", "#ffeac0"] },
-      "amber-ink": { "role": "secondary", "displayName": "Amber Ink", "canonical": "#1a1405", "tonalRamp": ["#1a1405", "#2b1f03", "#4d3705", "#7a5708", "#a8780d", "#d69a13", "#ffd16b", "#ffeac0"] },
-      "amber-wash": { "role": "secondary", "displayName": "Amber Wash", "canonical": "rgba(255, 184, 28, 0.12)", "tonalRamp": ["#2b1f03", "#4d3705", "#7a5708", "#a8780d", "#d69a13", "#ffb81c", "#ffd16b", "#ffeac0"] },
-      "night-ground": { "role": "neutral", "displayName": "Night Ground", "canonical": "#0d0f14", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
-      "surface": { "role": "neutral", "displayName": "Surface", "canonical": "#121520", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
-      "surface-raised": { "role": "neutral", "displayName": "Surface Raised", "canonical": "#171b27", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
-      "hover": { "role": "neutral", "displayName": "Hover", "canonical": "#1e2331", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
-      "line": { "role": "neutral", "displayName": "Line", "canonical": "#2a3042", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
-      "line-strong": { "role": "neutral", "displayName": "Line Strong", "canonical": "#3a4257", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
-      "text-faint": { "role": "neutral", "displayName": "Text Faint", "canonical": "#7e869b", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
-      "text-dim": { "role": "neutral", "displayName": "Text Dim", "canonical": "#a5acbd", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
-      "broadcast-white": { "role": "neutral", "displayName": "Broadcast White", "canonical": "#f4f5f7", "tonalRamp": ["#0d0f14", "#171b27", "#1e2331", "#2a3042", "#3a4257", "#7e869b", "#a5acbd", "#f4f5f7"] },
-      "gain": { "role": "status", "displayName": "Gain", "canonical": "#3fcf6a", "tonalRamp": ["#08200f", "#0f3a1c", "#18592b", "#21803d", "#2ea852", "#3fcf6a", "#86e3a2", "#cff5da"] },
-      "loss": { "role": "status", "displayName": "Loss", "canonical": "#ff6b5e", "tonalRamp": ["#2b0d0a", "#4d1712", "#7a241c", "#a83328", "#d64a3d", "#ff6b5e", "#ff9f96", "#ffd6d2"] },
-      "wet": { "role": "status", "displayName": "Wet", "canonical": "#5aa9e6", "tonalRamp": ["#0b1a26", "#132e44", "#1f4a6c", "#2d6a99", "#4189c2", "#5aa9e6", "#97c8ef", "#d4e8f8"] }
+      "livery-fallback": {
+        "role": "primary",
+        "displayName": "The Livery (fallback Livery Grey)",
+        "canonical": "#9aa1b0",
+        "runtimeVariable": "--team",
+        "derived": [
+          "--team-ink",
+          "--team-text"
+        ],
+        "tonalRamp": [
+          "#1c1e22",
+          "#33363d",
+          "#4d5159",
+          "#686d78",
+          "#838894",
+          "#9aa1b0",
+          "#c3c7d0",
+          "#e6e8ec"
+        ]
+      },
+      "pit-amber": {
+        "role": "secondary",
+        "displayName": "Pit Amber",
+        "canonical": "#ffb81c",
+        "tonalRamp": [
+          "#2b1f03",
+          "#4d3705",
+          "#7a5708",
+          "#a8780d",
+          "#d69a13",
+          "#ffb81c",
+          "#ffd16b",
+          "#ffeac0"
+        ]
+      },
+      "pit-amber-hover": {
+        "role": "secondary",
+        "displayName": "Pit Amber Hover",
+        "canonical": "#ffc94d",
+        "tonalRamp": [
+          "#2b1f03",
+          "#4d3705",
+          "#7a5708",
+          "#a8780d",
+          "#d69a13",
+          "#ffc94d",
+          "#ffd16b",
+          "#ffeac0"
+        ]
+      },
+      "amber-ink": {
+        "role": "secondary",
+        "displayName": "Amber Ink",
+        "canonical": "#1a1405",
+        "tonalRamp": [
+          "#1a1405",
+          "#2b1f03",
+          "#4d3705",
+          "#7a5708",
+          "#a8780d",
+          "#d69a13",
+          "#ffd16b",
+          "#ffeac0"
+        ]
+      },
+      "amber-wash": {
+        "role": "secondary",
+        "displayName": "Amber Wash",
+        "canonical": "rgba(255, 184, 28, 0.12)",
+        "tonalRamp": [
+          "#2b1f03",
+          "#4d3705",
+          "#7a5708",
+          "#a8780d",
+          "#d69a13",
+          "#ffb81c",
+          "#ffd16b",
+          "#ffeac0"
+        ]
+      },
+      "night-ground": {
+        "role": "neutral",
+        "displayName": "Night Ground",
+        "canonical": "#0d0f14",
+        "tonalRamp": [
+          "#0d0f14",
+          "#171b27",
+          "#1e2331",
+          "#2a3042",
+          "#3a4257",
+          "#7e869b",
+          "#a5acbd",
+          "#f4f5f7"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#121520",
+        "tonalRamp": [
+          "#0d0f14",
+          "#171b27",
+          "#1e2331",
+          "#2a3042",
+          "#3a4257",
+          "#7e869b",
+          "#a5acbd",
+          "#f4f5f7"
+        ]
+      },
+      "surface-raised": {
+        "role": "neutral",
+        "displayName": "Surface Raised",
+        "canonical": "#171b27",
+        "tonalRamp": [
+          "#0d0f14",
+          "#171b27",
+          "#1e2331",
+          "#2a3042",
+          "#3a4257",
+          "#7e869b",
+          "#a5acbd",
+          "#f4f5f7"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover",
+        "canonical": "#1e2331",
+        "tonalRamp": [
+          "#0d0f14",
+          "#171b27",
+          "#1e2331",
+          "#2a3042",
+          "#3a4257",
+          "#7e869b",
+          "#a5acbd",
+          "#f4f5f7"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#2a3042",
+        "tonalRamp": [
+          "#0d0f14",
+          "#171b27",
+          "#1e2331",
+          "#2a3042",
+          "#3a4257",
+          "#7e869b",
+          "#a5acbd",
+          "#f4f5f7"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Line Strong",
+        "canonical": "#3a4257",
+        "tonalRamp": [
+          "#0d0f14",
+          "#171b27",
+          "#1e2331",
+          "#2a3042",
+          "#3a4257",
+          "#7e869b",
+          "#a5acbd",
+          "#f4f5f7"
+        ]
+      },
+      "text-faint": {
+        "role": "neutral",
+        "displayName": "Text Faint",
+        "canonical": "#7e869b",
+        "tonalRamp": [
+          "#0d0f14",
+          "#171b27",
+          "#1e2331",
+          "#2a3042",
+          "#3a4257",
+          "#7e869b",
+          "#a5acbd",
+          "#f4f5f7"
+        ]
+      },
+      "text-dim": {
+        "role": "neutral",
+        "displayName": "Text Dim",
+        "canonical": "#a5acbd",
+        "tonalRamp": [
+          "#0d0f14",
+          "#171b27",
+          "#1e2331",
+          "#2a3042",
+          "#3a4257",
+          "#7e869b",
+          "#a5acbd",
+          "#f4f5f7"
+        ]
+      },
+      "broadcast-white": {
+        "role": "neutral",
+        "displayName": "Broadcast White",
+        "canonical": "#f4f5f7",
+        "tonalRamp": [
+          "#0d0f14",
+          "#171b27",
+          "#1e2331",
+          "#2a3042",
+          "#3a4257",
+          "#7e869b",
+          "#a5acbd",
+          "#f4f5f7"
+        ]
+      },
+      "gain": {
+        "role": "status",
+        "displayName": "Gain",
+        "canonical": "#3fcf6a",
+        "tonalRamp": [
+          "#08200f",
+          "#0f3a1c",
+          "#18592b",
+          "#21803d",
+          "#2ea852",
+          "#3fcf6a",
+          "#86e3a2",
+          "#cff5da"
+        ]
+      },
+      "loss": {
+        "role": "status",
+        "displayName": "Loss",
+        "canonical": "#ff6b5e",
+        "tonalRamp": [
+          "#2b0d0a",
+          "#4d1712",
+          "#7a241c",
+          "#a83328",
+          "#d64a3d",
+          "#ff6b5e",
+          "#ff9f96",
+          "#ffd6d2"
+        ]
+      },
+      "wet": {
+        "role": "status",
+        "displayName": "Wet",
+        "canonical": "#5aa9e6",
+        "tonalRamp": [
+          "#0b1a26",
+          "#132e44",
+          "#1f4a6c",
+          "#2d6a99",
+          "#4189c2",
+          "#5aa9e6",
+          "#97c8ef",
+          "#d4e8f8"
+        ]
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "The next round number on home, italic, in --team-text. 112px on phones." },
-      "headline": { "displayName": "Headline", "purpose": "Page titles, italic. The GP name on home scales clamp(40px, 5vw, 64px); the landing save name clamp(44px, 5vw, 68px)." },
-      "title": { "displayName": "Title", "purpose": "Section headings, italic." },
-      "title-sm": { "displayName": "Title small", "purpose": "Sub-section headings and form legends, upright." },
-      "body": { "displayName": "Body", "purpose": "Running text and table cells; long copy capped around 56 to 60ch." },
-      "body-sm": { "displayName": "Body small", "purpose": "Metadata and field labels." },
-      "label": { "displayName": "Label", "purpose": "Uppercase stat labels, column headers, news kinds, in Text Faint." },
-      "control": { "displayName": "Control", "purpose": "Button text; 700 on primary, 21px on big buttons." }
+      "display": {
+        "displayName": "Display",
+        "purpose": "The next round number on home, italic, in --team-text. 112px on phones."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles, italic. The GP name on home scales clamp(40px, 5vw, 64px); the landing save name clamp(44px, 5vw, 68px)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings, italic."
+      },
+      "title-sm": {
+        "displayName": "Title small",
+        "purpose": "Sub-section headings and form legends, upright."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text and table cells; long copy capped around 56 to 60ch."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Metadata and field labels."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase stat labels, column headers, news kinds, in Text Faint."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Button text; 700 on primary, 21px on big buttons."
+      }
     },
     "shapes": [
-      { "name": "rake", "value": "clip-path: polygon(0 0, 100% 0, calc(100% - var(--rake)) 100%, 0 100%)", "purpose": "The one slanted trailing edge, on primary buttons, caption slabs and the active rail item. Add var(--rake) to the right padding." }
+      {
+        "name": "rake",
+        "value": "clip-path: polygon(0 0, 100% 0, calc(100% - var(--rake)) 100%, 0 100%)",
+        "purpose": "The one slanted trailing edge, on primary buttons, caption slabs and the active rail item. Add var(--rake) to the right padding."
+      }
     ],
     "shadows": [
-      { "name": "float", "value": "0 12px 32px rgba(0, 0, 0, 0.5)", "purpose": "The mobile navigation sheet only." }
+      {
+        "name": "float",
+        "value": "0 12px 32px rgba(0, 0, 0, 0.5)",
+        "purpose": "The mobile navigation sheet only."
+      }
     ],
     "motion": [
-      { "name": "duration", "value": "200ms", "purpose": "Every state transition, including the livery re-colour of the rail." },
-      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Default easing for colour transitions." },
-      { "name": "reduced-motion", "value": "@media (prefers-reduced-motion: reduce) { transition: none; animation: none }", "purpose": "Switches all motion off." }
+      {
+        "name": "duration",
+        "value": "200ms",
+        "purpose": "Every state transition, including the livery re-colour of the rail."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Default easing for colour transitions."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "@media (prefers-reduced-motion: reduce) { transition: none; animation: none }",
+        "purpose": "Switches all motion off."
+      }
     ],
     "breakpoints": [
-      { "name": "split-stack", "value": "1360px" },
-      { "name": "home-stack", "value": "1100px" },
-      { "name": "rail-to-topbar", "value": "960px" },
-      { "name": "landing-stack", "value": "860px" },
-      { "name": "phone", "value": "640px" }
+      {
+        "name": "split-stack",
+        "value": "1360px"
+      },
+      {
+        "name": "home-stack",
+        "value": "1100px"
+      },
+      {
+        "name": "rail-to-topbar",
+        "value": "960px"
+      },
+      {
+        "name": "landing-stack",
+        "value": "860px"
+      },
+      {
+        "name": "phone",
+        "value": "640px"
+      }
     ]
   },
   "components": [
@@ -115,6 +417,30 @@
       "description": "The monumental next decision: a 4px livery rule, the round number at display size in --team-text, the GP name as headline.",
       "html": "<section class=\"ds-next\"><p class=\"ds-round\">07</p><div><h1 class=\"ds-gp\">Monaco Grand Prix</h1><p class=\"ds-meta\">Circuit de Monaco · 78 laps</p></div></section>",
       "css": ".ds-next { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 32px; padding-top: 24px; border-top: 4px solid var(--team, #9aa1b0); color: var(--text, #f4f5f7); } .ds-round { margin: 0; font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-size: clamp(96px, 14vw, 200px); font-style: italic; font-weight: 800; line-height: 0.8; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--team-text, #9aa1b0); } .ds-gp { margin: 8px 0 0; font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-size: clamp(40px, 5vw, 64px); font-style: italic; font-weight: 800; line-height: 1.05; letter-spacing: -0.01em; } .ds-meta { margin: 8px 0 0; font-size: 22px; color: var(--text-dim, #a5acbd); }"
+    },
+    {
+      "name": "Race Number",
+      "kind": "custom",
+      "refersTo": "race-number",
+      "description": "A driver's number painted in the team's season livery: base fill, a thick trim outline drawn under it, and an optional raked stripe. Flat, no effects.",
+      "html": "<svg class=\"ds-race-number\" viewBox=\"0 0 140 100\" role=\"img\" aria-label=\"Number 44\"><polygon points=\"14,58 140,58 126,82 0,82\" fill=\"#16181d\"/><text x=\"70\" y=\"88\" text-anchor=\"middle\" fill=\"#c8ccd0\" stroke=\"#00a19c\" stroke-width=\"7\" stroke-linejoin=\"round\" paint-order=\"stroke\">44</text></svg>",
+      "css": ".ds-race-number { height: 96px; width: auto; overflow: visible; } .ds-race-number text { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-style: italic; font-weight: 800; font-size: 96px; }"
+    },
+    {
+      "name": "Team Emblem",
+      "kind": "custom",
+      "refersTo": "team-emblem",
+      "description": "A drawn badge per team: its own outline shape on the livery field, edged in the number trim, with a monogram. Sits beside the team name; replaced by the user's own logo file when one exists.",
+      "html": "<span class=\"ds-emblem-row\"><svg class=\"ds-team-emblem\" viewBox=\"0 0 40 40\" aria-hidden=\"true\"><path d=\"M4 3h32v17c0 9-7 14-16 18C11 34 4 29 4 20Z\" fill=\"#dc0000\" stroke=\"#dc0000\" stroke-width=\"2\"/><text x=\"20\" y=\"25.5\" text-anchor=\"middle\" fill=\"#f4f5f7\" font-size=\"16\">F</text></svg>Ferrari</span>",
+      "css": ".ds-emblem-row { display: inline-flex; align-items: center; gap: 8px; color: var(--text, #f4f5f7); font-family: 'Barlow', sans-serif; } .ds-team-emblem { width: 24px; height: 24px; } .ds-team-emblem text { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; }"
+    },
+    {
+      "name": "Confirm Dialog",
+      "kind": "custom",
+      "refersTo": "confirm-dialog",
+      "description": "Asks before a destructive or consequential action, in place of the browser's confirm box. Livery rule on top, float shadow, safe choice focused first.",
+      "html": "<div class=\"ds-confirm\" role=\"dialog\" aria-label=\"Delete save\"><h2>Delete \"2026 start\"?</h2><p>Career · 2027 season. This cannot be undone. Export it first if you might want it back.</p><div class=\"ds-confirm-actions\"><button class=\"ds-danger\">Delete save</button><button class=\"ds-secondary\">Keep it</button></div></div>",
+      "css": ".ds-confirm { width: min(480px, 100%); padding: 24px; border-top: 4px solid var(--team, #ffb81c); background: #171b27; color: #f4f5f7; box-shadow: 0 12px 32px rgba(0,0,0,0.5); font-family: 'Barlow', sans-serif; } .ds-confirm h2 { margin: 0; font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 22px; } .ds-confirm p { color: #a5acbd; margin: 12px 0 24px; } .ds-confirm-actions { display: flex; gap: 8px; flex-wrap: wrap; } .ds-confirm button { min-height: 44px; padding: 0 16px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 16px; border: 1px solid #3a4257; border-radius: 0; cursor: pointer; } .ds-danger { background: #ff6b5e; border-color: #ff6b5e; color: #0d0f14; } .ds-secondary { background: #121520; color: #f4f5f7; } .ds-secondary:hover { background: #1e2331; } .ds-confirm button:focus-visible { outline: 2px solid #ffb81c; outline-offset: 2px; }"
     }
   ],
   "narrative": {
@@ -129,31 +455,59 @@
       "Tabular, right-aligned numerals in 44px rows."
     ],
     "rules": [
-      { "name": "The Amber Is Yours Rule", "body": "Amber marks something you can press or something that belongs to the player. A data highlight (race win, fastest lap, a title count, the best bar in a stat set) is never amber. It is Broadcast White, bold.", "section": "colors" },
-      { "name": "The Livery Contrast Rule", "body": "Team colour never touches text without going through the livery maths: on a field it gets `--team-ink`, as text on the ground it is `--team-text`. Small team chips may use the raw team colour because they are decorative and always sit beside a name or code.", "section": "colors" },
-      { "name": "The Colour Is Never Alone Rule", "body": "A team colour chip is always next to the team or driver name; gain and loss are always next to a signed number.", "section": "colors" },
-      { "name": "The Leaning Numeral Rule", "body": "Positions, round numbers, points and stat values are set in Barlow Condensed italic 800 (positions at 20px in rows, stat values at 34 to 40px). Upright numerals are for running text only.", "section": "typography" },
-      { "name": "The Tabular Rule", "body": "Every number that can sit above another number uses tabular figures and aligns right.", "section": "typography" },
-      { "name": "The One Shadow Rule", "body": "A shadow means the element floats over the page (a sheet, a menu, a dialog). Nothing that sits in the flow casts one.", "section": "elevation" },
-      { "name": "The One Rake Rule", "body": "Every slant in the app comes from `--rake`. Never introduce a second angle or a skew transform.", "section": "shapes" }
+      {
+        "name": "The Amber Is Yours Rule",
+        "body": "Amber marks something you can press or something that belongs to the player. A data highlight (race win, fastest lap, a title count, the best bar in a stat set) is never amber. It is Broadcast White, bold.",
+        "section": "colors"
+      },
+      {
+        "name": "The Livery Contrast Rule",
+        "body": "Team colour never touches text without going through the livery maths: on a field it gets `--team-ink`, as text on the ground it is `--team-text`. Small team chips may use the raw team colour because they are decorative and always sit beside a name or code.",
+        "section": "colors"
+      },
+      {
+        "name": "The Colour Is Never Alone Rule",
+        "body": "A team colour chip is always next to the team or driver name; gain and loss are always next to a signed number.",
+        "section": "colors"
+      },
+      {
+        "name": "The Leaning Numeral Rule",
+        "body": "Positions, round numbers, points and stat values are set in Barlow Condensed italic 800 (positions at 20px in rows, stat values at 34 to 40px). Upright numerals are for running text only.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number that can sit above another number uses tabular figures and aligns right.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Shadow Rule",
+        "body": "A shadow means the element floats over the page (a sheet, a menu, a dialog). Nothing that sits in the flow casts one.",
+        "section": "elevation"
+      },
+      {
+        "name": "The One Rake Rule",
+        "body": "Every slant in the app comes from `--rake`. Never introduce a second angle or a skew transform.",
+        "section": "shapes"
+      }
     ],
     "dos": [
-      "**Do** take team colour through `liveryFor` (`src/ui/livery.ts`) and use `--team`, `--team-ink` and `--team-text`; never put a raw team hex behind or as text.",
-      "**Do** keep amber for pressable actions, the focus ring and the player's own rows; mark data highlights with Broadcast White at weight 700.",
-      "**Do** cut every slant with `--rake` (12px) and add the same 12px to the padding on the cut side.",
-      "**Do** separate home sections with space (32px) and rules (1px Line, or the 4px livery rule over the next race).",
-      "**Do** set positions, points and round numbers in Barlow Condensed italic 800 with tabular figures, right aligned.",
-      "**Do** keep rows and controls at least 44px tall and pair every team colour with a name or code.",
-      "**Do** keep motion to 200ms ease-out colour transitions, and let `prefers-reduced-motion` switch them off."
+      "Do take team colour through `liveryFor` (`src/ui/livery.ts`) and use `--team`, `--team-ink` and `--team-text`; never put a raw team hex behind or as text.",
+      "Do keep amber for pressable actions, the focus ring and the player's own rows; mark data highlights with Broadcast White at weight 600.",
+      "Do cut every slant with `--rake` (12px) and add the same 12px to the padding on the cut side.",
+      "Do separate home sections with space (32px) and rules (1px Line, or the 4px livery rule over the next race).",
+      "Do set positions, points and round numbers in Barlow Condensed italic 800 with tabular figures, right aligned.",
+      "Do keep rows and controls at least 44px tall and pair every team colour with a name or code.",
+      "Do keep motion to 200ms ease-out colour transitions, and let `prefers-reduced-motion` switch them off."
     ],
     "donts": [
-      "**Don't** use amber for a race win, a fastest lap, a best stat or any other data highlight.",
-      "**Don't** round corners. The radius is 0.",
-      "**Don't** wrap home sections in bordered, rounded or shadowed cards, and don't nest boxes.",
-      "**Don't** add a shadow to anything that sits in the page flow.",
-      "**Don't** introduce a second slant angle or a skew transform.",
-      "**Don't** convey a team, a gain or a loss by colour alone.",
-      "**Don't** use official F1 logos, fonts or broadcast assets."
+      "Don't use amber for a race win, a fastest lap, a best stat or any other data highlight.",
+      "Don't round corners. The radius is 0.",
+      "Don't wrap home sections in bordered, rounded or shadowed cards, and don't nest boxes.",
+      "Don't add a shadow to anything that sits in the page flow.",
+      "Don't introduce a second slant angle or a skew transform.",
+      "Don't convey a team, a gain or a loss by colour alone.",
+      "Don't ship official F1 or team logos, fonts or broadcast assets; real logos only ever come from the user's own git-ignored files."
     ]
   }
 }
