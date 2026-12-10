@@ -788,6 +788,13 @@ table.timing tr.mine td {
   background: var(--accent-wash);
 }
 
+/* Columns a phone can do without: the team chip and the driver page carry the same facts. */
+@media (max-width: 640px) {
+  table.timing .wide-only {
+    display: none;
+  }
+}
+
 table.timing tr.mine .pos,
 table.timing tr.mine td a {
   color: var(--accent);

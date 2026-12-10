@@ -28,9 +28,9 @@ function DriverTable({ game, rows }: { game: GameState; rows: StandingRow[] }) {
         <thead>
           <tr>
             <th>Pos</th>
-            <th className="r">No</th>
+            <th className="r wide-only">No</th>
             <th>Driver</th>
-            <th>Team</th>
+            <th className="wide-only">Team</th>
             <th className="r">Pts</th>
             <th className="r">Gap</th>
             <th className="r">Wins</th>
@@ -44,9 +44,9 @@ function DriverTable({ game, rows }: { game: GameState; rows: StandingRow[] }) {
           {rows.map((row, i) => (
             <tr key={row.id} className={rowClass(game, row.id, teamOf.get(row.id) ?? null)}>
               <td className="pos">{i + 1}</td>
-              <td className="r"><RaceNumber game={game} number={numberOf(row.id)} teamId={teamOf.get(row.id) ?? null} /></td>
+              <td className="r wide-only"><RaceNumber game={game} number={numberOf(row.id)} teamId={teamOf.get(row.id) ?? null} /></td>
               <td><DriverCell game={game} id={row.id} teamId={teamOf.get(row.id) ?? null} /></td>
-              <td className="dim"><TeamLink game={game} id={teamOf.get(row.id) ?? null} /></td>
+              <td className="dim wide-only"><TeamLink game={game} id={teamOf.get(row.id) ?? null} /></td>
               <td className="r"><strong>{row.points}</strong></td>
               <td className="r faint">{i === 0 ? '' : `−${leader - row.points}`}</td>
               <td className="r">{row.wins || ''}</td>
