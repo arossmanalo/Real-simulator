@@ -1387,6 +1387,24 @@ table.timing tr.battling td {
   background: var(--hover);
 }
 
+/* Your car stays marked when it is fighting too. */
+table.timing tr.mine.battling td {
+  background: var(--accent-wash);
+}
+
+.live-mine {
+  margin-bottom: var(--s-2);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.live-mine strong {
+  color: var(--accent);
+  font-style: italic;
+  font-weight: 800;
+}
+
 @media (max-width: 900px) {
   .live-grid {
     grid-template-columns: minmax(0, 1fr);

@@ -5,7 +5,7 @@ import type { GameState, RaceRecord } from '../../sim/types';
 import { carsAt } from '../trackMap';
 import { DriverCell } from './links';
 import { TrackMap } from './TrackMap';
-import { isMine } from '../player';
+import { isMine, rowClass } from '../player';
 
 /** Playback speeds in laps per second. */
 const SPEEDS = [0.25, 1, 4] as const;
@@ -89,6 +89,8 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
   const lapEvents = record.events.filter((e) => e.lap === lap && (e.kind === 'overtake' || e.kind === 'pit'));
   const inBattle = new Set(battles.flatMap((b) => [b.ahead, b.behind]));
   // Leaders and the player's own cars always carry a label on the map.
+  // The player's cars still running, so their place is readable without scanning the tower.
+  const mine = order.flatMap((id, i) => (isMine(game, id, teamOf.get(id) ?? null) ? [{ id, i }] : []));
   const labelled = new Set([...order.slice(0, 3), ...record.entries.filter((e) => isMine(game, e.driverId, e.teamId)).map((e) => e.driverId)]);
   const code = (id: string) => game.drivers[id]?.code ?? id;
 
@@ -173,6 +175,18 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
         </div>
 
         <div className="table-wrap">
+          {mine.length > 0 && (
+            <p className="live-mine">
+              {mine.map(({ id, i }, n) => (
+                <span key={id}>
+                  {n > 0 && ' · '}
+                  {mine.length > 1 ? `${game.drivers[id]?.lastName ?? id} ` : 'You '}
+                  <strong>P{i + 1}</strong>
+                  {snapshot && i > 0 && <span className="dim"> +{(snapshot.gaps[i] ?? 0).toFixed(1)}s</span>}
+                </span>
+              ))}
+            </p>
+          )}
           <table className="timing">
             <thead>
               <tr>
@@ -189,7 +203,7 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
                 const moved = was === -1 ? 0 : was - i;
                 const interval = snapshot && i > 0 ? (snapshot.gaps[i] ?? 0) - (snapshot.gaps[i - 1] ?? 0) : null;
                 return (
-                  <tr key={id} className={inBattle.has(id) ? 'battling' : undefined}>
+                  <tr key={id} className={rowClass(game, id, teamOf.get(id) ?? null, inBattle.has(id) ? 'battling' : undefined)}>
                     <td className="pos">{i + 1}</td>
                     <td><DriverCell game={game} id={id} teamId={teamOf.get(id) ?? null} /></td>
                     <td className="r">{snapshot ? (i === 0 ? 'Leader' : `+${(snapshot.gaps[i] ?? 0).toFixed(1)}`) : ''}</td>
@@ -201,7 +215,7 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
                 );
               })}
               {retired.map((id) => (
-                <tr key={id} className="out">
+                <tr key={id} className={rowClass(game, id, teamOf.get(id) ?? null, 'out')}>
                   <td className="pos">Out</td>
                   <td><DriverCell game={game} id={id} teamId={teamOf.get(id) ?? null} /></td>
                   <td colSpan={3} />
