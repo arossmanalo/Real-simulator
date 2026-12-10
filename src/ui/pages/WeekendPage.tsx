@@ -122,8 +122,7 @@ function SessionControls({ game, id }: { game: GameState; id: SessionId }) {
   return (
     <section className="session-control" aria-label="Next session">
       <div>
-        <p className="label">Next session</p>
-        <h2>{label}</h2>
+        <h2>Up next: {label}</h2>
         <p className="dim">
           {isPractice(id) && 'Shows who has pace this weekend. It does not decide any grid.'}
           {id === 'qualifying' && 'Q1, Q2 and Q3 set the Grand Prix grid.'}

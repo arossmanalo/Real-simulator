@@ -765,7 +765,7 @@ table.timing tr.mine td a {
 
 .highlight {
   color: var(--text);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .timing tr.group-row td {
