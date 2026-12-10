@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { activeContracts } from '../../sim/entrants';
-import { extendContract, placeDriver, releaseDriver } from '../../sim/godMode';
+import { Link } from 'react-router-dom';
+import { extendContract, godModeOpen, placeDriver, releaseDriver } from '../../sim/godMode';
 import { clampRating, overall } from '../../sim/ratings';
 import { CAR_STAT_KEYS, DRIVER_STAT_KEYS, type Driver, type GameState, type Team } from '../../sim/types';
 import { AddDriverForm } from '../components/AddDriverForm';
@@ -263,6 +264,14 @@ export function GodModePage() {
   const [teamId, setTeamId] = useState(teams[0]?.id ?? '');
   const driver = game.drivers[driverId];
   const team = game.teams[teamId];
+
+  if (!godModeOpen(game)) {
+    return (
+      <p className="empty">
+        God mode is off in this save. <Link to="/game/hq">Switch it on from {game.mode === 'manager' ? 'Team HQ' : 'My career'}</Link>.
+      </p>
+    );
+  }
 
   return (
     <>

@@ -524,4 +524,9 @@ export interface GameState {
   raceCalls: Record<string, RaceCall>;
   /** The reigning champion racing with number 1 this season, or null if nobody is. */
   numberOne: string | null;
+  /**
+   * God mode switched on in a career or manager save, where it starts off
+   * so the game stays fair. Watch saves always have it. Missing means off.
+   */
+  godMode?: boolean;
 }

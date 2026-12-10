@@ -97,6 +97,7 @@ function badFields(data: Record<string, unknown>): string[] {
     ...(data.manager === null || isRecord(data.manager) ? [] : ['manager']),
     ...(data.career === null || isRecord(data.career) ? [] : ['career']),
     ...(data.numberOne === null || typeof data.numberOne === 'string' ? [] : ['numberOne']),
+    ...(data.godMode === undefined || typeof data.godMode === 'boolean' ? [] : ['godMode']),
   ];
 }
 

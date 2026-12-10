@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { careerSeatGap, mustAnswerOffers } from '../sim/careerMode';
+import { godModeOpen } from '../sim/godMode';
 import { signedForNextSeason } from '../sim/manager';
 import { hasPendingPromotion, isSeasonComplete, nextSession } from '../sim/season';
 import type { GameState } from '../sim/types';
@@ -31,8 +32,8 @@ function navItems(game: GameState): NavItem[] {
     { to: '/game/drivers', label: 'Drivers' },
     { to: '/game/news', label: 'News' },
     { to: '/game/history', label: 'History' },
-    { to: '/game/god', label: 'God mode' },
   );
+  if (godModeOpen(game)) items.push({ to: '/game/god', label: 'God mode' });
   return items;
 }
 

@@ -1,6 +1,20 @@
 import { activeContracts } from './entrants';
 import { endContract, signContract } from './market';
+import { addNews } from './news';
 import type { Contract, GameState } from './types';
+
+/** Watch saves always have god mode; career and manager saves only once the player switches it on. */
+export function godModeOpen(state: GameState): boolean {
+  return state.mode === 'watch' || state.godMode === true;
+}
+
+/** Switches god mode for a career or manager save, and says so in the news. */
+export function setGodMode(state: GameState, on: boolean): void {
+  if (state.mode === 'watch') throw new Error('Watch saves always have god mode');
+  if (godModeOpen(state) === on) return;
+  state.godMode = on;
+  addNews(state, 'godMode', on ? 'God mode switched on for this save.' : 'God mode switched off for this save.');
+}
 
 /**
  * God-mode roster changes. Each keeps the grid valid: a team always has
