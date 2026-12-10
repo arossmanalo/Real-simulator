@@ -108,8 +108,13 @@ export function carStrength(team: Team, state: GameState): number {
 
 /** How attractive a seat at this team looks to a driver, mostly recent results. */
 export function teamDesirability(team: Team, state: GameState): number {
-  const order = constructorStandings(state.results).map((r) => r.id);
-  const active = Object.values(state.teams).filter((t) => t.active).length;
+  const activeTeams = Object.values(state.teams).filter((t) => t.active);
+  const active = activeTeams.length;
+  // Before the first race there are no results: judge teams on the cars they built.
+  const order =
+    state.results.length > 0
+      ? constructorStandings(state.results).map((r) => r.id)
+      : [...activeTeams].sort((a, b) => carStrength(b, state) - carStrength(a, state)).map((t) => t.id);
   const position = order.indexOf(team.id) + 1 || active;
   const results = 100 - ((position - 1) / Math.max(1, active - 1)) * 60;
   return results * 0.55 + team.reputation * 0.25 + (carStrength(team, state) - 60) * 0.5;

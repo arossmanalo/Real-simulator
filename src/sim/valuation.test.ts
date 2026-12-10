@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from './newGame';
 import { overall } from './ratings';
 import { playRestOfSeason } from './season';
-import { driverValue, headToHeadSurplus, reviewSeason, type SeasonReview } from './valuation';
+import { driverValue, headToHeadSurplus, reviewSeason, teamDesirability, type SeasonReview } from './valuation';
 
 describe('season review', () => {
   const done = playRestOfSeason(
@@ -37,5 +37,15 @@ describe('season review', () => {
     expect(headToHeadSurplus(expectedLoss)).toBeCloseTo(0);
     expect(driverValue(driver, done.year, expectedLoss)).toBeCloseTo(driverValue(driver, done.year, evenMatch));
     expect(driverValue(driver, done.year, underperformed)).toBeLessThan(driverValue(driver, done.year, evenMatch));
+  });
+});
+
+describe('team desirability', () => {
+  it('ranks teams by their cars before the first race of a season', () => {
+    const state = createNewGame({ startYear: 2026, seedText: 'd', name: '', id: '', createdAt: '' });
+    const mercedes = state.teams.mercedes;
+    const cadillac = state.teams.cadillac;
+    if (!mercedes || !cadillac) throw new Error('Teams missing');
+    expect(teamDesirability(mercedes, state) - teamDesirability(cadillac, state)).toBeGreaterThan(40);
   });
 });
