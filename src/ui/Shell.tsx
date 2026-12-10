@@ -94,6 +94,7 @@ export function Shell() {
   const [override, setOverride] = useState<string | null>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   const [winterWarnings, setWinterWarnings] = useState<string[] | null>(null);
+  const [askRestOfSeason, setAskRestOfSeason] = useState(false);
 
   useEffect(() => {
     if (savedId) void open(savedId);
@@ -117,6 +118,11 @@ export function Shell() {
   const onHome = location.pathname === '/game' || location.pathname === '/game/';
   const homeDuplicate = onHome ? ' home-duplicate' : '';
   const next = game.calendar[game.nextRound];
+  // The next round's own page has its session controls, so the bar does not repeat them.
+  const onNextWeekend = next !== undefined && location.pathname === `/game/round/${next.round}`;
+  const firstLeft = next?.round ?? game.nextRound + 1;
+  const lastRound = game.calendar.length;
+  const roundsLeft = firstLeft === lastRound ? `round ${lastRound}` : `rounds ${firstLeft}–${lastRound}`;
   const upcoming = nextSession(game);
   const sessionNote = game.weekend?.watching
     ? ` · ${sessionLabel(game.weekend.watching, game.year)} live`
@@ -125,6 +131,14 @@ export function Shell() {
   const leave = () => {
     close();
     navigate('/');
+  };
+
+  const runRestOfSeason = () => {
+    setAskRestOfSeason(false);
+    void playSeason().then(() => {
+      const after = useGame.getState().game;
+      if (after && hasPendingPromotion(after)) navigate('/game/hq');
+    });
   };
 
   const runWinter = () => {
@@ -200,33 +214,23 @@ export function Shell() {
                 </button>
               ) : (
                 <>
-                  <button
-                    className={homeDuplicate.trim() || undefined}
-                    disabled={busy}
-                    onClick={() => {
-                      const round = next?.round ?? game.nextRound + 1;
-                      void playWeekend().then(() => navigate(`/game/round/${round}`));
-                    }}
-                  >
-                    {busy ? 'Simulating…' : 'Simulate weekend'}
-                  </button>
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      void playSeason().then(() => {
-                        const after = useGame.getState().game;
-                        if (after && hasPendingPromotion(after)) navigate('/game/hq');
-                      })
-                    }
-                  >
+                  <button className="ghost" disabled={busy} onClick={() => setAskRestOfSeason(true)}>
                     Run rest of season
                   </button>
-                  <button
-                    className={`primary${homeDuplicate}`}
-                    onClick={() => navigate(`/game/round/${next?.round ?? game.nextRound + 1}`)}
-                  >
-                    {game.weekend ? 'Continue weekend' : 'Go to weekend'}
-                  </button>
+                  {!onNextWeekend && (
+                    <>
+                      <button
+                        className={homeDuplicate.trim() || undefined}
+                        disabled={busy}
+                        onClick={() => void playWeekend().then(() => navigate(`/game/round/${firstLeft}`))}
+                      >
+                        {busy ? 'Simulating…' : 'Simulate weekend'}
+                      </button>
+                      <button className={`primary${homeDuplicate}`} onClick={() => navigate(`/game/round/${firstLeft}`)}>
+                        {game.weekend ? 'Continue weekend' : 'Go to weekend'}
+                      </button>
+                    </>
+                  )}
                 </>
               )}
             </div>
@@ -240,6 +244,18 @@ export function Shell() {
             )}
             <Outlet />
           </main>
+          <ConfirmDialog
+            open={askRestOfSeason}
+            title={`Simulate ${roundsLeft}?`}
+            confirmLabel="Simulate the rest"
+            cancelLabel="Not yet"
+            onConfirm={runRestOfSeason}
+            onCancel={() => setAskRestOfSeason(false)}
+          >
+            <p>Every remaining weekend runs straight through to the end of the {game.year} season.</p>
+            {game.mode === 'career' && <p>It stops early if a team offers you a race seat mid-season.</p>}
+            <p>You cannot undo it. To keep a way back, export the save from the saves page first.</p>
+          </ConfirmDialog>
           <ConfirmDialog
             open={winterWarnings !== null}
             title={`Start the ${game.year + 1} season?`}
