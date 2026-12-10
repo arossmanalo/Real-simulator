@@ -13,9 +13,9 @@ import type {
 } from '../../sim/types';
 import { weekendSessions } from '../../sim/weekend/weekend';
 import { LivePlayback } from '../components/LivePlayback';
-import { DriverCell } from '../components/links';
 import { PositionChart } from '../components/PositionChart';
 import { RaceCallsPanel } from '../components/RaceCallsPanel';
+import { ResultSlab } from '../components/ResultSlab';
 import { ClassificationTable, PracticeTable, QualifyingTable } from '../components/tables';
 import { TrackProfile } from '../components/TrackProfile';
 import { playerCarIds } from '../player';
@@ -64,7 +64,7 @@ function RaceSession({ game, record, trackId }: { game: GameState; record: RaceR
           <button aria-pressed={view === 'replay'} onClick={() => setView('replay')}>Replay</button>
         </div>
         <p className="dim" style={{ fontSize: 'var(--text-sm)' }}>
-          {record.laps} laps · {record.weather === 'wet' ? 'rain affected' : 'dry'} · {overtakes} passes · {stops} stops · {dnfs} retirements
+          {record.laps} laps · {record.weather === 'wet' ? 'rain affected' : 'dry'} · {overtakes} passes · {stops} stops · {dnfs} {dnfs === 1 ? 'retirement' : 'retirements'}
         </p>
       </div>
 
@@ -186,7 +186,6 @@ export function WeekendPage() {
   const timetable = weekendSessions(round, rulesForYear(game.year));
   const { sessions, done, watching, next } = viewOf(game, round, timetable);
   const result = game.results.find((r) => r.round === round.round);
-  const winner = result?.race.entries[0];
 
   const ran = (id: SessionId) => (sessions ? recordOf(sessions, id) : null);
   const viewable = timetable.filter((id) => id === watching || (done.includes(id) && ran(id)));
@@ -217,13 +216,9 @@ export function WeekendPage() {
             {game.year} · Round {round.round}{round.sprint ? ' · Sprint weekend' : ''} · {track.name}, {track.country}
           </p>
         </div>
-        {winner && (
-          <div>
-            <p className="label">Winner</p>
-            <p style={{ fontSize: 'var(--text-lg)' }}><DriverCell game={game} id={winner.driverId} teamId={winner.teamId} /></p>
-          </div>
-        )}
       </div>
+
+      {result && <ResultSlab game={game} result={result} />}
 
       <div className="tabs timetable" role="tablist" aria-label="Sessions">
         {timetable.map((id) => {

@@ -72,6 +72,15 @@ p {
   margin: 0;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .num {
   font-variant-numeric: tabular-nums;
 }
@@ -1036,6 +1045,117 @@ table.timing tr.mine td a {
 }
 
 /* ---------- Weekend ---------- */
+
+/* The Grand Prix result: the winner on a field of their team's colour, the podium beside it, your race below. */
+.result-slab {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  margin-bottom: var(--s-8);
+}
+
+.result-winner {
+  display: flex;
+  align-items: center;
+  gap: var(--s-6);
+  padding: var(--s-6) calc(var(--s-6) + var(--rake)) var(--s-6) var(--s-6);
+  background: var(--team);
+  color: var(--team-ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--rake)) 100%, 0 100%);
+}
+
+.result-pos {
+  font-family: var(--font-display);
+  font-size: calc(var(--text-2xl) * 2);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.8;
+}
+
+.result-winner h2 {
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.result-winner a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.result-winner p:not(.result-pos) {
+  margin-top: var(--s-2);
+  font-weight: 600;
+}
+
+.result-podium {
+  list-style: none;
+  margin: 0;
+  padding: var(--s-4) var(--s-6);
+  display: grid;
+  align-content: center;
+  gap: var(--s-3);
+}
+
+.result-podium li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.result-podium .p {
+  min-width: 1ch;
+  font-size: var(--text-xl);
+  font-style: italic;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-podium .team-mark {
+  margin-right: 0;
+}
+
+.result-podium a {
+  text-decoration: none;
+}
+
+.result-podium .dim {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.result-mine {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-4) var(--s-6);
+  background: var(--accent-wash);
+}
+
+.result-mine h3 {
+  font-size: var(--text-md);
+  color: var(--accent);
+}
+
+@media (max-width: 760px) {
+  .result-slab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .result-winner {
+    gap: var(--s-4);
+  }
+
+  .result-pos {
+    font-size: var(--text-2xl);
+  }
+
+  .result-winner h2 {
+    font-size: var(--text-xl);
+  }
+}
 
 .timetable button {
   flex-direction: column;
