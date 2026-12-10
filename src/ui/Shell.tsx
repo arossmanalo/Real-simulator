@@ -99,6 +99,8 @@ export function Shell() {
 
   useEffect(() => {
     sheet.current?.close();
+    // A new page starts at its top, not at the previous page's scroll position.
+    window.scrollTo(0, 0);
   }, [location.pathname]);
 
   if (!game) {
