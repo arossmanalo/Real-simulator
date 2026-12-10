@@ -6,6 +6,7 @@ import { activeContracts } from '../../sim/entrants';
 import { ageInSeason, overall } from '../../sim/ratings';
 import { DRIVER_STAT_KEYS, type DriverStatus, type GameState } from '../../sim/types';
 import { DriverCell, TeamLink, TeamMark } from '../components/links';
+import { rowClass } from '../player';
 import { RaceNumber } from '../components/RaceNumber';
 import { StatBars } from '../components/StatBars';
 import { money, ordinal } from '../format';
@@ -113,7 +114,7 @@ export function DriversPage() {
             </thead>
             <tbody>
               {drivers.map((d) => (
-                <tr key={d.id}>
+                <tr key={d.id} className={rowClass(game, d.id, teamOf(d.id))}>
                   <td className="r">
                     {status !== 'retired' && <RaceNumber game={game} number={numberOf(d.id)} teamId={teamOf(d.id)} />}
                   </td>

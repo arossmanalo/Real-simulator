@@ -5,6 +5,7 @@ import { constructorStandings } from '../../sim/standings';
 import { CAR_STAT_KEYS, type GameState } from '../../sim/types';
 import { carStrength } from '../../sim/valuation';
 import { DriverLink } from '../components/links';
+import { rowClass } from '../player';
 import { RaceNumber } from '../components/RaceNumber';
 import { StatBars } from '../components/StatBars';
 import { TeamEmblem } from '../components/TeamEmblem';
@@ -47,7 +48,7 @@ export function TeamsPage() {
           </thead>
           <tbody>
             {teams.map((team) => (
-              <tr key={team.id}>
+              <tr key={team.id} className={rowClass(game, null, team.id)}>
                 <td><TeamEmblem game={game} teamId={team.id} /><Link to={`/game/teams/${team.id}`}>{team.shortName}</Link></td>
                 <td className="dim">
                   {lineup(game, team.id)
