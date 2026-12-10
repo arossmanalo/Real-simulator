@@ -12,6 +12,7 @@ import { Rng } from './rng';
 import { announceChampions, isSeasonComplete, recordCareers, summariseSeason } from './season';
 import { addNewTalent, pruneJuniors } from './talent';
 import type { GameState } from './types';
+import { chooseNumberOne, settleNumbers } from './numbers';
 
 /**
  * Up to 2026, teams enter, leave, rename and change engine supplier as they
@@ -103,6 +104,8 @@ export function startNextSeason(prev: GameState): GameState {
   setBoardTarget(state);
   setCareerTargets(state);
   enterFeederSeries(state, rng);
+  chooseNumberOne(state);
+  settleNumbers(state);
   state.rngState = rng.state;
   return state;
 }

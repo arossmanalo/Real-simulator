@@ -29,7 +29,7 @@ describe('save files', () => {
       return copy;
     });
     const upgraded = parseSaveFile(JSON.stringify(old));
-    expect(upgraded.version).toBe(3);
+    expect(upgraded.version).toBe(4);
     expect(upgraded.weekend).toBeNull();
     expect(upgraded.results[0]?.practice).toEqual([]);
     expect(upgraded.results[0]?.race).toEqual(played.results[0]?.race);
@@ -40,11 +40,26 @@ describe('save files', () => {
     for (const key of ['mode', 'manager', 'career', 'raceCalls']) delete old[key];
     old.version = 2;
     const upgraded = parseSaveFile(JSON.stringify(old));
-    expect(upgraded.version).toBe(3);
+    expect(upgraded.version).toBe(4);
     expect(upgraded.mode).toBe('watch');
     expect(upgraded.manager).toBeNull();
     expect(upgraded.career).toBeNull();
     expect(upgraded.raceCalls).toEqual({});
+  });
+
+  it('gives a version 3 save race numbers, keeping real ones and the champion on 1', () => {
+    const fresh = createNewGame({ startYear: 2026, seedText: 'n', name: 'Save', id: 'b', createdAt: '2026-01-01' });
+    const old: Record<string, unknown> = JSON.parse(exportSave(fresh));
+    delete old.numberOne;
+    const drivers: Record<string, unknown> = JSON.parse(JSON.stringify(old.drivers));
+    for (const d of Object.values(drivers)) if (d && typeof d === 'object') Reflect.deleteProperty(d, 'number');
+    old.drivers = drivers;
+    old.version = 3;
+    const upgraded = parseSaveFile(JSON.stringify(old));
+    expect(upgraded.version).toBe(4);
+    expect(upgraded.drivers.hamilton?.number).toBe(44);
+    expect(upgraded.drivers.verstappen?.number).toBe(3);
+    expect(upgraded.numberOne).toBe('norris');
   });
 
   it('names missing fields', () => {

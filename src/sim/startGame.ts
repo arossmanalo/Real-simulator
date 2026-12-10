@@ -1,6 +1,7 @@
 import { startCareer, type CareerSetup } from './careerMode';
 import { newManager, setBoardTarget } from './manager';
 import { createNewGame, type NewGameOptions } from './newGame';
+import { settleNumbers } from './numbers';
 import { Rng } from './rng';
 import type { GameState } from './types';
 
@@ -21,6 +22,7 @@ export function startGame(options: NewGameOptions, setup: ModeSetup): GameState 
     const rng = new Rng(state.rngState);
     startCareer(state, setup.career, rng);
     state.rngState = rng.state;
+    settleNumbers(state);
   }
   return state;
 }

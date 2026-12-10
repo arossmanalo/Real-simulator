@@ -1,4 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { KEEPS_OWN_NUMBER, NUMBER_ONE_BY_YEAR } from '../data/numbers';
+import { preferredNumber, settleNumbers, unclashCareerNumber } from '../sim/numbers';
 import { SAVE_VERSION, type GameMode, type GameState } from '../sim/types';
 
 export interface SaveMeta {
@@ -94,13 +96,16 @@ function badFields(data: Record<string, unknown>): string[] {
     ...(MODES.includes(String(data.mode)) ? [] : ['mode']),
     ...(data.manager === null || isRecord(data.manager) ? [] : ['manager']),
     ...(data.career === null || isRecord(data.career) ? [] : ['career']),
+    ...(data.numberOne === null || typeof data.numberOne === 'string' ? [] : ['numberOne']),
   ];
 }
 
 /**
  * Brings a save written by an older version of the app up to the current
  * shape. Version 1 had no practice sessions and no part-run weekend;
- * version 2 had no game modes, so it opens in watch mode.
+ * version 2 had no game modes, so it opens in watch mode; version 3 had
+ * no race numbers, so drivers get their real or a free one and the last
+ * champion (or, in a save's first season, the real year's holder) runs 1.
  */
 export function upgradeSave(data: Record<string, unknown>): Record<string, unknown> {
   let upgraded = data;
@@ -113,7 +118,26 @@ export function upgradeSave(data: Record<string, unknown>): Record<string, unkno
   if (upgraded.version === 2) {
     upgraded = { ...upgraded, version: 3, mode: 'watch', manager: null, career: null, raceCalls: {} };
   }
+  if (upgraded.version === 3) {
+    const year = typeof upgraded.year === 'number' ? upgraded.year : 0;
+    const drivers = isRecord(upgraded.drivers)
+      ? Object.fromEntries(
+          Object.entries(upgraded.drivers).map(([id, d]) => [id, isRecord(d) ? { ...d, number: preferredNumber(id, year) } : d]),
+        )
+      : upgraded.drivers;
+    upgraded = { ...upgraded, version: 4, drivers, numberOne: lastChampionOrRealHolder(upgraded, year) };
+  }
   return upgraded;
+}
+
+function lastChampionOrRealHolder(data: Record<string, unknown>, year: number): string | null {
+  const history = Array.isArray(data.history) ? data.history : [];
+  const last: unknown = history.at(-1);
+  if (!isRecord(last)) return NUMBER_ONE_BY_YEAR[year] ?? null;
+  const standings = Array.isArray(last.driverStandings) ? last.driverStandings : [];
+  const top: unknown = standings[0];
+  const champion = isRecord(top) && typeof top.id === 'string' ? top.id : null;
+  return champion && !KEEPS_OWN_NUMBER.has(champion) ? champion : null;
 }
 
 function isGameState(data: Record<string, unknown>): data is Record<string, unknown> & GameState {
@@ -137,12 +161,18 @@ export function parseSaveFile(text: string): GameState {
 
 /** Upgrades an older save, then checks its version and top-level fields. */
 function toGameState(raw: Record<string, unknown>): GameState {
+  const hadNumbers = typeof raw.version === 'number' && raw.version >= 4;
   const data = upgradeSave(raw);
   if (data.version !== SAVE_VERSION) {
     throw new Error(`Unsupported save version ${String(data.version)}; this app reads version ${SAVE_VERSION}.`);
   }
   if (!isGameState(data)) {
     throw new Error(`This save is damaged or incomplete (bad fields: ${badFields(data).join(', ')}).`);
+  }
+  // Numbers given by the upgrade can clash; settle them once so the save holds unique ones.
+  if (!hadNumbers) {
+    unclashCareerNumber(data);
+    settleNumbers(data);
   }
   return data;
 }

@@ -2,6 +2,7 @@ import { rollSeasonForm } from './aging';
 import { placeDriver } from './godMode';
 import { signContract } from './market';
 import { makeCode } from './names';
+import { preferredNumber } from './numbers';
 import { addNews, driverName, teamName } from './news';
 import { clampRating } from './ratings';
 import type { Rng } from './rng';
@@ -78,12 +79,14 @@ export function addCustomDriver(state: GameState, spec: CustomDriverSpec, placem
   const usedCodes = new Set(Object.values(state.drivers).map((d) => d.code));
   const stats = { ...spec.stats };
   for (const key of DRIVER_STAT_KEYS) stats[key] = clampRating(stats[key]);
+  const id = uniqueId(state, spec);
 
   const driver: Driver = {
-    id: uniqueId(state, spec),
+    id,
     firstName: spec.firstName.trim(),
     lastName: spec.lastName.trim(),
     code: makeCode(spec.lastName, usedCodes),
+    number: preferredNumber(id, state.year),
     nationality: spec.nationality.trim().toUpperCase(),
     birthDate: birthDateFor(state.year, spec.age),
     isReal: false,

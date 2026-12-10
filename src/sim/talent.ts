@@ -3,6 +3,7 @@ import { GROWTH_PER_YEAR, rollSeasonForm, SKILL_KEYS } from './aging';
 import { addNews, driverName } from './news';
 import { careerDriverId } from './player';
 import { makeCode, randomName } from './names';
+import { preferredNumber } from './numbers';
 import { ageInSeason, clampRating, overall } from './ratings';
 import type { Rng } from './rng';
 import type { Driver, DriverStats, GameState } from './types';
@@ -41,6 +42,7 @@ export function generateDriver(state: GameState, year: number, rng: Rng): Driver
     firstName: name.firstName,
     lastName: name.lastName,
     code: makeCode(name.lastName, usedCodes),
+    number: preferredNumber(id, year),
     nationality: name.nationality,
     birthDate: `${year - age - 1}-${birthMonth}-${birthDay}`,
     isReal: false,

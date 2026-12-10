@@ -2,6 +2,7 @@ import { buildDriver, DRIVER_PROFILES, isInPool } from '../data/drivers';
 import { SEASONS } from '../data/seasons';
 import type { SeasonData, SeasonTeamData } from '../data/seasons/types';
 import { rollSeasonForm } from './aging';
+import { chooseNumberOne, settleNumbers } from './numbers';
 import { overall } from './ratings';
 import { Rng, seedFromString } from './rng';
 import {
@@ -105,7 +106,7 @@ export function createNewGame(options: NewGameOptions): GameState {
   const teams: GameState['teams'] = {};
   for (const t of data.teams) teams[t.id] = teamFromData(t);
 
-  return {
+  const state: GameState = {
     version: SAVE_VERSION,
     id: options.id,
     name: options.name,
@@ -130,5 +131,9 @@ export function createNewGame(options: NewGameOptions): GameState {
     manager: null,
     career: null,
     raceCalls: {},
+    numberOne: null,
   };
+  chooseNumberOne(state);
+  settleNumbers(state);
+  return state;
 }

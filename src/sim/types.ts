@@ -55,6 +55,8 @@ export interface Driver {
   lastName: string;
   /** Three-letter timing-screen code. */
   code: string;
+  /** Permanent race number, 2–99. Who shows 1 is GameState.numberOne. */
+  number: number;
   nationality: string;
   /** ISO date, YYYY-MM-DD. */
   birthDate: string;
@@ -489,7 +491,7 @@ export interface CareerState {
   feederHistory?: FeederRecord[];
 }
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface GameState {
   version: typeof SAVE_VERSION;
@@ -520,4 +522,6 @@ export interface GameState {
   career: CareerState | null;
   /** Standing race instructions the player gave, keyed by driver id. Cars without one run the default plan. */
   raceCalls: Record<string, RaceCall>;
+  /** The reigning champion racing with number 1 this season, or null if nobody is. */
+  numberOne: string | null;
 }

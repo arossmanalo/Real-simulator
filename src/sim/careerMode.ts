@@ -14,6 +14,7 @@ import { ageInSeason, clampRating, overall } from './ratings';
 import type { Rng } from './rng';
 import type { CareerOffer, CareerState, Contract, Driver, DriverStats, GameState, Team, TrainableStat } from './types';
 import { driverValue, reviewSeason, teamDesirability } from './valuation';
+import { freeNumber, isAllowedNumber, takenNumbers } from './numbers';
 
 export type TalentLevel = 'prodigy' | 'strong' | 'solid';
 
@@ -32,6 +33,8 @@ export interface CareerSetup {
   talent: TalentLevel;
   /** Team whose race seat the driver starts in; null starts them as a junior. */
   startTeamId: string | null;
+  /** Race number the player picked; left out, they get a free one. */
+  number?: number;
 }
 
 /** Ratings of a new driver: short of their ceiling by what the years before their peak will add. */
@@ -65,6 +68,11 @@ export function careerStartingTeams(state: GameState): Team[] {
 /** Creates the player's driver and switches the save to career mode. */
 export function startCareer(state: GameState, setup: CareerSetup, rng: Rng): Driver {
   const spec = rookieSpec(setup);
+  // Taken before the player joins, so their number never displaces a driver already on the grid.
+  const taken = takenNumbers(state);
+  if (setup.number !== undefined && taken.has(setup.number)) {
+    throw new Error(`Number ${setup.number} belongs to another driver`);
+  }
   let driver: Driver;
   if (setup.startTeamId) {
     if (!careerStartingTeams(state).some((t) => t.id === setup.startTeamId)) {
@@ -80,6 +88,10 @@ export function startCareer(state: GameState, setup: CareerSetup, rng: Rng): Dri
   } else {
     driver = addCustomDriver(state, spec, { kind: 'junior' }, rng);
   }
+  if (setup.number !== undefined && !isAllowedNumber(setup.number, driver.id, state.year)) {
+    throw new Error(`Number ${setup.number} cannot be used: pick a whole number from 2 to 99 other than 17`);
+  }
+  driver.number = setup.number ?? freeNumber(driver.id, state.year, taken);
   state.mode = 'career';
   state.career = { driverId: driver.id, trainingFocus: null, offers: [] };
   setCareerTargets(state);

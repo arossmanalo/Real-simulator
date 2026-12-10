@@ -1,5 +1,6 @@
 import { DECLINE_SHARE, GROWTH_PER_YEAR, PLATEAU_YEARS, SKILL_KEYS, type SkillKey } from '../sim/aging';
 import { ageInSeason, clampRating, overallFromStats } from '../sim/ratings';
+import { preferredNumber } from '../sim/numbers';
 import type { Driver, DriverStats } from '../sim/types';
 
 /**
@@ -219,6 +220,7 @@ export function buildDriver(profile: DriverProfile, year: number): Driver {
     firstName: profile.firstName,
     lastName: profile.lastName,
     code: profile.code,
+    number: preferredNumber(profile.id, year),
     nationality: profile.nationality,
     birthDate: profile.birthDate,
     isReal: true,
