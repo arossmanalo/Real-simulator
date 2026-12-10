@@ -5,9 +5,9 @@ import { teamColour } from './links';
 
 /**
  * Logo images the player adds themselves: src/assets/logos/<team id>.svg
- * (or .png / .webp). That folder is git-ignored; none ship with the app.
+ * (or .png / .webp / .jpg). That folder is git-ignored; none ship with the app.
  */
-const LOGO_FILES = import.meta.glob<string>('../../assets/logos/*.{svg,png,webp}', {
+const LOGO_FILES = import.meta.glob<string>('../../assets/logos/*.{svg,png,webp,jpg}', {
   eager: true,
   query: '?url',
   import: 'default',
@@ -53,7 +53,7 @@ export function monogram(shortName: string): string {
 export function TeamEmblem({ game, teamId, size = 'sm' }: { game: GameState; teamId: string; size?: 'sm' | 'lg' }) {
   const team = game.teams[teamId];
   const logo = logoFor(teamId);
-  if (logo) return <img className={`team-emblem ${size}`} src={logo} alt="" />;
+  if (logo) return <img className={`team-emblem logo ${size}`} src={logo} alt="" />;
 
   const colour = teamColour(game, teamId);
   const field = liveryFor(colour);

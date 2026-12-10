@@ -821,6 +821,18 @@ table.timing tr.mine td a {
   height: 72px;
 }
 
+/* Real logos are often wide wordmarks and often dark, so they sit on a light plate. */
+.team-emblem.logo {
+  width: 48px;
+  padding: 2px;
+  background: var(--text);
+}
+
+.team-emblem.logo.lg {
+  width: 160px;
+  padding: var(--s-2);
+}
+
 .code {
   font-family: var(--font-display);
   font-weight: 700;
@@ -1262,7 +1274,7 @@ a.tower-row:hover {
 }
 
 .tower-row.with-emblem {
-  grid-template-columns: 2.2em 24px minmax(0, 1fr) auto;
+  grid-template-columns: 2.2em auto minmax(0, 1fr) auto;
 }
 
 .tower-row .team-emblem {

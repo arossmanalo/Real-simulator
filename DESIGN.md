@@ -288,7 +288,7 @@ A solid livery field with 24px padding and `--team-ink` text: the home "situatio
 A driver's number is painted in their team's livery (`src/data/teamLiveries.ts`, keyed by team id and the season the look started): a base fill, a thick trim outline drawn under the fill, and an optional stripe cut with the rake. Flat only: no bevels, gradients, glows or shadows. Either the base or the trim reaches 3:1 on the ground. It sits small in the No column of timing tables and large beside the name on a driver page and in the career number picker.
 
 ### Team emblems
-Each team has its own outline shape (no two teams on one grid share one) filled with its livery field, edged in its number trim and carrying a one- or two-letter monogram. The emblem always sits beside the team name and is hidden from screen readers. A logo image at `src/assets/logos/<team id>.svg|png|webp` replaces the drawn emblem; that folder is git-ignored and nothing in it is published.
+Each team has its own outline shape (no two teams on one grid share one) filled with its livery field, edged in its number trim and carrying a one- or two-letter monogram. The emblem always sits beside the team name and is hidden from screen readers. A logo image at `src/assets/logos/<team id>.svg|png|webp|jpg` replaces the drawn emblem, set on a Broadcast White plate in a 48px-wide box (160px on a team page) because real logos are often dark wordmarks; that folder is git-ignored and nothing in it is published.
 
 ### Stat bars
 A label, an 8px bar on the Hover track and a tabular value. Bars fill with `--team-text`; the best value in the set fills Broadcast White.
