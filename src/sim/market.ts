@@ -251,7 +251,7 @@ export function runDriverMarket(state: GameState, nextYear: number, rng: Rng): v
 
     const candidates: Candidate[] = [];
     for (const driver of Object.values(state.drivers)) {
-      if (driver.status === 'retired') continue;
+      if (driver.status === 'retired' || driver.id === careerDriver) continue;
       const review = reviews.get(driver.id);
       // Buy-outs only happen in the first pass, so later passes refill the seats they open.
       const buyOut = pass === 0 ? (buyOuts.get(driver.id) ?? null) : null;
@@ -293,13 +293,14 @@ export function runDriverMarket(state: GameState, nextYear: number, rng: Rng): v
 
 /** Last resort: any seat still empty goes to the best driver not already racing. */
 function fillEmptySeats(state: GameState, nextYear: number, rng: Rng): void {
+  const careerDriver = careerDriverId(state);
   for (const team of Object.values(state.teams)) {
     if (!team.active) continue;
     let taken = contractsCovering(state, nextYear, 'race').filter((c) => c.teamId === team.id).length;
     while (taken < 2) {
       const seated = new Set(contractsCovering(state, nextYear, 'race').map((c) => c.driverId));
       const best = Object.values(state.drivers)
-        .filter((d) => d.status !== 'retired' && !seated.has(d.id) && ageInSeason(d, nextYear) >= 18)
+        .filter((d) => d.status !== 'retired' && d.id !== careerDriver && !seated.has(d.id) && ageInSeason(d, nextYear) >= 18)
         .sort((a, b) => overall(b) - overall(a))[0];
       if (!best) throw new Error(`No driver is available to fill a seat at ${team.id}`);
       signContract(state, best, team.id, 'race', nextYear, nextYear + rng.int(0, 1));
@@ -333,12 +334,14 @@ function announceSigning(state: GameState, driver: Driver, candidate: Candidate,
 /** Every team keeps one reserve driver on a one-year deal. */
 export function signReserves(state: GameState, nextYear: number): void {
   const reviews = reviewSeason(state.results, state.drivers);
+  // The career driver signs only offers they accept.
+  const careerDriver = careerDriverId(state);
   for (const team of Object.values(state.teams)) {
     if (!team.active) continue;
     if (contractsCovering(state, nextYear, 'reserve').some((c) => c.teamId === team.id)) continue;
     const taken = new Set(contractsCovering(state, nextYear).map((c) => c.driverId));
     const best = Object.values(state.drivers)
-      .filter((d) => d.status !== 'retired' && !taken.has(d.id) && ageInSeason(d, nextYear) <= 30)
+      .filter((d) => d.status !== 'retired' && d.id !== careerDriver && !taken.has(d.id) && ageInSeason(d, nextYear) <= 30)
       .filter((d) => d.status !== 'junior' || isEligibleRookie(d, nextYear))
       .sort((a, b) => driverValue(b, nextYear, reviews.get(b.id)) - driverValue(a, nextYear, reviews.get(a.id)))[0];
     if (best) signContract(state, best, team.id, 'reserve', nextYear, nextYear);

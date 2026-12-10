@@ -1,6 +1,6 @@
 import { SEASONS, seasonDataFor } from '../data/seasons';
 import { ageAllDrivers } from './aging';
-import { applyTraining } from './careerMode';
+import { applyTraining, mustAnswerOffers } from './careerMode';
 import { evolveTeamsForNewSeason } from './development';
 import { endContract, refreshStatuses, retireDrivers, runDriverMarket, signReserves } from './market';
 import { makeJobOffers, reviewManagerSeason, setBoardTarget } from './manager';
@@ -58,6 +58,7 @@ export function applyRealTeamChanges(state: GameState, nextYear: number): void {
 /** Archives the finished season, runs the winter, and sets up the next season. */
 export function startNextSeason(prev: GameState): GameState {
   if (!isSeasonComplete(prev)) throw new Error('Finish the current season before starting the next one');
+  if (mustAnswerOffers(prev)) throw new Error('Sign one of your offers or decline them before starting the next season');
   const state = structuredClone(prev);
   const rng = new Rng(state.rngState);
   const nextYear = state.year + 1;
@@ -85,6 +86,7 @@ export function startNextSeason(prev: GameState): GameState {
   if (state.career) {
     state.career.offers = [];
     state.career.declined = [];
+    state.career.promotionCooldowns = {};
   }
   pruneJuniors(state, nextYear);
   addNewTalent(state, nextYear, rng);

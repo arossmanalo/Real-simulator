@@ -3,6 +3,7 @@ import {
   acceptCareerOffer,
   ALL_ROUND_SKILLS,
   declineCareerOffer,
+  mustAnswerOffers,
   PROMOTION_FROM_ROUND,
   summerBreakRound,
   setTrainingFocus,
@@ -69,7 +70,7 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
           <p className="dim" style={{ maxWidth: '70ch' }}>
             {!done && `From round ${PROMOTION_FROM_ROUND}, a better team whose driver is struggling may call you up mid-season if you are outperforming them; with a race seat, you need to be beating your teammate to be noticed. From the summer break (after round ${summerBreakRound(game)}), teams with a seat open for next season start making offers, and may withdraw them if your form drops.`}
             {done && nextDeal && `No offers on the table. You stay with ${game.teams[nextDeal.teamId]?.name ?? nextDeal.teamId} in ${nextYear}.`}
-            {done && !nextDeal && 'No offers on the table. Without a deal for next season the driver market decides where you go, if anywhere.'}
+            {done && !nextDeal && `No offers on the table. You will be without a seat in ${nextYear}; teams can still call during the season if a seat opens.`}
             {!done && nextDeal && ` You are signed for ${nextYear} with ${game.teams[nextDeal.teamId]?.name ?? nextDeal.teamId}.`}
           </p>
         ) : (
@@ -111,8 +112,10 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
             </div>
             <p className="faint" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--s-2)' }}>
               {career.offers.some((o) => o.replaces !== undefined)
-                ? 'A mid-season offer lapses after the next race. Moving ends your current deal; the driver you replace takes your old seat.'
-                : `Signing replaces any deal you have for ${nextYear}. A team you decline does not call again this season.`}
+                ? 'A mid-season offer lapses after the next race, and that team waits a few races before asking again. Moving ends your current deal; the driver you replace takes your old seat.'
+                : mustAnswerOffers(game)
+                  ? `You have no deal for ${nextYear}. Sign one of these or decline them all to start the next season; with none signed you sit out ${nextYear} without a seat.`
+                  : `Signing replaces any deal you have for ${nextYear}. A team you decline does not call again this season.`}
             </p>
           </>
         )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SKILL_KEYS } from './aging';
-import { acceptCareerOffer, applyTraining, careerStartingTeams, considerCareerPromotion, declineCareerOffer, summerBreakRound, rookieSpec, setTrainingFocus, TALENT_POTENTIAL } from './careerMode';
+import { acceptCareerOffer, applyTraining, careerStartingTeams, considerCareerPromotion, declineCareerOffer, mustAnswerOffers, PROMOTION_COOLDOWN_RACES, summerBreakRound, rookieSpec, setTrainingFocus, TALENT_POTENTIAL } from './careerMode';
 import { activeContracts } from './entrants';
 import { startNextSeason } from './offseason';
 import { overall } from './ratings';
@@ -45,20 +45,27 @@ describe('career mode', () => {
     expect(() => careerGame('mclaren')).toThrow();
   });
 
+  /** Plays out the season, turns every offer down and runs the winter. */
+  function nextSeasonDecliningOffers(prev: GameState): GameState {
+    const done = structuredClone(playRestOfSeason(prev));
+    while ((done.career?.offers.length ?? 0) > 0) declineCareerOffer(done, 0);
+    return startNextSeason(done);
+  }
+
   it('trains the chosen skill harder over the winter', () => {
     const plain = careerGame(null);
     const trained = structuredClone(plain);
     setTrainingFocus(trained, 'wet');
     const id = plain.career?.driverId ?? '';
-    const a = startNextSeason(playRestOfSeason(plain)).drivers[id];
-    const b = startNextSeason(playRestOfSeason(trained)).drivers[id];
+    const a = nextSeasonDecliningOffers(plain).drivers[id];
+    const b = nextSeasonDecliningOffers(trained).drivers[id];
     if (!a || !b) throw new Error('Driver missing');
     expect(b.stats.wet).toBeGreaterThan(a.stats.wet);
   });
 
   it('never retires or prunes the player driver', () => {
     let state = careerGame(null, 'solid');
-    for (let i = 0; i < 4; i++) state = startNextSeason(playRestOfSeason(state));
+    for (let i = 0; i < 4; i++) state = nextSeasonDecliningOffers(state);
     const driver = state.drivers[state.career?.driverId ?? ''];
     expect(driver?.status).not.toBe('retired');
   }, 20_000);
@@ -265,5 +272,37 @@ describe('career mode', () => {
       declineCareerOffer(state, index);
     }
     expect(declinedTeam).not.toBeNull();
+  }, 30_000);
+
+  it('waits for an answer to pending offers before the winter, and leaves a driver who declines them seatless', () => {
+    const state = structuredClone(careerGame('cadillac', 'prodigy', 'seatless'));
+    const id = state.career?.driverId ?? '';
+    const driver = state.drivers[id];
+    if (!driver) throw new Error('Driver missing');
+    for (const key of SKILL_KEYS) driver.stats[key] = 92;
+    for (const c of state.contracts) if (c.driverId === id) c.endYear = state.year;
+    const done = structuredClone(playRestOfSeason(state));
+    if (done.career) done.career.offers = done.career.offers.filter((o) => o.replaces === undefined);
+    expect(done.career?.offers.length ?? 0).toBeGreaterThan(0);
+    expect(mustAnswerOffers(done)).toBe(true);
+    expect(() => startNextSeason(done)).toThrow(/Sign one of your offers/);
+    while ((done.career?.offers.length ?? 0) > 0) declineCareerOffer(done, 0);
+    expect(mustAnswerOffers(done)).toBe(false);
+    const next = startNextSeason(done);
+    expect(next.contracts.some((c) => c.driverId === id && c.startYear <= next.year && c.endYear >= next.year)).toBe(false);
+    expect(next.drivers[id]?.status).toBe('free');
+  }, 30_000);
+
+  it('keeps a team that saw its promotion declined from asking again for a few races', () => {
+    let state = structuredClone(untilPromotionOffer(starAtCadillac('promo')));
+    const index = state.career?.offers.findIndex((o) => o.replaces !== undefined) ?? -1;
+    const team = state.career?.offers[index]?.teamId;
+    if (!team) throw new Error('No mid-season offer');
+    const declinedAt = state.nextRound;
+    declineCareerOffer(state, index);
+    while (state.nextRound < declinedAt + PROMOTION_COOLDOWN_RACES && state.nextRound < state.calendar.length) {
+      state = playNextWeekend(state);
+      expect(state.career?.offers.some((o) => o.replaces !== undefined && o.teamId === team), `round ${state.nextRound}`).toBe(false);
+    }
   }, 30_000);
 });

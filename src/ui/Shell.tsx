@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { mustAnswerOffers } from '../sim/careerMode';
 import { signedForNextSeason } from '../sim/manager';
 import { hasPendingPromotion, isSeasonComplete, nextSession } from '../sim/season';
 import { sessionLabel } from './sessions';
@@ -54,7 +55,11 @@ export function Shell() {
             </span>
           </div>
           <div className="shell-actions">
-            {done ? (
+            {done && mustAnswerOffers(game) ? (
+              <button className="primary" onClick={() => navigate('/game/hq')}>
+                Answer your offers
+              </button>
+            ) : done ? (
               <button
                 className="primary"
                 disabled={busy}

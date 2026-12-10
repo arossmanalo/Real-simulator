@@ -224,6 +224,8 @@ export const PROMOTION_FROM_ROUND = 4;
 const PROMOTION_CHANCE = 0.25;
 /** How much better than the incumbent the career driver must look. */
 const PROMOTION_MARGIN = 3;
+/** Races a team waits before asking again after its promotion was turned down. */
+export const PROMOTION_COOLDOWN_RACES = 4;
 /** An incumbent is only replaced while losing the teammate battle this badly. */
 const INCUMBENT_HEAD_TO_HEAD = 0.3;
 /** A career driver with a race seat must be beating their teammate this often to get noticed. */
@@ -244,6 +246,7 @@ export function considerCareerPromotion(state: GameState, rng: Rng): void {
   const id = careerDriverId(state);
   const driver = id ? state.drivers[id] : undefined;
   if (!career || !driver || driver.status === 'retired') return;
+  for (const lapsed of career.offers.filter((o) => o.replaces !== undefined)) snubPromotion(state, career, lapsed.teamId);
   career.offers = career.offers.filter((o) => o.replaces === undefined);
 
   const roundsLeft = state.calendar.length - state.nextRound;
@@ -269,6 +272,7 @@ export function considerCareerPromotion(state: GameState, rng: Rng): void {
   const chances: { team: Team; replaces: Driver; appeal: number }[] = [];
   for (const team of Object.values(state.teams)) {
     if (!team.active || team.id === ownSeat?.teamId) continue;
+    if ((career.promotionCooldowns?.[team.id] ?? 0) > state.nextRound) continue;
     const appeal = teamDesirability(team, state);
     if (appeal <= floor) continue;
     for (const contract of raceContracts.filter((c) => c.teamId === team.id)) {
@@ -292,6 +296,10 @@ export function considerCareerPromotion(state: GameState, rng: Rng): void {
     [driver.id, best.replaces.id],
     [best.team.id],
   );
+}
+
+function snubPromotion(state: GameState, career: CareerState, teamId: string): void {
+  career.promotionCooldowns = { ...career.promotionCooldowns, [teamId]: state.nextRound + PROMOTION_COOLDOWN_RACES };
 }
 
 /** Takes a mid-season promotion: the driver races for the new team from the next round. */
@@ -339,11 +347,27 @@ export function acceptCareerOffer(state: GameState, index: number): void {
   addNews(state, 'transfer', `${driverName(state, driver.id)} signs for ${teamName(state, offer.teamId)} as ${role} from ${nextYear} (${offer.years}-year deal).`, [driver.id], [offer.teamId]);
 }
 
-/** Turns an offer down. A team turned down for next season does not call again this year. */
+/**
+ * Turns an offer down. A team turned down for next season does not call
+ * again this year; one whose promotion was turned down waits a few races.
+ */
 export function declineCareerOffer(state: GameState, index: number): void {
   const career = requireCareer(state);
   const offer = career.offers[index];
   if (!offer) throw new Error('That offer is no longer on the table');
   career.offers = career.offers.filter((o) => o !== offer);
   if (offer.replaces === undefined) career.declined = [...(career.declined ?? []), offer.teamId];
+  else snubPromotion(state, career, offer.teamId);
+}
+
+/**
+ * True when the season is over, the career driver has no deal for next
+ * season and offers for it are still on the table: the player must sign
+ * one or decline them all before the winter runs.
+ */
+export function mustAnswerOffers(state: GameState): boolean {
+  const career = state.career;
+  if (!career || !career.offers.some((o) => o.replaces === undefined)) return false;
+  const nextYear = state.year + 1;
+  return !state.contracts.some((c) => c.driverId === career.driverId && c.startYear <= nextYear && c.endYear >= nextYear);
 }

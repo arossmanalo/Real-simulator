@@ -416,6 +416,11 @@ export interface CareerState {
   offers: CareerOffer[];
   /** Teams whose offer for next season was turned down this season; they do not call again. */
   declined?: string[];
+  /**
+   * Teams whose mid-season promotion was turned down or left to lapse, with
+   * the round index from which they may ask again.
+   */
+  promotionCooldowns?: Record<string, number>;
 }
 
 export const SAVE_VERSION = 3;
