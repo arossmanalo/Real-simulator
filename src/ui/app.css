@@ -41,6 +41,16 @@ a:hover {
   outline-offset: 2px;
 }
 
+/* Amber can vanish on a team-colour field (McLaren, Cadillac), so the ring there takes the field's ink. */
+.on-team :focus-visible,
+.slab.team :focus-visible,
+.clinch :focus-visible,
+.result-winner :focus-visible,
+.situation :focus-visible,
+.landing-brand :focus-visible {
+  outline-color: var(--team-ink);
+}
+
 h1,
 h2,
 h3 {
