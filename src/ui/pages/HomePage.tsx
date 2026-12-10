@@ -9,12 +9,13 @@ import { hasPendingPromotion, isSeasonComplete, nextSession } from '../../sim/se
 import { constructorStandings, driverStandings } from '../../sim/standings';
 import type { GameState } from '../../sim/types';
 import { confidenceStanding } from '../components/CareerObjectives';
-import { DriverLink, teamColour } from '../components/links';
+import { DriverLink, TeamLink, teamColour } from '../components/links';
 import { NewsFeed } from '../components/NewsFeed';
 import { callUpTeam, useRaceOnGuard, waitingCallUp } from '../components/RaceOnGuard';
 import { TeamEmblem } from '../components/TeamEmblem';
 import { TitleClinch } from '../components/TitleClinch';
 import { ordinal } from '../format';
+import { liveryFor, liveryStyle } from '../livery';
 import { isMine } from '../player';
 import { sessionLabel } from '../sessions';
 import { useGame, useOpenGame } from '../store';
@@ -50,6 +51,53 @@ function lastTeamOf(game: GameState): Map<string, string> {
   return teamOf;
 }
 
+/** The finished season: the champion on their team's colours, then what happens next. */
+function SeasonEnd({ game }: { game: GameState }) {
+  const navigate = useNavigate();
+  const answer = mustAnswerOffers(game);
+  const champion = driverStandings(game.results)[0];
+  const teams = constructorStandings(game.results)[0];
+  const championTeam = champion ? lastTeamOf(game).get(champion.id) ?? null : null;
+  const wins = champion
+    ? game.results.filter((w) => w.race.entries[0]?.driverId === champion.id).length
+    : 0;
+  return (
+    <section className="season-end" aria-labelledby="season-end-title">
+      {champion && (
+        <div className="champion" style={liveryStyle(liveryFor(teamColour(game, championTeam)))}>
+          <p className="champion-mark" aria-hidden="true">1</p>
+          <div>
+            <p className="label">{game.year} world champion</p>
+            <h1 id="season-end-title"><DriverLink game={game} id={champion.id} /></h1>
+            <p>
+              {championTeam && <>{game.teams[championTeam]?.shortName ?? championTeam} · </>}
+              {champion.points} points · {wins} {wins === 1 ? 'win' : 'wins'}
+            </p>
+          </div>
+        </div>
+      )}
+      <div className="season-next">
+        {!champion && <h1 id="season-end-title">{game.year} is in the books</h1>}
+        {teams && (
+          <p className="meta">
+            Constructors' champions: <TeamLink game={game} id={teams.id} />, {teams.points} points.
+          </p>
+        )}
+        <p className="meta">
+          {answer
+            ? 'You have contract offers to answer before the next season can start.'
+            : 'Start the next season to run the winter: contracts, retirements, upgrades and rookies.'}
+        </p>
+        {answer && (
+          <div className="next-actions">
+            <button className="primary big" onClick={() => navigate('/game/hq')}>Answer your offers</button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function NextRace({ game }: { game: GameState }) {
   const navigate = useNavigate();
   const busy = useGame((s) => s.busy);
@@ -57,28 +105,7 @@ function NextRace({ game }: { game: GameState }) {
   const raceOn = useRaceOnGuard(game);
   const next = game.calendar[game.nextRound];
 
-  if (!next) {
-    const answer = mustAnswerOffers(game);
-    return (
-      <section className="next-race" aria-label="Season status">
-        <p className="round-number" aria-hidden="true">{String(game.calendar.length).padStart(2, '0')}</p>
-        <div>
-          <h1>{game.year} is in the books</h1>
-          <p className="meta">
-            {answer
-              ? 'You have contract offers to answer before the next season can start.'
-              : 'Start the next season to run the winter: contracts, retirements, upgrades and rookies.'}
-          </p>
-          <span className="slab team">All {game.calendar.length} rounds complete</span>
-          {answer && (
-            <div className="next-actions">
-              <button className="primary big" onClick={() => navigate('/game/hq')}>Answer your offers</button>
-            </div>
-          )}
-        </div>
-      </section>
-    );
-  }
+  if (!next) return <SeasonEnd game={game} />;
 
   const track = getTrack(next.trackId);
   const upcoming = nextSession(game);
@@ -305,7 +332,8 @@ export function HomePage() {
   return (
     <div className="home">
       <div className="home-main">
-        <TitleClinch game={game} />
+        {/* At season end the champion block says it, larger. */}
+        {!isSeasonComplete(game) && <TitleClinch game={game} />}
         {promotion && (
           <div className="call-up">
             <h2>{callUp ? `${callUpTeam(game, callUp)} want you now` : 'A team wants you now'}</h2>

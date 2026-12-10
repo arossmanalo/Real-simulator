@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getTrack } from '../../data/tracks';
+import { isSeasonComplete } from '../../sim/season';
 import type { SeasonSummary } from '../../sim/types';
 import { DriverCell, DriverLink, TeamMark } from '../components/links';
 import { useOpenGame } from '../store';
@@ -70,7 +71,11 @@ export function HistoryPage() {
     return (
       <>
         <h1 style={{ marginBottom: 'var(--s-3)' }}>History</h1>
-        <p className="empty">Finished seasons appear here. This save started in {game.startYear}; finish it to begin the record book.</p>
+        <p className="empty">
+          {isSeasonComplete(game)
+            ? `The ${game.year} season is complete. Start the ${game.year + 1} season and it is filed here.`
+            : `Finished seasons appear here. This save started in ${game.startYear}; finish it to begin the record book.`}
+        </p>
       </>
     );
   }

@@ -1450,6 +1450,60 @@ table.timing tr.battling td {
   transition: color var(--duration) var(--ease-out);
 }
 
+/* The finished season: the champion, monumental, on their team's field. */
+.season-end {
+  display: grid;
+  gap: var(--s-6);
+}
+
+.champion {
+  display: flex;
+  align-items: center;
+  gap: var(--s-6);
+  padding: var(--s-6) calc(var(--s-8) + var(--rake)) var(--s-6) var(--s-6);
+  background: var(--team);
+  color: var(--team-ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--rake)) 100%, 0 100%);
+}
+
+.champion-mark {
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.03em;
+}
+
+.champion .label {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.champion h1 {
+  font-size: clamp(40px, 5vw, 64px);
+  margin: var(--s-1) 0 var(--s-2);
+}
+
+.champion a {
+  color: inherit;
+  text-decoration-color: currentColor;
+}
+
+.champion :focus-visible {
+  outline-color: var(--team-ink);
+}
+
+.season-next {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.season-next .meta {
+  color: var(--text-dim);
+  font-size: var(--text-lg);
+}
+
 .next-race h1 {
   font-size: clamp(40px, 5vw, 64px);
   margin-top: var(--s-2);

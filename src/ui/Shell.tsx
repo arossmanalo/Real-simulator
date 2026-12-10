@@ -157,6 +157,8 @@ export function Shell() {
       setRunning(null);
       const after = useGame.getState().game;
       if (after && hasPendingPromotion(after)) navigate('/game/hq');
+      // The season's end is told on home: the champion, then what comes next.
+      else if (after && isSeasonComplete(after)) navigate('/game');
     });
   };
 
