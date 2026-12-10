@@ -11,6 +11,17 @@ import { homeTeamId, LiveryContext, liveryFor, liveryStyle } from './livery';
 import { sessionLabel } from './sessions';
 import { rememberedSaveId, useGame } from './store';
 
+/** Teams whose unanswered offers the winter throws away, named for the warning. */
+function lapsingOffers(game: GameState): string[] {
+  const team = (id: string) => game.teams[id]?.shortName ?? id;
+  if (game.mode === 'manager') return (game.manager?.offers ?? []).map(team);
+  return (game.career?.offers ?? []).map((o) => (o.role === 'race' ? team(o.teamId) : `${team(o.teamId)} (reserve)`));
+}
+
+function listed(names: string[]): string {
+  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
 interface NavItem {
   to: string;
   label: string;
@@ -97,6 +108,8 @@ export function Shell() {
   const sheet = useRef<HTMLDialogElement>(null);
   const [winterWarnings, setWinterWarnings] = useState<string[] | null>(null);
   const [askRestOfSeason, setAskRestOfSeason] = useState(false);
+  // Which long run is in progress, so the busy label names the right one.
+  const [running, setRunning] = useState<'season' | 'winter' | null>(null);
   const raceOn = useRaceOnGuard(game);
 
   useEffect(() => {
@@ -139,7 +152,9 @@ export function Shell() {
 
   const runRestOfSeason = () => {
     setAskRestOfSeason(false);
+    setRunning('season');
     void playSeason().then(() => {
+      setRunning(null);
       const after = useGame.getState().game;
       if (after && hasPendingPromotion(after)) navigate('/game/hq');
     });
@@ -147,8 +162,14 @@ export function Shell() {
 
   const runWinter = () => {
     setWinterWarnings(null);
-    void nextSeason().then(() => navigate('/game/news'));
+    setRunning('winter');
+    void nextSeason().then(() => {
+      setRunning(null);
+      navigate('/game/news');
+    });
   };
+
+  const lapsing = lapsingOffers(game);
 
   const startNextSeason = () => {
     const warnings: string[] = [];
@@ -165,6 +186,13 @@ export function Shell() {
       warnings.push(
         `You go into ${game.year + 1} ${role}. Teams can still call you during the season, ` +
           'but you will not race until one does.',
+      );
+    }
+    if (lapsing.length > 0) {
+      const what = game.mode === 'manager' ? 'job offer' : 'offer';
+      warnings.push(
+        `Your ${lapsing.length === 1 ? what : `${lapsing.length} ${what}s`} from ${listed(lapsing)} ` +
+          `${lapsing.length === 1 ? 'lapses' : 'lapse'} when the new season starts. Sign first if you want one.`,
       );
     }
     if (warnings.length > 0) setWinterWarnings(warnings);
@@ -214,7 +242,11 @@ export function Shell() {
                 <button className="primary" onClick={() => navigate('/game/hq')}>Answer your offers</button>
               ) : done ? (
                 <button className="primary" disabled={busy} onClick={startNextSeason}>
-                  {busy ? 'Running the winter…' : `Start the ${game.year + 1} season`}
+                  {running === 'winter'
+                    ? 'Running the winter…'
+                    : busy
+                      ? 'Saving…'
+                      : `Start the ${game.year + 1} season`}
                 </button>
               ) : (
                 <>
@@ -271,16 +303,19 @@ export function Shell() {
                 weekends.
               </p>
             )}
-            {game.mode === 'career' && <p>It stops early if a team offers you a race seat mid-season.</p>}
+            {game.mode === 'career' && <p>It stops early when a team makes you an offer, for now or for next season.</p>}
             <p>You cannot undo it. To keep a way back, export the save from the saves page first.</p>
           </ConfirmDialog>
           <ConfirmDialog
             open={winterWarnings !== null}
             title={`Start the ${game.year + 1} season?`}
             confirmLabel={`Start the ${game.year + 1} season`}
-            cancelLabel="Not yet"
+            cancelLabel={lapsing.length > 0 ? 'Review offers' : 'Not yet'}
             onConfirm={runWinter}
-            onCancel={() => setWinterWarnings(null)}
+            onCancel={() => {
+              setWinterWarnings(null);
+              if (lapsing.length > 0) navigate('/game/hq');
+            }}
           >
             {winterWarnings?.map((warning) => <p key={warning}>{warning}</p>)}
           </ConfirmDialog>

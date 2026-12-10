@@ -203,6 +203,17 @@ describe('career mode', () => {
     expect(state.career?.offers.some((o) => o.replaces !== undefined)).toBe(true);
   }, 30_000);
 
+  it('stops running the season when an offer for next season arrives', () => {
+    const start = structuredClone(starAtCadillac('next'));
+    if (!start.career) throw new Error('No career');
+    // Past the point where mid-season promotions are made, so only next-season talks can stop it.
+    start.career.promotionCooldowns = Object.fromEntries(Object.keys(start.teams).map((id) => [id, 99]));
+    const state = playUntilDecision(start);
+    expect(state.career?.offers.length, 'an offer stopped the run').toBeGreaterThan(0);
+    expect(state.career?.offers.every((o) => o.replaces === undefined)).toBe(true);
+    expect(state.nextRound).toBeLessThan(state.calendar.length);
+  }, 30_000);
+
   it('never puts a free-agent career driver into a seat without an accepted offer', () => {
     for (const seed of ['a', 'b']) {
       let state = structuredClone(careerGame(null, 'prodigy', seed));

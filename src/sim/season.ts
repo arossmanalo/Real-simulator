@@ -177,15 +177,23 @@ export function hasPendingPromotion(state: GameState): boolean {
   return state.mode === 'career' && (state.career?.offers.some((o) => o.replaces !== undefined) ?? false);
 }
 
+/** Identifies an offer across weekends, whatever its terms after talks. */
+function offerKeys(state: GameState): Set<string> {
+  return new Set((state.career?.offers ?? []).map((o) => `${o.teamId}|${o.role}|${o.replaces ?? ''}`));
+}
+
 /**
  * Plays the rest of the season, but stops after a weekend that brings the
- * career driver a mid-season offer, so the player can answer before it lapses.
+ * career driver a new offer of any kind, so the player sees it before it can
+ * lapse or be withdrawn.
  */
 export function playUntilDecision(prev: GameState): GameState {
   let state = prev;
   while (!isSeasonComplete(state)) {
+    const before = offerKeys(state);
     state = playNextWeekend(state);
     if (hasPendingPromotion(state)) break;
+    if ([...offerKeys(state)].some((key) => !before.has(key))) break;
   }
   return state;
 }
