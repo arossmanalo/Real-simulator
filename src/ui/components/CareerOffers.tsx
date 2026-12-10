@@ -14,10 +14,12 @@ import {
   type ContractAsk,
   type NegotiationResult,
 } from '../../sim/careerNegotiation';
+import { activeContracts } from '../../sim/entrants';
 import { isSeasonComplete } from '../../sim/season';
-import type { CareerOffer, CareerState, GameState } from '../../sim/types';
+import type { CareerOffer, CareerState, Contract, GameState } from '../../sim/types';
 import { money } from '../format';
 import { useGame } from '../store';
+import { ConfirmDialog } from './ConfirmDialog';
 import { TeamLink } from './links';
 
 function seasons(n: number): string {
@@ -27,6 +29,93 @@ function seasons(n: number): string {
 function clauses(offer: CareerOffer): string {
   const parts = [offer.numberOne ? 'number-one status' : null, offer.releaseClause ? 'release clause' : null].filter(Boolean);
   return parts.length > 0 ? parts.join(', ') : '–';
+}
+
+function dealText(game: GameState, deal: Contract): string {
+  const team = game.teams[deal.teamId]?.shortName ?? deal.teamId;
+  const role = deal.role === 'race' ? 'race seat' : 'reserve';
+  return `${team}, ${role} to the end of ${deal.endYear}, ${money(deal.salaryK)} a season`;
+}
+
+function offerText(game: GameState, offer: CareerOffer): string {
+  const role = offer.role === 'race' ? 'race seat' : 'reserve';
+  const from = offer.replaces !== undefined ? `from the next race, then ${seasons(offer.years)}` : `${seasons(offer.years)} from ${game.year + 1}`;
+  const extras = clauses(offer);
+  return `${role}, ${from}, ${money(offer.salaryK)} a season${extras === '–' ? '' : `, ${extras}`}`;
+}
+
+interface Decision {
+  index: number;
+  take: boolean;
+}
+
+/** What signing, moving or declining an offer does, side by side with the deal it changes. */
+function DecisionDialog({ game, career, decision, onClose }: {
+  game: GameState;
+  career: CareerState;
+  decision: Decision | null;
+  onClose: () => void;
+}) {
+  const act = useGame((s) => s.act);
+  const offer = decision ? career.offers[decision.index] : undefined;
+  const nextYear = game.year + 1;
+  const team = offer ? game.teams[offer.teamId]?.shortName ?? offer.teamId : '';
+  const now = offer?.replaces !== undefined;
+  const replaced = offer?.replaces ? game.drivers[offer.replaces] : undefined;
+  const current = activeContracts(game).find((c) => c.driverId === career.driverId);
+  const raceSeat = current?.role === 'race';
+  const nextDeal = game.contracts.find((c) => c.driverId === career.driverId && c.startYear <= nextYear && c.endYear >= nextYear);
+  // A mid-season move only withdraws the other mid-season offers; a deal for next season withdraws them all.
+  const withdrawn = career.offers.filter((o) => o !== offer && (!now || o.replaces !== undefined)).length;
+
+  let title = '';
+  let confirmLabel = '';
+  const lines: string[] = [];
+  if (offer && decision?.take) {
+    title = now ? `Move to ${team} now?` : `Sign for ${team}?`;
+    confirmLabel = now ? `Move to ${team}` : `Sign for ${team}`;
+    lines.push(`Their offer: ${offerText(game, offer)}.`);
+    if (now) {
+      if (current) {
+        lines.push(`Your deal now: ${dealText(game, current)}. It ends when you move.`);
+        if (replaced && raceSeat) lines.push(`${replaced.firstName} ${replaced.lastName} takes your old seat.`);
+      } else {
+        lines.push('You have no seat this season.');
+      }
+    } else {
+      lines.push(nextDeal
+        ? `Your deal for ${nextYear}: ${dealText(game, nextDeal)}. Signing replaces it.`
+        : `You have no deal for ${nextYear} yet.`);
+    }
+    if (withdrawn > 0) {
+      lines.push(`Your other ${withdrawn === 1 ? 'offer is' : `${withdrawn} offers are`} withdrawn when you ${now ? 'move' : 'sign'}.`);
+    }
+  } else if (offer) {
+    title = `Turn down ${team}?`;
+    confirmLabel = 'Turn it down';
+    lines.push(`Their offer: ${offerText(game, offer)}.`);
+    lines.push(now
+      ? `${team} waits a few races before asking again.`
+      : `${team} does not call again this season.`);
+  }
+
+  return (
+    <ConfirmDialog
+      open={offer !== undefined}
+      title={title}
+      confirmLabel={confirmLabel}
+      cancelLabel="Think it over"
+      danger={decision?.take === false}
+      onConfirm={() => {
+        if (!decision) return;
+        onClose();
+        void act((d) => (decision.take ? acceptCareerOffer(d, decision.index) : declineCareerOffer(d, decision.index)));
+      }}
+      onCancel={onClose}
+    >
+      {lines.map((line) => <p key={line}>{line}</p>)}
+    </ConfirmDialog>
+  );
 }
 
 function NegotiationForm({ offer, index, onDone }: { offer: CareerOffer; index: number; onDone: (r: NegotiationResult | null) => void }) {
@@ -85,10 +174,10 @@ function NegotiationForm({ offer, index, onDone }: { offer: CareerOffer; index: 
 
 /** Offers on the table for the career driver, with signing, declining and talks. */
 export function CareerOffers({ game, career }: { game: GameState; career: CareerState }) {
-  const act = useGame((s) => s.act);
   const busy = useGame((s) => s.busy);
   const [talking, setTalking] = useState<number | null>(null);
   const [result, setResult] = useState<NegotiationResult | null>(null);
+  const [decision, setDecision] = useState<Decision | null>(null);
   const nextYear = game.year + 1;
   const done = isSeasonComplete(game);
   const nextDeal = game.contracts.find((c) => c.driverId === career.driverId && c.startYear <= nextYear && c.endYear >= nextYear);
@@ -135,7 +224,10 @@ export function CareerOffers({ game, career }: { game: GameState; career: Career
                     <button
                       className="primary"
                       disabled={busy || (now && game.weekend !== null)}
-                      onClick={() => void act((d) => acceptCareerOffer(d, i)).then(() => setTalking(null))}
+                      onClick={() => {
+                        setTalking(null);
+                        setDecision({ index: i, take: true });
+                      }}
                     >
                       {now ? 'Move now' : 'Sign'}
                     </button>{' '}
@@ -149,7 +241,14 @@ export function CareerOffers({ game, career }: { game: GameState; career: Career
                     >
                       Negotiate
                     </button>{' '}
-                    <button className="ghost" disabled={busy} onClick={() => void act((d) => declineCareerOffer(d, i)).then(() => setTalking(null))}>
+                    <button
+                      className="ghost"
+                      disabled={busy}
+                      onClick={() => {
+                        setTalking(null);
+                        setDecision({ index: i, take: false });
+                      }}
+                    >
                       Decline
                     </button>
                   </td>
@@ -159,6 +258,7 @@ export function CareerOffers({ game, career }: { game: GameState; career: Career
           </tbody>
         </table>
       </div>
+      <DecisionDialog game={game} career={career} decision={decision} onClose={() => setDecision(null)} />
       {result && <p role="status" className={result.outcome === 'walked' ? 'loss' : ''} style={{ marginTop: 'var(--s-2)' }}>{result.message}</p>}
       {talking !== null && career.offers[talking] && (
         <NegotiationForm
