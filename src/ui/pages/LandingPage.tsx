@@ -6,6 +6,7 @@ import { createNewGame } from '../../sim/newGame';
 import type { GameMode, GameState } from '../../sim/types';
 import { deleteSave, exportSave, listSaves, loadSave, parseSaveFile, type SaveMeta } from '../../storage/saves';
 import { homeTeamId, liveryFor, liveryStyle } from '../livery';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useGame } from '../store';
 
 const MODE_NAMES: Record<GameMode, string> = {
@@ -91,6 +92,7 @@ export function LandingPage() {
   const [saves, setSaves] = useState<SaveMeta[] | null>(null);
   const [latest, setLatest] = useState<GameState | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<SaveMeta | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const { open, adopt } = useGame.getState();
@@ -192,11 +194,7 @@ export function LandingPage() {
                   </button>
                   <button
                     className="ghost danger"
-                    onClick={() => {
-                      if (window.confirm(`Delete "${s.name}"? This cannot be undone.`)) {
-                        void deleteSave(s.id).then(refresh);
-                      }
-                    }}
+                    onClick={() => setToDelete(s)}
                   >
                     Delete
                   </button>
@@ -206,6 +204,27 @@ export function LandingPage() {
           </ul>
         </section>
       )}
+      <ConfirmDialog
+        open={toDelete !== null}
+        title={`Delete "${toDelete?.name ?? ''}"?`}
+        confirmLabel="Delete save"
+        cancelLabel="Keep it"
+        danger
+        onConfirm={() => {
+          const save = toDelete;
+          setToDelete(null);
+          if (!save) return;
+          deleteSave(save.id)
+            .then(refresh)
+            .catch((error: unknown) => setProblem(`Could not delete "${save.name}": ${String(error)}`));
+        }}
+        onCancel={() => setToDelete(null)}
+      >
+        <p>
+          {toDelete && `${MODE_NAMES[toDelete.mode]} · ${progress(toDelete)}. `}
+          This cannot be undone. Export it first if you might want it back.
+        </p>
+      </ConfirmDialog>
     </LandingFrame>
   );
 }

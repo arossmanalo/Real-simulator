@@ -4,6 +4,7 @@ import { careerSeatGap, mustAnswerOffers } from '../sim/careerMode';
 import { signedForNextSeason } from '../sim/manager';
 import { hasPendingPromotion, isSeasonComplete, nextSession } from '../sim/season';
 import type { GameState } from '../sim/types';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { homeTeamId, LiveryContext, liveryFor, liveryStyle } from './livery';
 import { sessionLabel } from './sessions';
 import { rememberedSaveId, useGame } from './store';
@@ -92,6 +93,7 @@ export function Shell() {
   const savedId = game ? null : rememberedSaveId();
   const [override, setOverride] = useState<string | null>(null);
   const sheet = useRef<HTMLDialogElement>(null);
+  const [winterWarnings, setWinterWarnings] = useState<string[] | null>(null);
 
   useEffect(() => {
     if (savedId) void open(savedId);
@@ -125,19 +127,30 @@ export function Shell() {
     navigate('/');
   };
 
-  const startNextSeason = () => {
-    const signed = signedForNextSeason(game);
-    const warning =
-      `Your team has ${signed} of 2 race drivers signed for ${game.year + 1}. ` +
-      'The team will fill the empty seat itself over the winter. Start the season anyway?';
-    if (signed < 2 && !window.confirm(warning)) return;
-    const gap = careerSeatGap(game);
-    const role = gap === 'reserve' ? 'as a reserve driver, without a race seat' : 'without a seat';
-    const seatWarning =
-      `You go into ${game.year + 1} ${role}. Teams can still call you during the season, ` +
-      'but you will not race until one does. Start the season anyway?';
-    if (gap && !window.confirm(seatWarning)) return;
+  const runWinter = () => {
+    setWinterWarnings(null);
     void nextSeason().then(() => navigate('/game/news'));
+  };
+
+  const startNextSeason = () => {
+    const warnings: string[] = [];
+    const signed = signedForNextSeason(game);
+    if (signed < 2) {
+      warnings.push(
+        `Your team has ${signed} of 2 race drivers signed for ${game.year + 1}. ` +
+          `The team will fill the empty ${signed === 1 ? 'seat' : 'seats'} itself over the winter.`,
+      );
+    }
+    const gap = careerSeatGap(game);
+    if (gap) {
+      const role = gap === 'reserve' ? 'as a reserve driver, without a race seat' : 'without a seat';
+      warnings.push(
+        `You go into ${game.year + 1} ${role}. Teams can still call you during the season, ` +
+          'but you will not race until one does.',
+      );
+    }
+    if (warnings.length > 0) setWinterWarnings(warnings);
+    else runWinter();
   };
 
   return (
@@ -227,6 +240,16 @@ export function Shell() {
             )}
             <Outlet />
           </main>
+          <ConfirmDialog
+            open={winterWarnings !== null}
+            title={`Start the ${game.year + 1} season?`}
+            confirmLabel={`Start the ${game.year + 1} season`}
+            cancelLabel="Not yet"
+            onConfirm={runWinter}
+            onCancel={() => setWinterWarnings(null)}
+          >
+            {winterWarnings?.map((warning) => <p key={warning}>{warning}</p>)}
+          </ConfirmDialog>
         </div>
       </div>
     </LiveryContext.Provider>

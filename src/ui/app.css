@@ -516,6 +516,39 @@ button.danger {
   color: var(--loss);
 }
 
+button.danger-fill {
+  background: var(--loss);
+  border-color: var(--loss);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+/* A question asked before an action; it floats, so it takes the float shadow. */
+dialog.confirm {
+  width: min(480px, calc(100vw - 2 * var(--s-4)));
+  padding: var(--s-6);
+  border: 0;
+  border-top: 4px solid var(--team, var(--accent));
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-float);
+}
+
+dialog.confirm::backdrop {
+  background: rgba(5, 6, 10, 0.6);
+}
+
+dialog.confirm h2 {
+  font-size: var(--text-lg);
+}
+
+.confirm-body {
+  display: grid;
+  gap: var(--s-3);
+  margin: var(--s-3) 0 var(--s-6);
+  color: var(--text-dim);
+}
+
 button.ghost {
   background: transparent;
   border-color: transparent;
