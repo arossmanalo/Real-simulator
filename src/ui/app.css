@@ -1491,6 +1491,15 @@ a.tower-row:hover {
   padding: var(--s-4) var(--s-6);
 }
 
+/* A team calling the player up mid-season: theirs to answer, so it wears the amber. */
+.call-up {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-6);
+  background: var(--accent-wash);
+  border: 1px solid var(--accent);
+}
+
 .situation {
   display: grid;
   gap: var(--s-4);

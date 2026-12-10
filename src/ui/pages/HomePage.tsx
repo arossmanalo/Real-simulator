@@ -11,6 +11,7 @@ import type { GameState } from '../../sim/types';
 import { confidenceStanding } from '../components/CareerObjectives';
 import { DriverLink, teamColour } from '../components/links';
 import { NewsFeed } from '../components/NewsFeed';
+import { callUpTeam, useRaceOnGuard, waitingCallUp } from '../components/RaceOnGuard';
 import { TeamEmblem } from '../components/TeamEmblem';
 import { TitleClinch } from '../components/TitleClinch';
 import { ordinal } from '../format';
@@ -53,6 +54,7 @@ function NextRace({ game }: { game: GameState }) {
   const navigate = useNavigate();
   const busy = useGame((s) => s.busy);
   const playWeekend = useGame((s) => s.playWeekend);
+  const raceOn = useRaceOnGuard(game);
   const next = game.calendar[game.nextRound];
 
   if (!next) {
@@ -98,17 +100,22 @@ function NextRace({ game }: { game: GameState }) {
         </p>
         <span className="slab">{status}</span>
         <div className="next-actions">
-          <button className="primary big" onClick={() => navigate(`/game/round/${next.round}`)}>
+          {/* A waiting call-up takes the amber button, in the notice above. */}
+          <button
+            className={waitingCallUp(game) ? 'big' : 'primary big'}
+            onClick={() => navigate(`/game/round/${next.round}`)}
+          >
             {game.weekend ? 'Continue weekend' : 'Go to weekend'}
           </button>
           <button
             className="big"
             disabled={busy}
-            onClick={() => void playWeekend().then(() => navigate(`/game/round/${next.round}`))}
+            onClick={() => raceOn.guard(() => void playWeekend().then(() => navigate(`/game/round/${next.round}`)))}
           >
             {busy ? 'Simulating…' : 'Simulate weekend'}
           </button>
         </div>
+        {raceOn.dialog}
       </div>
     </section>
   );
@@ -292,15 +299,28 @@ function ConstructorsTower({ game }: { game: GameState }) {
  */
 export function HomePage() {
   const game = useOpenGame();
+  const navigate = useNavigate();
   const promotion = hasPendingPromotion(game) && !isSeasonComplete(game);
+  const callUp = waitingCallUp(game);
   return (
     <div className="home">
       <div className="home-main">
         <TitleClinch game={game} />
         {promotion && (
-          <div className="situation">
-            <h2>A team wants you now</h2>
-            <p>A promotion offer is waiting in My career. It lapses if you race on without answering.</p>
+          <div className="call-up">
+            <h2>{callUp ? `${callUpTeam(game, callUp)} want you now` : 'A team wants you now'}</h2>
+            <p>
+              {callUp
+                ? 'They offer a race seat from the next race. You can only move between weekends, so the offer lapses if you start this one without answering.'
+                : 'You can only move between weekends, so the offer lapses when this one ends. They wait a few races before asking again.'}
+            </p>
+            {callUp && (
+              <div className="button-row">
+                <button className="primary big" onClick={() => navigate('/game/hq')}>
+                  Answer the {callUpTeam(game, callUp)} offer
+                </button>
+              </div>
+            )}
           </div>
         )}
         <NextRace game={game} />

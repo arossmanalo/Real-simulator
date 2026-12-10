@@ -16,6 +16,7 @@ import { LivePlayback } from '../components/LivePlayback';
 import { PositionChart } from '../components/PositionChart';
 import { RaceCallsPanel } from '../components/RaceCallsPanel';
 import { ResultSlab } from '../components/ResultSlab';
+import { useRaceOnGuard, waitingCallUp } from '../components/RaceOnGuard';
 import { ClassificationTable, PracticeTable, QualifyingTable } from '../components/tables';
 import { TrackProfile } from '../components/TrackProfile';
 import { playerCarIds } from '../player';
@@ -116,6 +117,9 @@ function SessionResult({ game, record, trackId }: { game: GameState; record: Ses
 function SessionControls({ game, id }: { game: GameState; id: SessionId }) {
   const busy = useGame((s) => s.busy);
   const { runSession, skipSession, playWeekend } = useGame.getState();
+  const raceOn = useRaceOnGuard(game);
+  // While a call-up waits, the amber goes to answering it, in the top bar.
+  const start = waitingCallUp(game) ? undefined : 'primary';
   const label = sessionLabel(id, game.year);
   const myCars = isWatchable(id) ? playerCarIds(game) : [];
 
@@ -133,15 +137,22 @@ function SessionControls({ game, id }: { game: GameState; id: SessionId }) {
       <div className="toolbar">
         {isWatchable(id) ? (
           <>
-            <button className="primary" disabled={busy} onClick={() => void runSession(true)}>Watch live</button>
-            <button disabled={busy} onClick={() => void runSession(false)}>Simulate instantly</button>
+            <button className={start} disabled={busy} onClick={() => raceOn.guard(() => void runSession(true))}>Watch live</button>
+            <button disabled={busy} onClick={() => raceOn.guard(() => void runSession(false))}>Simulate instantly</button>
           </>
         ) : (
-          <button className="primary" disabled={busy} onClick={() => void runSession(false)}>Run {label.toLowerCase()}</button>
+          <button className={start} disabled={busy} onClick={() => raceOn.guard(() => void runSession(false))}>
+            Run {label.toLowerCase()}
+          </button>
         )}
-        {isPractice(id) && <button disabled={busy} onClick={() => void skipSession()}>Skip {label.toLowerCase()}</button>}
-        <button className="ghost" disabled={busy} onClick={() => void playWeekend()}>Simulate rest of weekend</button>
+        {isPractice(id) && (
+          <button disabled={busy} onClick={() => raceOn.guard(() => void skipSession())}>Skip {label.toLowerCase()}</button>
+        )}
+        <button className="ghost" disabled={busy} onClick={() => raceOn.guard(() => void playWeekend())}>
+          Simulate rest of weekend
+        </button>
       </div>
+      {raceOn.dialog}
       {myCars.length > 0 && (
         <details className="race-calls">
           <summary>Your instructions for the {label.toLowerCase()}</summary>

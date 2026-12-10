@@ -6,6 +6,7 @@ import { signedForNextSeason } from '../sim/manager';
 import { hasPendingPromotion, isSeasonComplete, nextSession } from '../sim/season';
 import type { GameState } from '../sim/types';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { callUpTeam, useRaceOnGuard, waitingCallUp } from './components/RaceOnGuard';
 import { homeTeamId, LiveryContext, liveryFor, liveryStyle } from './livery';
 import { sessionLabel } from './sessions';
 import { rememberedSaveId, useGame } from './store';
@@ -96,6 +97,7 @@ export function Shell() {
   const sheet = useRef<HTMLDialogElement>(null);
   const [winterWarnings, setWinterWarnings] = useState<string[] | null>(null);
   const [askRestOfSeason, setAskRestOfSeason] = useState(false);
+  const raceOn = useRaceOnGuard(game);
 
   useEffect(() => {
     if (savedId) void open(savedId);
@@ -125,6 +127,7 @@ export function Shell() {
   const lastRound = game.calendar.length;
   const roundsLeft = firstLeft === lastRound ? `round ${lastRound}` : `rounds ${firstLeft}–${lastRound}`;
   const upcoming = nextSession(game);
+  const callUp = waitingCallUp(game);
   const sessionNote = game.weekend?.watching
     ? ` · ${sessionLabel(game.weekend.watching, game.year)} live`
     : game.weekend && upcoming ? ` · ${sessionLabel(upcoming, game.year)} next` : '';
@@ -223,14 +226,22 @@ export function Shell() {
                       <button
                         className={homeDuplicate.trim() || undefined}
                         disabled={busy}
-                        onClick={() => void playWeekend().then(() => navigate(`/game/round/${firstLeft}`))}
+                        onClick={() => raceOn.guard(() => void playWeekend().then(() => navigate(`/game/round/${firstLeft}`)))}
                       >
                         {busy ? 'Simulating…' : 'Simulate weekend'}
                       </button>
-                      <button className={`primary${homeDuplicate}`} onClick={() => navigate(`/game/round/${firstLeft}`)}>
+                      <button
+                        className={callUp ? homeDuplicate.trim() || undefined : `primary${homeDuplicate}`}
+                        onClick={() => navigate(`/game/round/${firstLeft}`)}
+                      >
                         {game.weekend ? 'Continue weekend' : 'Go to weekend'}
                       </button>
                     </>
+                  )}
+                  {callUp && location.pathname !== '/game/hq' && (
+                    <button className={`primary${homeDuplicate}`} onClick={() => navigate('/game/hq')}>
+                      Answer the {callUpTeam(game, callUp)} offer
+                    </button>
                   )}
                 </>
               )}
@@ -254,6 +265,12 @@ export function Shell() {
             onCancel={() => setAskRestOfSeason(false)}
           >
             <p>Every remaining weekend runs straight through to the end of the {game.year} season.</p>
+            {callUp && (
+              <p>
+                It turns down the {callUpTeam(game, callUp)} offer that is waiting now: you can only move between
+                weekends.
+              </p>
+            )}
             {game.mode === 'career' && <p>It stops early if a team offers you a race seat mid-season.</p>}
             <p>You cannot undo it. To keep a way back, export the save from the saves page first.</p>
           </ConfirmDialog>
@@ -267,6 +284,7 @@ export function Shell() {
           >
             {winterWarnings?.map((warning) => <p key={warning}>{warning}</p>)}
           </ConfirmDialog>
+          {raceOn.dialog}
         </div>
       </div>
     </LiveryContext.Provider>
