@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { emblemShape, numberLivery, type EmblemShape } from '../../data/teamLiveries';
 import type { GameState } from '../../sim/types';
 import { liveryFor } from '../livery';
+import { logoForDarkGround } from '../logoContrast';
 import { pickLogo } from '../logoFiles';
 import { teamColour } from './links';
 
@@ -40,6 +42,27 @@ export function monogram(shortName: string): string {
   return capitals.length > 1 ? capitals.slice(0, 2).join('') : shortName.slice(0, 1).toUpperCase();
 }
 
+/** A logo file, shown once it has been adjusted for the dark ground. */
+function LogoImage({ url, size }: { url: string; size: 'sm' | 'lg' }) {
+  const [ready, setReady] = useState<{ url: string; src: string } | null>(null);
+  useEffect(() => {
+    let current = true;
+    void logoForDarkGround(url).then((src) => {
+      if (current) setReady({ url, src });
+    });
+    return () => {
+      current = false;
+    };
+  }, [url]);
+  const src = ready?.url === url ? ready.src : null;
+  // Until it is ready the box keeps its place, so rows do not jump.
+  return src ? (
+    <img className={`team-emblem logo ${size}`} src={src} alt="" />
+  ) : (
+    <span className={`team-emblem logo ${size}`} aria-hidden="true" />
+  );
+}
+
 /**
  * The team's badge: the player's own logo file if they added one, otherwise
  * a drawn emblem. It always sits beside the team's name, so screen readers skip it.
@@ -47,7 +70,7 @@ export function monogram(shortName: string): string {
 export function TeamEmblem({ game, teamId, size = 'sm' }: { game: GameState; teamId: string; size?: 'sm' | 'lg' }) {
   const team = game.teams[teamId];
   const logo = pickLogo(LOGO_FILES, teamId, game.year);
-  if (logo) return <img className={`team-emblem logo ${size}`} src={logo} alt="" />;
+  if (logo) return <LogoImage url={logo} size={size} />;
 
   const colour = teamColour(game, teamId);
   const field = liveryFor(colour);
