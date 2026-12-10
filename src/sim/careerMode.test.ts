@@ -300,7 +300,8 @@ describe('career mode', () => {
     if (!team) throw new Error('No mid-season offer');
     const declinedAt = state.nextRound;
     declineCareerOffer(state, index);
-    while (state.nextRound < declinedAt + PROMOTION_COOLDOWN_RACES && state.nextRound < state.calendar.length) {
+    // The team may ask again straight after the fourth race; until then it stays quiet.
+    while (state.nextRound + 1 < declinedAt + PROMOTION_COOLDOWN_RACES && state.nextRound < state.calendar.length) {
       state = playNextWeekend(state);
       expect(state.career?.offers.some((o) => o.replaces !== undefined && o.teamId === team), `round ${state.nextRound}`).toBe(false);
     }

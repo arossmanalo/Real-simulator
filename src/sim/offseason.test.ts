@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageDriver } from './aging';
+import { ageDriver, learnFromRace } from './aging';
 import { currentEntrants } from './entrants';
 import { createNewGame } from './newGame';
 import { applyRealTeamChanges, startNextSeason } from './offseason';
@@ -80,6 +80,44 @@ describe('aging', () => {
     }
     expect(overall(young)).toBeGreaterThan(youngBefore);
     expect(old.stats.pace).toBeLessThan(oldPaceBefore);
+  });
+});
+
+describe('learning race by race', () => {
+  function rookie(state: GameState) {
+    const driver = structuredClone(state.drivers.lindblad);
+    if (!driver) throw new Error('Expected driver missing');
+    return driver;
+  }
+
+  it('lifts a raw rookie over a season of races, the most early in a career', () => {
+    const state = game(2026);
+    const raw = rookie(state);
+    raw.stats.experience = 25;
+    const seasoned = rookie(state);
+    seasoned.stats.experience = 65;
+    const rawBefore = overall(raw);
+    const seasonedBefore = overall(seasoned);
+    const rng = new Rng(3);
+    for (let race = 0; race < 23; race++) {
+      learnFromRace(raw, 2026, rng);
+      learnFromRace(seasoned, 2026, rng);
+    }
+    expect(overall(raw) - rawBefore).toBeGreaterThanOrEqual(1);
+    expect(overall(raw) - rawBefore).toBeGreaterThan(overall(seasoned) - seasonedBefore);
+  });
+
+  it('teaches nothing to a driver past their peak age or already at their potential', () => {
+    const state = game(2026);
+    const veteran = structuredClone(state.drivers.alonso);
+    const capped = rookie(state);
+    if (!veteran) throw new Error('Expected driver missing');
+    capped.hidden.potential = 40;
+    const rng = new Rng(4);
+    for (let race = 0; race < 50; race++) {
+      expect(learnFromRace(veteran, 2026, rng)).toEqual([]);
+      expect(learnFromRace(capped, 2026, rng)).toEqual([]);
+    }
   });
 });
 

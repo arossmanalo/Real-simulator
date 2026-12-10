@@ -1,4 +1,5 @@
 import { getTrack } from '../data/tracks';
+import { learnFromWeekend } from './aging';
 import { considerCareerPromotion, updateNextSeasonOffers } from './careerMode';
 import { developCarsAfterWeekend } from './development';
 import { currentEntrants } from './entrants';
@@ -79,6 +80,7 @@ function closeWeekend(state: GameState, weekend: WeekendInProgress, round: Calen
       [winner.teamId],
     );
   }
+  learnFromWeekend(state, result, rng);
   developCarsAfterWeekend(state, rng);
   considerMidSeasonDrops(state, rng);
   considerCareerPromotion(state, rng);

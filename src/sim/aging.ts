@@ -1,7 +1,8 @@
 import { addNews, driverName } from './news';
+import { careerDriverId } from './player';
 import { ageInSeason, clampRating, overallFromStats } from './ratings';
 import type { Rng } from './rng';
-import type { Driver, DriverStatKey, DriverStats, GameState } from './types';
+import type { Driver, DriverStatKey, DriverStats, GameState, WeekendResult } from './types';
 
 export type SkillKey = Exclude<DriverStatKey, 'experience'>;
 
@@ -54,6 +55,44 @@ function potentialGap(driver: Driver): number {
   return driver.hidden.potential - overallFromStats(peakExperience);
 }
 
+/** Growth slows once a driver is this close to their potential. */
+const GROWTH_TAPER_GAP = 5;
+/** Extra winter growth for a driver at the very start of their career (1 = double). */
+const EARLY_WINTER_BONUS = 1;
+/** Share of a year's growth a driver can pick up from one race, early in their career. */
+const RACE_LEARNING = 0.05;
+
+/** How growth slows as the driver closes in on their potential, from 1 down to 0. */
+function growthPace(driver: Driver): number {
+  return Math.max(0, Math.min(1, potentialGap(driver) / GROWTH_TAPER_GAP));
+}
+
+/**
+ * How early in their career a driver is, from 1 (a raw rookie) to 0 (a
+ * seasoned driver), read from the experience stat.
+ */
+export function earlyCareer(driver: Driver): number {
+  return Math.max(0, Math.min(1, (70 - driver.stats.experience) / 40));
+}
+
+/**
+ * What a young driver picks up from starting a race: each skill has a small
+ * chance to gain a point, highest for a raw rookie with a lot of potential
+ * still to find. Returns the skills that improved.
+ */
+export function learnFromRace(driver: Driver, year: number, rng: Rng): SkillKey[] {
+  if (ageInSeason(driver, year) > driver.hidden.peakAge) return [];
+  const chanceScale = RACE_LEARNING * growthPace(driver) * (0.5 + earlyCareer(driver));
+  if (chanceScale <= 0) return [];
+  const improved: SkillKey[] = [];
+  for (const key of SKILL_KEYS) {
+    if (!rng.chance(GROWTH_PER_YEAR[key] * chanceScale)) continue;
+    driver.stats[key] = clampRating(driver.stats[key] + 1);
+    improved.push(key);
+  }
+  return improved;
+}
+
 /**
  * One winter of development for a driver: young drivers grow toward their
  * potential (faster after a strong season), drivers past their plateau lose
@@ -64,9 +103,8 @@ export function ageDriver(driver: Driver, nextYear: number, startsLastSeason: nu
   const { peakAge, declineRate } = driver.hidden;
 
   if (age <= peakAge) {
-    const gap = potentialGap(driver);
-    if (gap > 0) {
-      const pace = Math.min(1, gap / 8) * (strongSeason ? 1.3 : 1);
+    if (potentialGap(driver) > 0) {
+      const pace = growthPace(driver) * (1 + EARLY_WINTER_BONUS * earlyCareer(driver)) * (strongSeason ? 1.3 : 1);
       for (const key of SKILL_KEYS) {
         const step = GROWTH_PER_YEAR[key] * pace * rng.range(0.5, 1.5);
         driver.stats[key] = clampRating(driver.stats[key] + step);
@@ -85,6 +123,24 @@ export function ageDriver(driver: Driver, nextYear: number, startsLastSeason: nu
 
   const experienceGain = startsLastSeason > 0 ? 2 + startsLastSeason * 0.3 : driver.status === 'reserve' ? 2 : 1.5;
   driver.stats.experience = clampRating(driver.stats.experience + experienceGain);
+}
+
+/**
+ * After a race, everyone who started it may learn from it. The career
+ * driver hears about it when the gains lift their overall rating.
+ */
+export function learnFromWeekend(state: GameState, result: WeekendResult, rng: Rng): void {
+  const player = careerDriverId(state);
+  for (const entry of result.race.entries) {
+    const driver = state.drivers[entry.driverId];
+    if (!driver) continue;
+    const before = overallFromStats(driver.stats);
+    learnFromRace(driver, state.year, rng);
+    const after = overallFromStats(driver.stats);
+    if (driver.id === player && after > before) {
+      addNews(state, 'rookie', `${driverName(state, driver.id)} is learning race by race (overall ${before} → ${after}).`, [driver.id]);
+    }
+  }
 }
 
 /** Ages every driver still in the sport. Called once per winter. */
