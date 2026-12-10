@@ -821,16 +821,13 @@ table.timing tr.mine td a {
   height: 72px;
 }
 
-/* Real logos are often wide wordmarks and often dark, so they sit on a light plate. */
+/* Real logos are often wide wordmarks, so they get a wider box. */
 .team-emblem.logo {
   width: 48px;
-  padding: 2px;
-  background: var(--text);
 }
 
 .team-emblem.logo.lg {
   width: 160px;
-  padding: var(--s-2);
 }
 
 .code {

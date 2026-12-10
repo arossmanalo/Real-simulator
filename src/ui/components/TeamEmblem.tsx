@@ -1,25 +1,19 @@
 import { emblemShape, numberLivery, type EmblemShape } from '../../data/teamLiveries';
 import type { GameState } from '../../sim/types';
 import { liveryFor } from '../livery';
+import { pickLogo } from '../logoFiles';
 import { teamColour } from './links';
 
 /**
  * Logo images the player adds themselves: src/assets/logos/<team id>.svg
- * (or .png / .webp / .jpg). That folder is git-ignored; none ship with the app.
+ * (or .png / .webp / .jpg), or <team id>-<first season>.svg for a logo of
+ * one era. That folder is git-ignored; none ship with the app.
  */
 const LOGO_FILES = import.meta.glob<string>('../../assets/logos/*.{svg,png,webp,jpg}', {
   eager: true,
   query: '?url',
   import: 'default',
 });
-
-function logoFor(teamId: string): string | null {
-  for (const [path, url] of Object.entries(LOGO_FILES)) {
-    const file = path.split('/').pop() ?? '';
-    if (file.slice(0, file.lastIndexOf('.')) === teamId) return url;
-  }
-  return null;
-}
 
 /** Outlines on a 40×40 grid; every team ever on the same grid has a different one. */
 const SHAPES: Record<EmblemShape, string> = {
@@ -52,7 +46,7 @@ export function monogram(shortName: string): string {
  */
 export function TeamEmblem({ game, teamId, size = 'sm' }: { game: GameState; teamId: string; size?: 'sm' | 'lg' }) {
   const team = game.teams[teamId];
-  const logo = logoFor(teamId);
+  const logo = pickLogo(LOGO_FILES, teamId, game.year);
   if (logo) return <img className={`team-emblem logo ${size}`} src={logo} alt="" />;
 
   const colour = teamColour(game, teamId);
