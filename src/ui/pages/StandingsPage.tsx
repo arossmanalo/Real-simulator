@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { constructorStandings, driverStandings } from '../../sim/standings';
 import type { GameState, StandingRow, WeekendResult } from '../../sim/types';
-import { DriverCell, TeamLink, TeamMark } from '../components/links';
+import { DriverCell, TeamLink } from '../components/links';
+import { RaceNumber } from '../components/RaceNumber';
+import { TeamEmblem } from '../components/TeamEmblem';
 import { TitleClinch } from '../components/TitleClinch';
 import { rowClass } from '../player';
+import { useRaceNumbers } from '../raceNumbers';
 import { useOpenGame } from '../store';
 
 function resultCell(weekend: WeekendResult, driverId: string): { text: string; className: string } {
@@ -18,12 +21,14 @@ function DriverTable({ game, rows }: { game: GameState; rows: StandingRow[] }) {
   const teamOf = new Map<string, string>();
   for (const w of game.results) for (const e of w.race.entries) teamOf.set(e.driverId, e.teamId);
   const leader = rows[0]?.points ?? 0;
+  const numberOf = useRaceNumbers(game);
   return (
     <div className="table-wrap">
       <table className="timing">
         <thead>
           <tr>
             <th>Pos</th>
+            <th className="r">No</th>
             <th>Driver</th>
             <th>Team</th>
             <th className="r">Pts</th>
@@ -39,6 +44,7 @@ function DriverTable({ game, rows }: { game: GameState; rows: StandingRow[] }) {
           {rows.map((row, i) => (
             <tr key={row.id} className={rowClass(game, row.id, teamOf.get(row.id) ?? null)}>
               <td className="pos">{i + 1}</td>
+              <td className="r"><RaceNumber game={game} number={numberOf(row.id)} teamId={teamOf.get(row.id) ?? null} /></td>
               <td><DriverCell game={game} id={row.id} teamId={teamOf.get(row.id) ?? null} /></td>
               <td className="dim"><TeamLink game={game} id={teamOf.get(row.id) ?? null} /></td>
               <td className="r"><strong>{row.points}</strong></td>
@@ -78,7 +84,7 @@ function ConstructorTable({ game, rows }: { game: GameState; rows: StandingRow[]
             return (
               <tr key={row.id} className={rowClass(game, null, row.id)}>
                 <td className="pos">{i + 1}</td>
-                <td><TeamMark game={game} teamId={row.id} /><TeamLink game={game} id={row.id} /></td>
+                <td><TeamEmblem game={game} teamId={row.id} /><TeamLink game={game} id={row.id} /></td>
                 <td className="dim">{team ? game.engines[team.engineId]?.name : ''}</td>
                 <td className="r">{row.wins || ''}</td>
                 <td className="r">{row.podiums || ''}</td>

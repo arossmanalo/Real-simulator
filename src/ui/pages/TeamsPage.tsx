@@ -4,11 +4,14 @@ import { ageInSeason, overall } from '../../sim/ratings';
 import { constructorStandings } from '../../sim/standings';
 import { CAR_STAT_KEYS, type GameState } from '../../sim/types';
 import { carStrength } from '../../sim/valuation';
-import { DriverLink, TeamMark } from '../components/links';
+import { DriverLink } from '../components/links';
+import { RaceNumber } from '../components/RaceNumber';
 import { StatBars } from '../components/StatBars';
+import { TeamEmblem } from '../components/TeamEmblem';
 import { money, ordinal } from '../format';
 import { CAR_LABELS } from '../labels';
 import { useLiveryOverride } from '../livery';
+import { useRaceNumbers } from '../raceNumbers';
 import { useOpenGame } from '../store';
 
 function lineup(game: GameState, teamId: string) {
@@ -45,7 +48,7 @@ export function TeamsPage() {
           <tbody>
             {teams.map((team) => (
               <tr key={team.id}>
-                <td><TeamMark game={game} teamId={team.id} /><Link to={`/game/teams/${team.id}`}>{team.shortName}</Link></td>
+                <td><TeamEmblem game={game} teamId={team.id} /><Link to={`/game/teams/${team.id}`}>{team.shortName}</Link></td>
                 <td className="dim">
                   {lineup(game, team.id)
                     .filter((c) => c.role === 'race')
@@ -71,6 +74,7 @@ export function TeamPage() {
   const id = useParams().id ?? '';
   const team = game.teams[id];
   useLiveryOverride(team ? team.id : null);
+  const numberOf = useRaceNumbers(game);
   if (!team) return <p className="empty">No team with that id. <Link to="/game/teams">All teams</Link></p>;
 
   const engine = game.engines[team.engineId];
@@ -86,14 +90,20 @@ export function TeamPage() {
   return (
     <>
       <div className="page-head">
-        <div>
-          <h1>{team.name}</h1>
-          <p className="meta">{team.active ? `${game.year} · ${standing >= 0 ? `${ordinal(standing + 1)} in the championship` : 'no points yet'}` : 'No longer competing'}</p>
-          <p className="dim">
-            {engine?.name} power · budget ${team.budgetM}M · reputation {Math.round(team.reputation)}
-            {team.juniorOf && <> · junior team of <Link to={`/game/teams/${team.juniorOf}`}>{game.teams[team.juniorOf]?.shortName}</Link></>}
-            {junior && <> · runs <Link to={`/game/teams/${junior.id}`}>{junior.shortName}</Link> as its junior team</>}
-          </p>
+        <div className="hero-head">
+          {team.active && standing >= 0 && (
+            <p className="livery-numeral" aria-hidden="true">{String(standing + 1).padStart(2, '0')}</p>
+          )}
+          <TeamEmblem game={game} teamId={team.id} size="lg" />
+          <div>
+            <h1>{team.name}</h1>
+            <p className="meta">{team.active ? `${game.year} · ${standing >= 0 ? `${ordinal(standing + 1)} in the championship` : 'no points yet'}` : 'No longer competing'}</p>
+            <p className="dim">
+              {engine?.name} power · budget ${team.budgetM}M · reputation {Math.round(team.reputation)}
+              {team.juniorOf && <> · junior team of <Link to={`/game/teams/${team.juniorOf}`}>{game.teams[team.juniorOf]?.shortName}</Link></>}
+              {junior && <> · runs <Link to={`/game/teams/${junior.id}`}>{junior.shortName}</Link> as its junior team</>}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -136,6 +146,7 @@ export function TeamPage() {
               <table className="timing">
                 <thead>
                   <tr>
+                    <th className="r">No</th>
                     <th>Driver</th>
                     <th>Role</th>
                     <th className="r">Age</th>
@@ -149,6 +160,7 @@ export function TeamPage() {
                     const driver = game.drivers[c.driverId];
                     return (
                       <tr key={c.id}>
+                        <td className="r"><RaceNumber game={game} number={numberOf(c.driverId)} teamId={team.id} /></td>
                         <td><DriverLink game={game} id={c.driverId} /></td>
                         <td className="dim">{c.role === 'race' ? 'Race' : 'Reserve'}</td>
                         <td className="r">{driver ? ageInSeason(driver, game.year) : ''}</td>

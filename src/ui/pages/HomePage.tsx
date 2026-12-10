@@ -4,12 +4,14 @@ import { TRACK_OUTLINES } from '../../data/trackOutlines';
 import { getTrack } from '../../data/tracks';
 import { mustAnswerOffers } from '../../sim/careerMode';
 import { activeContracts } from '../../sim/entrants';
+import { canChooseNumberOne } from '../../sim/numbers';
 import { hasPendingPromotion, isSeasonComplete, nextSession } from '../../sim/season';
 import { constructorStandings, driverStandings } from '../../sim/standings';
 import type { GameState } from '../../sim/types';
 import { confidenceStanding } from '../components/CareerObjectives';
 import { DriverLink, teamColour } from '../components/links';
 import { NewsFeed } from '../components/NewsFeed';
+import { TeamEmblem } from '../components/TeamEmblem';
 import { TitleClinch } from '../components/TitleClinch';
 import { TrackProfile } from '../components/TrackProfile';
 import { ordinal } from '../format';
@@ -149,9 +151,18 @@ function Situation({ game }: { game: GameState }) {
         {confidence !== undefined && seat?.role === 'race' && (
           <p>{`At ${Math.round(confidence)}, ${confidenceStanding(confidence).text}.`}</p>
         )}
+        {canChooseNumberOne(game) && (
+          <p>
+            <strong>You are the champion.</strong>{' '}
+            {game.numberOne === driver.id ? 'You race with number 1' : `You keep number ${driver.number}`} unless you change it
+            before round 1.
+          </p>
+        )}
         <div className="button-row">
           <button onClick={() => navigate('/game/hq')}>
-            {offers > 0 ? `Answer ${offers} offer${offers === 1 ? '' : 's'}` : 'Open my career'}
+            {offers > 0
+              ? `Answer ${offers} offer${offers === 1 ? '' : 's'}`
+              : canChooseNumberOne(game) ? 'Choose your number' : 'Open my career'}
           </button>
         </div>
       </section>
@@ -267,9 +278,9 @@ function ConstructorsTower({ game }: { game: GameState }) {
         <h2 id="tower-constructors">Constructors</h2>
       </div>
       {rows.map((row, i) => (
-        <Link key={row.id} to={`/game/teams/${row.id}`} className={`tower-row${isMine(game, null, row.id) ? ' mine' : ''}`}>
+        <Link key={row.id} to={`/game/teams/${row.id}`} className={`tower-row with-emblem${isMine(game, null, row.id) ? ' mine' : ''}`}>
           <span className="p">{i + 1}</span>
-          <span className="chip" style={{ background: teamColour(game, row.id) }} aria-hidden="true" />
+          <TeamEmblem game={game} teamId={row.id} />
           <span className="who">{game.teams[row.id]?.shortName ?? row.id}</span>
           <span className="pts">{row.points}</span>
         </Link>

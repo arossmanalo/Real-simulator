@@ -23,7 +23,7 @@ A season-and-career simulator rather than a driving game: the race is computed l
 ## Capabilities and Constraints
 - Vite, React 19, TypeScript strict, zustand, react-router. Pure simulation in `src/sim`, UI in `src/ui`.
 - Not deployed; runs on localhost. Must work from 360px phone width to desktop.
-- Uses real team and driver names from the season data. No official F1 logos, fonts or broadcast assets are available or to be copied.
+- Uses real team and driver names from the season data. No official F1 or team logos, fonts or broadcast assets ship with the app. Teams get original drawn emblems; the user may drop their own logo images into the git-ignored `src/assets/logos/` folder for their local copy.
 
 ## Brand Commitments
 - Name: Paddock.
@@ -31,7 +31,7 @@ A season-and-career simulator rather than a driving game: the race is computed l
 - Team colours from the season data are real identity material and must be used.
 
 ## Evidence on Hand
-Only the simulation's own data: seasons, teams and colours, drivers, results, standings, news. No photography or logos. Nothing marketing-like may be invented (no testimonials or claims).
+Only the simulation's own data: seasons, teams and colours, drivers, results, standings, news. No photography. Team emblems are original shapes drawn in code; real logos appear only if the user adds their own files locally. Nothing marketing-like may be invented (no testimonials or claims).
 
 ## Product Principles
 - The next thing to do is always obvious: continue the save, go to the weekend, answer the offers.

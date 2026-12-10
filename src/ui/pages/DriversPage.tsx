@@ -6,10 +6,12 @@ import { activeContracts } from '../../sim/entrants';
 import { ageInSeason, overall } from '../../sim/ratings';
 import { DRIVER_STAT_KEYS, type DriverStatus, type GameState } from '../../sim/types';
 import { DriverCell, TeamLink, TeamMark } from '../components/links';
+import { RaceNumber } from '../components/RaceNumber';
 import { StatBars } from '../components/StatBars';
 import { money, ordinal } from '../format';
 import { DRIVER_STAT_LABELS, STATUS_LABELS } from '../labels';
 import { useLiveryOverride } from '../livery';
+import { useRaceNumbers } from '../raceNumbers';
 import { useOpenGame } from '../store';
 
 function CareerTeam({ game, row }: { game: GameState; row: CareerRow }) {
@@ -71,6 +73,7 @@ export function DriversPage() {
     .filter((d) => d.status === status)
     .sort((a, b) => overall(b) - overall(a));
   const records = new Map(drivers.map((d) => [d.id, careerTotals(fullCareer(game, d))]));
+  const numberOf = useRaceNumbers(game);
 
   return (
     <>
@@ -92,6 +95,7 @@ export function DriversPage() {
           <table className="timing">
             <thead>
               <tr>
+                <th className="r">No</th>
                 <th>Driver</th>
                 <th>Team</th>
                 <th>Nat</th>
@@ -110,6 +114,9 @@ export function DriversPage() {
             <tbody>
               {drivers.map((d) => (
                 <tr key={d.id}>
+                  <td className="r">
+                    {status !== 'retired' && <RaceNumber game={game} number={numberOf(d.id)} teamId={teamOf(d.id)} />}
+                  </td>
                   <td>
                     <DriverCell game={game} id={d.id} teamId={teamOf(d.id)} />
                     {!d.isReal && <span className="faint"> · {isCustomDriver(d) ? 'custom' : 'gen'}</span>}
@@ -138,6 +145,7 @@ export function DriverPage() {
   const driver = game.drivers[id];
   const seatTeam = game.contracts.find((c) => c.driverId === id && c.startYear <= game.year && c.endYear >= game.year)?.teamId;
   useLiveryOverride(seatTeam ?? null);
+  const numberOf = useRaceNumbers(game);
   if (!driver) return <p className="empty">No driver with that id. <Link to="/game/drivers">All drivers</Link></p>;
 
   const contracts = game.contracts.filter((c) => c.driverId === id && c.endYear >= game.year && c.startYear <= c.endYear);
@@ -153,21 +161,25 @@ export function DriverPage() {
   return (
     <>
       <div className="page-head">
-        <div>
-          <h1>
-            {current && <TeamMark game={game} teamId={current.teamId} />}
-            {driver.firstName} {driver.lastName} <span className="faint code">{driver.code}</span>
-          </h1>
-          <p className="meta">
-            {STATUS_LABELS[driver.status]} · {driver.nationality} · age {ageInSeason(driver, game.year)}
-            {!driver.isReal && (isCustomDriver(driver) ? ' · custom driver' : ' · generated driver')}
-          </p>
-          {current && (
-            <p className="dim">
-              {current.role === 'race' ? 'Races for' : 'Reserve at'} <TeamLink game={game} id={current.teamId} /> until the end of{' '}
-              {current.endYear} · {money(current.salaryK)} a year
-            </p>
+        <div className="hero-head">
+          {driver.status !== 'retired' && (
+            <RaceNumber game={game} number={numberOf(driver.id)} teamId={seatTeam ?? null} size="hero" />
           )}
+          <div>
+            <h1>
+              {driver.firstName} {driver.lastName} <span className="faint code">{driver.code}</span>
+            </h1>
+            <p className="meta">
+              {STATUS_LABELS[driver.status]} · {driver.nationality} · age {ageInSeason(driver, game.year)}
+              {!driver.isReal && (isCustomDriver(driver) ? ' · custom driver' : ' · generated driver')}
+            </p>
+            {current && (
+              <p className="dim">
+                {current.role === 'race' ? 'Races for' : 'Reserve at'} <TeamLink game={game} id={current.teamId} /> until the end of{' '}
+                {current.endYear} · {money(current.salaryK)} a year
+              </p>
+            )}
+          </div>
         </div>
         <div className="statline">
           <div><p className="label">Overall</p><p className="value num">{overall(driver)}</p></div>

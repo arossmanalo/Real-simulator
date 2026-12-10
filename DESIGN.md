@@ -284,6 +284,12 @@ A broadcast caption: Broadcast White fill, Night Ground text, 15px condensed 700
 ### Livery block
 A solid livery field with 24px padding and `--team-ink` text: the home "situation" (the player's standing, stats and next action), the promotion alert and the title-clinch banner. Labels and dim text inside inherit the ink at 85% opacity. It has no border, radius or shadow.
 
+### Race numbers
+A driver's number is painted in their team's livery (`src/data/teamLiveries.ts`, keyed by team id and the season the look started): a base fill, a thick trim outline drawn under the fill, and an optional stripe cut with the rake. Flat only: no bevels, gradients, glows or shadows. Either the base or the trim reaches 3:1 on the ground. It sits small in the No column of timing tables and large beside the name on a driver page and in the career number picker.
+
+### Team emblems
+Each team has its own outline shape (no two teams on one grid share one) filled with its livery field, edged in its number trim and carrying a one- or two-letter monogram. The emblem always sits beside the team name and is hidden from screen readers. A logo image at `src/assets/logos/<team id>.svg|png|webp` replaces the drawn emblem; that folder is git-ignored and nothing in it is published.
+
 ### Stat bars
 A label, an 8px bar on the Hover track and a tabular value. Bars fill with `--team-text`; the best value in the set fills Broadcast White.
 
@@ -305,4 +311,4 @@ A label, an 8px bar on the Hover track and a tabular value. Bars fill with `--te
 - **Don't** add a shadow to anything that sits in the page flow.
 - **Don't** introduce a second slant angle or a skew transform.
 - **Don't** convey a team, a gain or a loss by colour alone.
-- **Don't** use official F1 logos, fonts or broadcast assets.
+- **Don't** ship official F1 or team logos, fonts or broadcast assets; real logos only ever come from the user's own git-ignored files.

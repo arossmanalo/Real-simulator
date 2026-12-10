@@ -33,8 +33,33 @@ function saveColour(state: GameState | null): string | null {
   return state.teams[homeTeamId(state) ?? '']?.colour ?? null;
 }
 
+/** Where the latest save stands, as the brand panel's big numeral: its next round and Grand Prix. */
+function SaveMark({ state }: { state: GameState }) {
+  const next = state.calendar[state.nextRound];
+  const done = !next;
+  return (
+    <div className="save-mark">
+      <p className="save-mark-round" aria-hidden="true">
+        {done ? String(state.year).slice(2) : String(next.round).padStart(2, '0')}
+      </p>
+      <p className="save-mark-label">
+        {done ? `${state.year} season complete` : `Round ${next.round} of ${state.calendar.length} · next up ${next.name}`}
+      </p>
+    </div>
+  );
+}
+
 /** Brand panel shared by the landing and new-game pages, in the given team's colours. */
-export function LandingFrame({ colour, children }: { colour: string | null; children: ReactNode }) {
+export function LandingFrame({
+  colour,
+  latest = null,
+  children,
+}: {
+  colour: string | null;
+  /** The save Continue would open; its progress fills the panel. */
+  latest?: GameState | null;
+  children: ReactNode;
+}) {
   const years = startableYears();
   const latestYear = years[years.length - 1] ?? 2026;
   // With nothing else to wear, the frame takes the colours of the newest season's favourite.
@@ -53,6 +78,7 @@ export function LandingFrame({ colour, children }: { colour: string | null; chil
             drifts away from real history.
           </p>
         </div>
+        {latest && <SaveMark state={latest} />}
         <p className="years">Real grids {years[0]}–{years[years.length - 1]}</p>
       </header>
       <main className="landing-body">{children}</main>
@@ -92,7 +118,7 @@ export function LandingPage() {
   const first = saves?.[0];
 
   return (
-    <LandingFrame colour={saveColour(latest)}>
+    <LandingFrame colour={saveColour(latest)} latest={latest}>
       {(problem || storeError) && <div className="notice" role="alert">{problem ?? storeError}</div>}
 
       {saves === null ? (

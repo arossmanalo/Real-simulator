@@ -15,6 +15,7 @@ import { CareerOffers } from '../components/CareerOffers';
 import { FeederPanel } from '../components/FeederPanel';
 import { NewsFeed } from '../components/NewsFeed';
 import { RaceCallsPanel } from '../components/RaceCallsPanel';
+import { RaceNumberPanel } from '../components/RaceNumberPanel';
 import { TeamLink } from '../components/links';
 import { StatBars } from '../components/StatBars';
 import { money, ordinal } from '../format';
@@ -59,6 +60,8 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
         <div><p className="label">Points</p><p className="value num">{points}</p></div>
         <div><p className="label">Career earnings</p><p className="value num">{earningsK > 0 ? money(earningsK) : '–'}</p></div>
       </div>
+
+      <RaceNumberPanel game={game} career={career} />
 
       <FeederPanel game={game} career={career} />
 

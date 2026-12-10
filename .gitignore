@@ -11,3 +11,5 @@ coverage
 .DS_Store
 *.log
 .claude/settings.local.json
+# Team logo images the user adds for their own copy; never published.
+src/assets/logos/

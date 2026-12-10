@@ -749,6 +749,78 @@ table.timing tr.mine td a {
   margin-right: var(--s-3);
 }
 
+/* A page about one driver or team leads with a numeral in its livery. */
+.hero-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4) var(--s-6);
+}
+
+.livery-numeral {
+  font-family: var(--font-display);
+  font-size: clamp(96px, 12vw, 168px);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.03em;
+  color: var(--team-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Race numbers and team emblems are drawn in the team's own colours. */
+.race-number {
+  display: inline-block;
+  width: auto;
+  height: 1.6em;
+  vertical-align: middle;
+  overflow: visible;
+}
+
+.race-number text,
+.team-emblem text {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+}
+
+.race-number text {
+  font-size: 96px;
+}
+
+.number-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4) var(--s-6);
+}
+
+.number-pick .race-number.hero {
+  height: 88px;
+}
+
+.race-number.hero {
+  height: clamp(96px, 12vw, 168px);
+}
+
+.team-emblem {
+  display: inline-block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+  object-fit: contain;
+}
+
+.team-emblem.sm {
+  margin-right: var(--s-2);
+}
+
+.team-emblem.lg {
+  width: 72px;
+  height: 72px;
+}
+
 .code {
   font-family: var(--font-display);
   font-weight: 700;
@@ -1189,6 +1261,14 @@ a.tower-row:hover {
   font-weight: 800;
 }
 
+.tower-row.with-emblem {
+  grid-template-columns: 2.2em 24px minmax(0, 1fr) auto;
+}
+
+.tower-row .team-emblem {
+  margin: 0;
+}
+
 .tower-row .chip {
   height: 24px;
 }
@@ -1264,7 +1344,7 @@ a.tower-row:hover {
   font-size: 34px;
 }
 
-.situation .button-row {
+.button-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-2);
@@ -1379,6 +1459,26 @@ a.tower-row:hover {
   margin-top: var(--s-6);
 }
 
+.landing-brand .save-mark-round {
+  margin-top: 0;
+  max-width: none;
+  font-family: var(--font-display);
+  font-size: clamp(120px, 16vw, 240px);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.landing-brand .save-mark-label {
+  margin-top: var(--s-3);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
 .landing-brand .years {
   font-family: var(--font-display);
   font-size: var(--text-xl);
@@ -1478,6 +1578,10 @@ button.primary.big {
     padding: var(--s-8) var(--s-4);
   }
 
+  .landing-brand .save-mark-round {
+    font-size: 96px;
+  }
+
   .landing-body {
     padding: var(--s-8) var(--s-4) var(--s-12);
   }
@@ -1502,6 +1606,7 @@ button.primary.big {
 
 fieldset.choice-step {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-3);
   border: 0;
   margin: 0;

@@ -1,7 +1,8 @@
 import { getTrack } from '../../data/tracks';
 import { carScore } from '../../sim/performance';
 import type { GameState, TrackWeights } from '../../sim/types';
-import { TeamLink, TeamMark } from './links';
+import { TeamLink } from './links';
+import { TeamEmblem } from './TeamEmblem';
 
 const WEIGHT_LABELS = {
   power: 'Engine power',
@@ -50,7 +51,7 @@ export function TrackProfile({ game, trackId }: { game: GameState; trackId: stri
             {fit.map(({ team, score }, i) => (
               <tr key={team.id}>
                 <td className="pos">{i + 1}</td>
-                <td><TeamMark game={game} teamId={team.id} /><TeamLink game={game} id={team.id} /></td>
+                <td><TeamEmblem game={game} teamId={team.id} /><TeamLink game={game} id={team.id} /></td>
                 <td className="r num">{score.toFixed(1)}</td>
               </tr>
             ))}

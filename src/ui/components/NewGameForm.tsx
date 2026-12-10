@@ -12,10 +12,12 @@ import {
 import { customDriverProblems } from '../../sim/customDriver';
 import { expectedPositions } from '../../sim/manager';
 import { createNewGame } from '../../sim/newGame';
+import { isAllowedNumber, MAX_NUMBER, MIN_NUMBER, takenNumbers } from '../../sim/numbers';
 import type { ModeSetup } from '../../sim/startGame';
 import type { GameMode } from '../../sim/types';
 import { ordinal } from '../format';
 import { useGame } from '../store';
+import { RaceNumber } from './RaceNumber';
 
 const MODE_LABELS: Record<GameMode, string> = {
   watch: 'Watch',
@@ -52,6 +54,8 @@ export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | n
   const [driver, setDriver] = useState({ firstName: '', lastName: '', nationality: '', age: 18 });
   const [talent, setTalent] = useState<TalentLevel>('strong');
   const [careerTeam, setCareerTeam] = useState('');
+  /** Blank lets the game pick a free number. */
+  const [raceNumber, setRaceNumber] = useState('');
   const navigate = useNavigate();
   const start = useGame((s) => s.start);
   const busy = useGame((s) => s.busy);
@@ -75,6 +79,18 @@ export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | n
   const chosenCareerTeam = careerTeam === 'junior' || careerTeams.some((t) => t.id === careerTeam) ? careerTeam : (careerTeams[0]?.id ?? 'junior');
 
   const careerAgeOk = Number.isInteger(driver.age) && driver.age >= CAREER_MIN_AGE && driver.age <= CAREER_MAX_AGE;
+  const taken = useMemo(() => takenNumbers(preview), [preview]);
+  const wantedNumber = raceNumber.trim() === '' ? undefined : Number(raceNumber);
+  const numberProblem =
+    wantedNumber === undefined
+      ? null
+      : !isAllowedNumber(wantedNumber, 'custom', year)
+        ? wantedNumber === 17
+          ? 'Number 17 is retired.'
+          : `Race number must be a whole number from ${MIN_NUMBER} to ${MAX_NUMBER}.`
+        : taken.has(wantedNumber)
+          ? `Number ${wantedNumber} belongs to another driver in ${year}.`
+          : null;
   const problems =
     mode !== 'career'
       ? []
@@ -82,6 +98,7 @@ export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | n
           ...customDriverProblems(rookieSpec({ ...driver, talent, startTeamId: null })).filter((p) => !p.startsWith('Age')),
           ...(careerAgeOk ? [] : [`Age must be a whole number from ${CAREER_MIN_AGE} to ${CAREER_MAX_AGE}.`]),
         ];
+  const blocked = problems.length > 0 || (mode === 'career' && numberProblem !== null);
 
   const setup = (): ModeSetup => {
     if (mode === 'manager') return { mode, managerName, teamId: chosenTeam };
@@ -95,6 +112,7 @@ export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | n
           age: driver.age,
           talent,
           startTeamId: chosenCareerTeam === 'junior' ? null : chosenCareerTeam,
+          number: wantedNumber,
         },
       };
     }
@@ -108,7 +126,7 @@ export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | n
       className="new-game"
       onSubmit={(event) => {
         event.preventDefault();
-        if (problems.length > 0) return;
+        if (blocked) return;
         void start({ startYear: year, seedText: seed, name: name.trim() || `${year} start` }, setup()).then(() => {
           if (useGame.getState().game) navigate(mode === 'watch' ? '/game' : '/game/hq');
         });
@@ -229,6 +247,31 @@ export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | n
               </select>
             </label>
           </div>
+          <div className="number-pick">
+            <label className="field">
+              <span>Race number ({MIN_NUMBER}–{MAX_NUMBER}, blank for any free one)</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={MIN_NUMBER}
+                max={MAX_NUMBER}
+                value={raceNumber}
+                onChange={(e) => setRaceNumber(e.target.value)}
+              />
+            </label>
+            {wantedNumber !== undefined && !numberProblem && (
+              <RaceNumber
+                game={preview}
+                number={wantedNumber}
+                teamId={chosenCareerTeam === 'junior' ? null : chosenCareerTeam}
+                size="hero"
+              />
+            )}
+          </div>
+          {numberProblem && <p className="loss" role="alert">{numberProblem}</p>}
+          <p className="faint">
+            Taken in {year}: {[...taken].sort((a, b) => a - b).join(', ')}. Number 1 is kept for the reigning champion.
+          </p>
           {problems.length > 0 && (driver.firstName || driver.lastName || driver.nationality) && (
             <ul className="dim">
               {problems.map((p) => <li key={p}>{p}</li>)}
@@ -238,7 +281,7 @@ export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | n
       )}
 
       <div>
-        <button className="primary big" type="submit" disabled={busy || problems.length > 0}>
+        <button className="primary big" type="submit" disabled={busy || blocked}>
           {busy ? 'Building the grid…' : `Start in ${year}`}
         </button>
       </div>
