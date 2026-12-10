@@ -15,6 +15,7 @@ import { ageInSeason, overall } from '../../sim/ratings';
 import { isSeasonComplete } from '../../sim/season';
 import { driverStandings } from '../../sim/standings';
 import { DRIVER_STAT_KEYS, type CareerState, type GameState, type TrainableStat } from '../../sim/types';
+import { CareerObjectives } from '../components/CareerObjectives';
 import { NewsFeed } from '../components/NewsFeed';
 import { RaceCallsPanel } from '../components/RaceCallsPanel';
 import { TeamLink } from '../components/links';
@@ -63,6 +64,11 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
         <div><p className="label">{game.year} position</p><p className="value num">{position > 0 && points > 0 ? ordinal(position) : '–'}</p></div>
         <div><p className="label">Points</p><p className="value num">{points}</p></div>
       </div>
+
+      <section>
+        <h2>Team objectives</h2>
+        <CareerObjectives game={game} career={career} />
+      </section>
 
       <section>
         <h2>Contract offers</h2>

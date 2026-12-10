@@ -139,6 +139,8 @@ export interface Contract {
   endYear: number;
   /** Yearly salary in whole thousands of USD. */
   salaryK: number;
+  /** The driver has priority over their teammate on strategy and new parts. */
+  numberOne?: boolean;
 }
 
 export interface TrackWeights {
@@ -407,6 +409,25 @@ export interface CareerOffer {
   replaces?: string;
 }
 
+export type ObjectiveKind = 'teammate' | 'points' | 'q3' | 'finishes';
+
+export interface CareerObjective {
+  kind: ObjectiveKind;
+  /** Head-to-head share for 'teammate' (0–1); a count of points, Q3 appearances or finishes otherwise. */
+  target: number;
+}
+
+/** What a team expects of the career driver for the rest of a season. */
+export interface CareerTargets {
+  teamId: string;
+  year: number;
+  /** Index of the first race the targets cover. */
+  fromRound: number;
+  /** Where the team expected to finish when it set the targets. */
+  expectedPosition: number;
+  objectives: CareerObjective[];
+}
+
 /** The player as one driver. */
 export interface CareerState {
   driverId: string;
@@ -421,6 +442,10 @@ export interface CareerState {
    * the round index from which they may ask again.
    */
   promotionCooldowns?: Record<string, number>;
+  /** The current team's objectives; null without a race seat. */
+  targets?: CareerTargets | null;
+  /** The current team's confidence in the driver, 0–100. */
+  confidence?: number;
 }
 
 export const SAVE_VERSION = 3;

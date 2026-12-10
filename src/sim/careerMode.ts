@@ -1,5 +1,6 @@
 import { GROWTH_PER_YEAR, SKILL_KEYS } from './aging';
 import { careerTotals, fullCareer } from './career';
+import { ownTeamOffer, setCareerTargets } from './careerObjectives';
 import { addCustomDriver, type CustomDriverSpec } from './customDriver';
 import { activeContracts } from './entrants';
 import { placeDriver } from './godMode';
@@ -80,6 +81,7 @@ export function startCareer(state: GameState, setup: CareerSetup, rng: Rng): Dri
   }
   state.mode = 'career';
   state.career = { driverId: driver.id, trainingFocus: null, offers: [] };
+  setCareerTargets(state);
   return driver;
 }
 
@@ -189,7 +191,7 @@ export function updateNextSeasonOffers(state: GameState, rng: Rng): void {
   const nextYear = state.year + 1;
   const name = driverName(state, driver.id);
 
-  const interested = nextSeasonInterest(state, driver, rng);
+  const interested = ownTeamOffer(state, career, nextSeasonInterest(state, driver, rng));
   const promotions = career.offers.filter((o) => o.replaces !== undefined);
   const standing = career.offers.filter((o) => o.replaces === undefined);
   const kept = standing.filter((o) => o.role === 'reserve' || interested.some((i) => i.teamId === o.teamId));
@@ -314,6 +316,7 @@ function acceptPromotion(state: GameState, career: CareerState, driver: Driver, 
   const contract = activeContracts(state, 'race').find((c) => c.driverId === driver.id);
   if (contract) contract.salaryK = offer.salaryK;
   career.offers = career.offers.filter((o) => o !== offer && o.replaces === undefined);
+  setCareerTargets(state);
   const swap = previous ? ` ${driverName(state, replaces)} takes the ${teamName(state, previous.teamId)} seat.` : '';
   addNews(
     state,

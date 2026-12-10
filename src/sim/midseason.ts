@@ -33,11 +33,11 @@ export function considerMidSeasonDrops(state: GameState, rng: Rng): void {
   const raceContracts = activeContracts(state, 'race');
 
   const playerTeam = managedTeamId(state);
-  // The career driver only moves when they accept an offer.
+  // The career driver's job depends on the team's confidence instead.
   const careerDriver = careerDriverId(state);
   for (const team of Object.values(state.teams)) {
     if (!team.active || team.id === playerTeam || droppedThisSeason(state, team.id)) continue;
-    for (const contract of raceContracts.filter((c) => c.teamId === team.id)) {
+    for (const contract of raceContracts.filter((c) => c.teamId === team.id && c.driverId !== careerDriver)) {
       const review = reviews.get(contract.driverId);
       const driver = state.drivers[contract.driverId];
       if (!review || !driver || review.races < MIN_RACES_BEFORE_DROP) continue;
@@ -47,21 +47,7 @@ export function considerMidSeasonDrops(state: GameState, rng: Rng): void {
       // Mid-season patience runs on raw results, whoever the teammate is.
       const ownValue = driverValue(driver, year, { ...review, expectedHeadToHead: 0.5 });
       const juniorTeam = juniorTeamOf(state, team);
-      const seatedIds = new Set(activeContracts(state, 'race').map((c) => c.driverId));
-      const reserveIds = new Set(activeContracts(state, 'reserve').filter((c) => c.teamId === team.id).map((c) => c.driverId));
-      const juniorTeamIds = new Set(
-        juniorTeam ? activeContracts(state, 'race').filter((c) => c.teamId === juniorTeam.id).map((c) => c.driverId) : [],
-      );
-      const options: Driver[] = Object.values(state.drivers).filter(
-        (d) =>
-          d.status !== 'retired' &&
-          d.status !== 'junior' &&
-          d.id !== careerDriver &&
-          (reserveIds.has(d.id) || juniorTeamIds.has(d.id) || (!seatedIds.has(d.id) && d.status === 'free')),
-      );
-      const replacement = options
-        .map((d) => ({ d, value: driverValue(d, year, reviews.get(d.id)) }))
-        .sort((a, b) => b.value - a.value)[0];
+      const replacement = bestReplacement(state, team, juniorTeam, reviews);
       if (!replacement || replacement.value < ownValue + 2) continue;
 
       swapDriver(state, team, driver, replacement.d, juniorTeam);
@@ -75,6 +61,53 @@ export function considerMidSeasonDrops(state: GameState, rng: Rng): void {
       break;
     }
   }
+}
+
+/**
+ * The best driver a team could bring in now: its reserve, a free agent, or
+ * a driver from its junior team. The career driver only moves by offer.
+ */
+function bestReplacement(
+  state: GameState,
+  team: Team,
+  juniorTeam: Team | undefined,
+  reviews: ReturnType<typeof reviewSeason>,
+): { d: Driver; value: number } | undefined {
+  const careerDriver = careerDriverId(state);
+  const seatedIds = new Set(activeContracts(state, 'race').map((c) => c.driverId));
+  const reserveIds = new Set(activeContracts(state, 'reserve').filter((c) => c.teamId === team.id).map((c) => c.driverId));
+  const juniorTeamIds = new Set(
+    juniorTeam ? activeContracts(state, 'race').filter((c) => c.teamId === juniorTeam.id).map((c) => c.driverId) : [],
+  );
+  const options: Driver[] = Object.values(state.drivers).filter(
+    (d) =>
+      d.status !== 'retired' &&
+      d.status !== 'junior' &&
+      d.id !== careerDriver &&
+      (reserveIds.has(d.id) || juniorTeamIds.has(d.id) || (!seatedIds.has(d.id) && d.status === 'free')),
+  );
+  return options
+    .map((d) => ({ d, value: driverValue(d, state.year, reviews.get(d.id)) }))
+    .sort((a, b) => b.value - a.value)[0];
+}
+
+/** A team that has lost faith in the career driver replaces them with its best option. */
+export function dropCareerDriver(state: GameState, teamId: string): void {
+  const team = state.teams[teamId];
+  const id = careerDriverId(state);
+  const driver = id ? state.drivers[id] : undefined;
+  if (!team || !driver) return;
+  const juniorTeam = juniorTeamOf(state, team);
+  const replacement = bestReplacement(state, team, juniorTeam, reviewSeason(state.results, state.drivers));
+  if (!replacement) return;
+  swapDriver(state, team, driver, replacement.d, juniorTeam);
+  addNews(
+    state,
+    'drop',
+    `${teamName(state, team.id)} drop ${driverName(state, driver.id)} after losing confidence in them. ${driverName(state, replacement.d.id)} takes the seat.`,
+    [driver.id, replacement.d.id],
+    [team.id],
+  );
 }
 
 function swapDriver(state: GameState, team: Team, out: Driver, incoming: Driver, juniorTeam: Team | undefined): void {

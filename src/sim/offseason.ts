@@ -1,6 +1,7 @@
 import { SEASONS, seasonDataFor } from '../data/seasons';
 import { ageAllDrivers } from './aging';
 import { applyTraining, mustAnswerOffers } from './careerMode';
+import { setCareerTargets } from './careerObjectives';
 import { evolveTeamsForNewSeason } from './development';
 import { endContract, refreshStatuses, retireDrivers, runDriverMarket, signReserves } from './market';
 import { makeJobOffers, reviewManagerSeason, setBoardTarget } from './manager';
@@ -98,6 +99,7 @@ export function startNextSeason(prev: GameState): GameState {
   state.nextRound = 0;
   state.weatherOverrides = {};
   setBoardTarget(state);
+  setCareerTargets(state);
   state.rngState = rng.state;
   return state;
 }
