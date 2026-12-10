@@ -397,8 +397,14 @@ export interface ManagerState {
 export interface CareerOffer {
   teamId: string;
   role: ContractRole;
+  /** Seasons covered: from next season, or after this one for a mid-season move. */
   years: number;
   salaryK: number;
+  /**
+   * A mid-season promotion: the race driver this seat is taken from straight
+   * away. Absent for a deal that starts next season.
+   */
+  replaces?: string;
 }
 
 /** The player as one driver. */

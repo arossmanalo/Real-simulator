@@ -1,5 +1,5 @@
 import { getTrack } from '../data/tracks';
-import { generateCareerOffers } from './careerMode';
+import { considerCareerPromotion, generateCareerOffers } from './careerMode';
 import { developCarsAfterWeekend } from './development';
 import { currentEntrants } from './entrants';
 import { considerMidSeasonDrops } from './midseason';
@@ -81,6 +81,7 @@ function closeWeekend(state: GameState, weekend: WeekendInProgress, round: Calen
   }
   developCarsAfterWeekend(state, rng);
   considerMidSeasonDrops(state, rng);
+  considerCareerPromotion(state, rng);
   if (isSeasonComplete(state)) generateCareerOffers(state, rng);
 }
 
@@ -161,6 +162,24 @@ export function playNextWeekend(prev: GameState): GameState {
 export function playRestOfSeason(prev: GameState): GameState {
   let state = prev;
   while (!isSeasonComplete(state)) state = playNextWeekend(state);
+  return state;
+}
+
+/** True when a mid-season offer is waiting for the career driver's answer. */
+export function hasPendingPromotion(state: GameState): boolean {
+  return state.mode === 'career' && (state.career?.offers.some((o) => o.replaces !== undefined) ?? false);
+}
+
+/**
+ * Plays the rest of the season, but stops after a weekend that brings the
+ * career driver a mid-season offer, so the player can answer before it lapses.
+ */
+export function playUntilDecision(prev: GameState): GameState {
+  let state = prev;
+  while (!isSeasonComplete(state)) {
+    state = playNextWeekend(state);
+    if (hasPendingPromotion(state)) break;
+  }
   return state;
 }
 

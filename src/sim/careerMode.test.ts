@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { SKILL_KEYS } from './aging';
-import { acceptCareerOffer, applyTraining, careerStartingTeams, rookieSpec, setTrainingFocus, TALENT_POTENTIAL } from './careerMode';
+import { acceptCareerOffer, applyTraining, careerStartingTeams, considerCareerPromotion, rookieSpec, setTrainingFocus, TALENT_POTENTIAL } from './careerMode';
 import { activeContracts } from './entrants';
 import { startNextSeason } from './offseason';
 import { overall } from './ratings';
-import { playRestOfSeason } from './season';
+import { Rng } from './rng';
+import { playNextWeekend, playRestOfSeason, playUntilDecision } from './season';
 import { createNewGame } from './newGame';
 import { startGame } from './startGame';
 import type { GameState } from './types';
@@ -136,4 +137,77 @@ describe('career mode', () => {
     applyTraining(state);
     expect(driver.stats.pace).toBe(driver.hidden.potential + 4);
   });
+
+  /** Plays weekends until the career driver holds a mid-season promotion offer, or the season ends. */
+  function untilPromotionOffer(state: GameState): GameState {
+    let current = state;
+    while (current.nextRound < current.calendar.length) {
+      current = playNextWeekend(current);
+      if (current.career?.offers.some((o) => o.replaces !== undefined)) return current;
+    }
+    return current;
+  }
+
+  function starAtCadillac(seed: string): GameState {
+    const state = structuredClone(careerGame('cadillac', 'prodigy', seed));
+    const driver = state.drivers[state.career?.driverId ?? ''];
+    if (!driver) throw new Error('Driver missing');
+    for (const key of SKILL_KEYS) driver.stats[key] = 97;
+    return state;
+  }
+
+  it('offers a star at a backmarker a better seat during the season', () => {
+    const state = untilPromotionOffer(starAtCadillac('promo'));
+    const offer = state.career?.offers.find((o) => o.replaces !== undefined);
+    expect(offer, 'a mid-season offer').toBeDefined();
+    expect(state.nextRound).toBeLessThan(state.calendar.length);
+    expect(offer?.teamId).not.toBe('cadillac');
+  }, 30_000);
+
+  it('moves the driver at once when they accept, and the dropped driver takes their old seat', () => {
+    const state = structuredClone(untilPromotionOffer(starAtCadillac('promo')));
+    const id = state.career?.driverId ?? '';
+    const index = state.career?.offers.findIndex((o) => o.replaces !== undefined) ?? -1;
+    const offer = state.career?.offers[index];
+    if (!offer?.replaces) throw new Error('No mid-season offer to accept');
+    const replaced = offer.replaces;
+    acceptCareerOffer(state, index);
+    const seats = activeContracts(state, 'race');
+    expect(seats.find((c) => c.driverId === id)?.teamId).toBe(offer.teamId);
+    expect(seats.find((c) => c.driverId === replaced)?.teamId).toBe('cadillac');
+    const next = playNextWeekend(state);
+    const race = next.results[next.results.length - 1]?.race.entries ?? [];
+    expect(race.find((e) => e.driverId === id)?.teamId).toBe(offer.teamId);
+  }, 30_000);
+
+  it('lets an unanswered mid-season offer lapse after the next race', () => {
+    const state = structuredClone(untilPromotionOffer(starAtCadillac('promo')));
+    if (!state.career) throw new Error('No career');
+    state.career.offers.push({ teamId: 'ferrari', role: 'race', years: 2, salaryK: 5000 });
+    // Too late in the season for a new promotion, so only the lapse rule acts.
+    state.nextRound = state.calendar.length - 2;
+    considerCareerPromotion(state, new Rng(1));
+    expect(state.career.offers).toEqual([{ teamId: 'ferrari', role: 'race', years: 2, salaryK: 5000 }]);
+  }, 30_000);
+
+  it('stops running the season when a mid-season offer arrives', () => {
+    const state = playUntilDecision(starAtCadillac('promo'));
+    expect(state.nextRound).toBeLessThan(state.calendar.length);
+    expect(state.career?.offers.some((o) => o.replaces !== undefined)).toBe(true);
+  }, 30_000);
+
+  it('never puts a free-agent career driver into a seat without an accepted offer', () => {
+    for (const seed of ['a', 'b']) {
+      let state = structuredClone(careerGame(null, 'prodigy', seed));
+      const id = state.career?.driverId ?? '';
+      const driver = state.drivers[id];
+      if (!driver) throw new Error('Driver missing');
+      for (const key of SKILL_KEYS) driver.stats[key] = 95;
+      driver.status = 'free';
+      while (state.nextRound < state.calendar.length) {
+        state = playNextWeekend(state);
+        expect(activeContracts(state, 'race').some((c) => c.driverId === id), `seed ${seed}`).toBe(false);
+      }
+    }
+  }, 30_000);
 });

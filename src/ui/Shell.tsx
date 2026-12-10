@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { signedForNextSeason } from '../sim/manager';
-import { isSeasonComplete, nextSession } from '../sim/season';
+import { hasPendingPromotion, isSeasonComplete, nextSession } from '../sim/season';
 import { sessionLabel } from './sessions';
 import { rememberedSaveId, useGame } from './store';
 
@@ -83,7 +83,17 @@ export function Shell() {
                 >
                   {busy ? 'Simulating…' : 'Simulate weekend'}
                 </button>
-                <button disabled={busy} onClick={() => void playSeason()}>Run rest of season</button>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    void playSeason().then(() => {
+                      const after = useGame.getState().game;
+                      if (after && hasPendingPromotion(after)) navigate('/game/hq');
+                    })
+                  }
+                >
+                  Run rest of season
+                </button>
               </>
             )}
             <button
@@ -99,7 +109,12 @@ export function Shell() {
         </div>
         <nav className="shell-nav" aria-label="Game sections">
           {game.mode !== 'watch' && (
-            <NavLink to="/game/hq">{game.mode === 'manager' ? 'Team HQ' : 'My career'}</NavLink>
+            <NavLink to="/game/hq">
+              {game.mode === 'manager' ? 'Team HQ' : 'My career'}
+              {(game.mode === 'manager' ? (game.manager?.offers.length ?? 0) : (game.career?.offers.length ?? 0)) > 0 && (
+                <span className="nav-flag"> · offer</span>
+              )}
+            </NavLink>
           )}
           {NAV.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end}>{item.label}</NavLink>

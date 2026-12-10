@@ -624,6 +624,10 @@ table.timing tr.mine td:first-child {
   flex-basis: 100%;
 }
 
+.nav-flag {
+  color: var(--accent);
+}
+
 .race-calls summary {
   cursor: pointer;
   color: var(--text-dim);

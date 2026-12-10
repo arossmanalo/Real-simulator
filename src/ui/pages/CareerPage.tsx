@@ -3,6 +3,7 @@ import {
   acceptCareerOffer,
   ALL_ROUND_SKILLS,
   declineCareerOffers,
+  PROMOTION_FROM_ROUND,
   setTrainingFocus,
   TRAINING_GAIN,
   TRAINING_HEADROOM,
@@ -65,7 +66,7 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
         <h2>Contract offers</h2>
         {career.offers.length === 0 ? (
           <p className="dim" style={{ maxWidth: '70ch' }}>
-            {!done && 'Teams with a seat open make their offers after the last race. They pick from everyone available, so results this season matter. A bigger team may also try to buy you out of a running contract.'}
+            {!done && `From round ${PROMOTION_FROM_ROUND}, a better team whose driver is struggling may call you up mid-season if you are outperforming them; with a race seat, you need to be beating your teammate to be noticed. Teams with a seat open for next season make their offers after the last race.`}
             {done && nextDeal && `No better team made an offer. You stay with ${game.teams[nextDeal.teamId]?.name ?? nextDeal.teamId} in ${nextYear}.`}
             {done && !nextDeal && 'No team made an offer. Without a deal for next season the driver market decides where you go, if anywhere.'}
             {!done && nextDeal && ` You are signed for ${nextYear} with ${game.teams[nextDeal.teamId]?.name ?? nextDeal.teamId}.`}
@@ -74,24 +75,40 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
           <>
             <div className="table-wrap">
               <table className="timing">
-                <thead><tr><th>Team</th><th>Role</th><th className="r">Years</th><th className="r">Salary</th><th /></tr></thead>
+                <thead><tr><th>Team</th><th>Role</th><th>Starts</th><th>Covers</th><th className="r">Salary</th><th /></tr></thead>
                 <tbody>
-                  {career.offers.map((o, i) => (
-                    <tr key={`${o.teamId}-${o.role}`}>
-                      <td><TeamLink game={game} id={o.teamId} /></td>
-                      <td>{o.role === 'race' ? 'Race seat' : 'Reserve'}</td>
-                      <td className="r">{o.years}</td>
-                      <td className="r">{money(o.salaryK)}</td>
-                      <td className="r">
-                        <button className="primary" disabled={busy} onClick={() => void act((d) => acceptCareerOffer(d, i))}>Sign</button>
-                      </td>
-                    </tr>
-                  ))}
+                  {career.offers.map((o, i) => {
+                    const now = o.replaces !== undefined;
+                    const replaced = o.replaces ? game.drivers[o.replaces] : undefined;
+                    return (
+                      <tr key={`${o.teamId}-${o.role}-${o.replaces ?? 'next'}`}>
+                        <td><TeamLink game={game} id={o.teamId} /></td>
+                        <td>
+                          {o.role === 'race' ? 'Race seat' : 'Reserve'}
+                          {replaced && <span className="dim">, replacing {replaced.firstName} {replaced.lastName}</span>}
+                        </td>
+                        <td>{now ? 'Next race' : nextYear}</td>
+                        <td>{now ? `Rest of ${game.year} + ${o.years} season${o.years === 1 ? '' : 's'}` : `${o.years} season${o.years === 1 ? '' : 's'}`}</td>
+                        <td className="r">{money(o.salaryK)}</td>
+                        <td className="r">
+                          <button
+                            className="primary"
+                            disabled={busy || (now && game.weekend !== null)}
+                            onClick={() => void act((d) => acceptCareerOffer(d, i))}
+                          >
+                            {now ? 'Move now' : 'Sign'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
             <p className="faint" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--s-2)' }}>
-              Signing replaces any deal you have for {nextYear}.{' '}
+              {career.offers.some((o) => o.replaces !== undefined)
+                ? 'A mid-season offer lapses after the next race. Moving ends your current deal; the driver you replace takes your old seat.'
+                : `Signing replaces any deal you have for ${nextYear}.`}{' '}
               <button className="ghost" onClick={() => void act((d) => declineCareerOffers(d))}>Turn them all down</button>
             </p>
           </>

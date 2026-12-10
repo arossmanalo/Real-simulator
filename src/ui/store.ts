@@ -5,7 +5,7 @@ import { startNextSeason } from '../sim/offseason';
 import {
   isSeasonComplete,
   playNextWeekend,
-  playRestOfSeason,
+  playUntilDecision,
   revealWatchedSession,
   runNextSession,
   skipNextSession,
@@ -133,7 +133,7 @@ export const useGame = create<GameStore>((set, get) => {
     runSession: (watch) => run((s) => runNextSession(s, { watch })),
     skipSession: () => run((s) => skipNextSession(s)),
     revealSession: () => run((s) => revealWatchedSession(s)),
-    playSeason: () => run((s) => playRestOfSeason(s)),
+    playSeason: () => run((s) => playUntilDecision(s)),
     nextSeason: () => run((s) => startNextSeason(s)),
 
     edit: (description, apply) =>

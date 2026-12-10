@@ -1,6 +1,7 @@
 import { GROWTH_PER_YEAR, SKILL_KEYS } from './aging';
 import { addCustomDriver, type CustomDriverSpec } from './customDriver';
 import { activeContracts } from './entrants';
+import { placeDriver } from './godMode';
 import { expectedPositions } from './manager';
 import { endContract, signContract } from './market';
 import { salaryFor } from './newGame';
@@ -175,12 +176,116 @@ export function generateCareerOffers(state: GameState, rng: Rng): void {
   }
 }
 
-/** Signs the chosen offer for next season, ending any other deal that covers it. */
+/** Teams judge this season's form only after this many races. */
+export const PROMOTION_FROM_ROUND = 4;
+/** Chance per weekend that an interested team actually calls. */
+const PROMOTION_CHANCE = 0.25;
+/** How much better than the incumbent the career driver must look. */
+const PROMOTION_MARGIN = 3;
+/** An incumbent is only replaced while losing the teammate battle this badly. */
+const INCUMBENT_HEAD_TO_HEAD = 0.3;
+/** A career driver with a race seat must be beating their teammate this often to get noticed. */
+const STANDOUT_HEAD_TO_HEAD = 0.6;
+/** Rating points this season's teammate battle is worth, from all lost to all won. */
+const FORM_WEIGHT = 12;
+
+/**
+ * After each weekend in mid-season, a team whose race driver is struggling
+ * may offer the career driver that seat straight away, if the career driver
+ * is clearly the better option on this season's form. Teams only call when
+ * the move is a step up: any team for a driver without a race seat, a more
+ * attractive team for one who has one. An unanswered offer lapses after the
+ * next race.
+ */
+export function considerCareerPromotion(state: GameState, rng: Rng): void {
+  const career = state.career;
+  const id = careerDriverId(state);
+  const driver = id ? state.drivers[id] : undefined;
+  if (!career || !driver || driver.status === 'retired') return;
+  career.offers = career.offers.filter((o) => o.replaces === undefined);
+
+  const roundsLeft = state.calendar.length - state.nextRound;
+  if (state.nextRound < PROMOTION_FROM_ROUND || roundsLeft < 3) return;
+  if (ageInSeason(driver, state.year) < 18) return;
+
+  const reviews = reviewSeason(state.results, state.drivers);
+  // A team mid-season needs results now: current ability and this season's
+  // teammate battle count, future potential does not.
+  const formValue = (d: Driver) => {
+    const review = reviews.get(d.id);
+    const form = review && review.races >= PROMOTION_FROM_ROUND ? (review.headToHead - 0.5) * FORM_WEIGHT : 0;
+    return overall(d) + form;
+  };
+  const raceContracts = activeContracts(state, 'race');
+  const ownSeat = raceContracts.find((c) => c.driverId === driver.id);
+  const ownReview = reviews.get(driver.id);
+  if (ownSeat && (!ownReview || ownReview.races < PROMOTION_FROM_ROUND || ownReview.headToHead < STANDOUT_HEAD_TO_HEAD)) return;
+  const ownTeam = ownSeat ? state.teams[ownSeat.teamId] : undefined;
+  const floor = ownTeam ? teamDesirability(ownTeam, state) + 5 : -Infinity;
+  const value = formValue(driver);
+
+  const chances: { team: Team; replaces: Driver; appeal: number }[] = [];
+  for (const team of Object.values(state.teams)) {
+    if (!team.active || team.id === ownSeat?.teamId) continue;
+    const appeal = teamDesirability(team, state);
+    if (appeal <= floor) continue;
+    for (const contract of raceContracts.filter((c) => c.teamId === team.id)) {
+      const incumbent = state.drivers[contract.driverId];
+      const review = reviews.get(contract.driverId);
+      if (!incumbent || !review || review.races < PROMOTION_FROM_ROUND) continue;
+      if (review.headToHead > INCUMBENT_HEAD_TO_HEAD) continue;
+      if (value < formValue(incumbent) + PROMOTION_MARGIN) continue;
+      chances.push({ team, replaces: incumbent, appeal });
+    }
+  }
+  const best = chances.sort((a, b) => b.appeal - a.appeal)[0];
+  if (!best || !rng.chance(PROMOTION_CHANCE)) return;
+
+  const salaryK = Math.round(salaryFor(driver) * (0.9 + best.appeal / 250));
+  career.offers.push({ teamId: best.team.id, role: 'race', years: 1, salaryK, replaces: best.replaces.id });
+  addNews(
+    state,
+    'contract',
+    `${teamName(state, best.team.id)} want ${driverName(state, driver.id)} to replace ${driverName(state, best.replaces.id)} from the next race.`,
+    [driver.id, best.replaces.id],
+    [best.team.id],
+  );
+}
+
+/** Takes a mid-season promotion: the driver races for the new team from the next round. */
+function acceptPromotion(state: GameState, career: CareerState, driver: Driver, offer: CareerOffer, replaces: string): void {
+  if (state.weekend) throw new Error('Finish the current weekend before changing teams');
+  if (state.nextRound >= state.calendar.length) throw new Error('The season is over; that offer has lapsed');
+  const seat = activeContracts(state, 'race').find((c) => c.teamId === offer.teamId && c.driverId === replaces);
+  if (!seat) throw new Error('That seat is no longer free to take');
+  const previous = activeContracts(state, 'race').find((c) => c.driverId === driver.id);
+  placeDriver(state, driver.id, offer.teamId, replaces, offer.years);
+  const contract = activeContracts(state, 'race').find((c) => c.driverId === driver.id);
+  if (contract) contract.salaryK = offer.salaryK;
+  career.offers = career.offers.filter((o) => o !== offer && o.replaces === undefined);
+  const swap = previous ? ` ${driverName(state, replaces)} takes the ${teamName(state, previous.teamId)} seat.` : '';
+  addNews(
+    state,
+    'transfer',
+    `${driverName(state, driver.id)} is promoted to ${teamName(state, offer.teamId)} for the rest of ${state.year}, replacing ${driverName(state, replaces)}.${swap}`,
+    [driver.id, replaces],
+    [offer.teamId],
+  );
+}
+
+/**
+ * Takes the chosen offer: a mid-season promotion moves the driver now; any
+ * other offer is a deal from next season, ending any deal that covers it.
+ */
 export function acceptCareerOffer(state: GameState, index: number): void {
   const career = requireCareer(state);
   const offer = career.offers[index];
   const driver = state.drivers[career.driverId];
   if (!offer || !driver) throw new Error('That offer is no longer on the table');
+  if (offer.replaces !== undefined) {
+    acceptPromotion(state, career, driver, offer, offer.replaces);
+    return;
+  }
   const nextYear = state.year + 1;
   for (const c of state.contracts) {
     if (c.driverId === driver.id && c.endYear >= nextYear) endContract(c, nextYear);
