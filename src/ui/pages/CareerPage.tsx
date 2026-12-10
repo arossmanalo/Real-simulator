@@ -12,6 +12,7 @@ import { driverStandings } from '../../sim/standings';
 import { DRIVER_STAT_KEYS, type CareerState, type GameState, type TrainableStat } from '../../sim/types';
 import { CareerObjectives } from '../components/CareerObjectives';
 import { CareerOffers } from '../components/CareerOffers';
+import { FeederPanel } from '../components/FeederPanel';
 import { NewsFeed } from '../components/NewsFeed';
 import { RaceCallsPanel } from '../components/RaceCallsPanel';
 import { TeamLink } from '../components/links';
@@ -33,6 +34,7 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
   const standings = driverStandings(game.results);
   const position = standings.findIndex((r) => r.id === driver.id) + 1;
   const points = standings.find((r) => r.id === driver.id)?.points ?? 0;
+  const earningsK = careerEarningsK(game, driver.id);
   const latest = game.news.filter((n) => n.driverIds.includes(driver.id)).slice(-6).reverse();
 
   return (
@@ -55,8 +57,10 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
         <div><p className="label">Ceiling</p><p className="value num">{driver.hidden.potential}</p></div>
         <div><p className="label">{game.year} position</p><p className="value num">{position > 0 && points > 0 ? ordinal(position) : '–'}</p></div>
         <div><p className="label">Points</p><p className="value num">{points}</p></div>
-        <div><p className="label">Career earnings</p><p className="value num">{money(careerEarningsK(game, driver.id))}</p></div>
+        <div><p className="label">Career earnings</p><p className="value num">{earningsK > 0 ? money(earningsK) : '–'}</p></div>
       </div>
+
+      <FeederPanel game={game} career={career} />
 
       <section>
         <h2>Team objectives</h2>

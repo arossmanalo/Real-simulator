@@ -3,6 +3,7 @@ import { learnFromWeekend } from './aging';
 import { considerCareerPromotion, updateNextSeasonOffers } from './careerMode';
 import { reviewCareerSeason, updateCareerStanding } from './careerObjectives';
 import { developCarsAfterWeekend } from './development';
+import { runFeederRound } from './feeder';
 import { currentEntrants } from './entrants';
 import { considerMidSeasonDrops } from './midseason';
 import { addNews, driverName, teamName } from './news';
@@ -82,6 +83,7 @@ function closeWeekend(state: GameState, weekend: WeekendInProgress, round: Calen
     );
   }
   learnFromWeekend(state, result, rng);
+  runFeederRound(state, state.nextRound - 1, rng);
   developCarsAfterWeekend(state, rng);
   considerMidSeasonDrops(state, rng);
   updateCareerStanding(state, result, rng);

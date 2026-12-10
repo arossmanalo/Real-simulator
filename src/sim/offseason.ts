@@ -2,6 +2,7 @@ import { SEASONS, seasonDataFor } from '../data/seasons';
 import { ageAllDrivers } from './aging';
 import { applyTraining, mustAnswerOffers } from './careerMode';
 import { setCareerTargets } from './careerObjectives';
+import { closeFeederSeason, enterFeederSeries } from './feeder';
 import { evolveTeamsForNewSeason } from './development';
 import { endContract, refreshStatuses, retireDrivers, runDriverMarket, signReserves } from './market';
 import { makeJobOffers, reviewManagerSeason, setBoardTarget } from './manager';
@@ -66,6 +67,7 @@ export function startNextSeason(prev: GameState): GameState {
   // Winter news is stamped one past the final round, so it sorts after the last race.
   state.nextRound = state.calendar.length + 1;
 
+  closeFeederSeason(state);
   const summary = summariseSeason(state);
   state.history.push(summary);
   recordCareers(state, summary);
@@ -100,6 +102,7 @@ export function startNextSeason(prev: GameState): GameState {
   state.weatherOverrides = {};
   setBoardTarget(state);
   setCareerTargets(state);
+  enterFeederSeries(state, rng);
   state.rngState = rng.state;
   return state;
 }

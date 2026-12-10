@@ -1,6 +1,7 @@
 import { GROWTH_PER_YEAR, SKILL_KEYS } from './aging';
 import { careerTotals, fullCareer } from './career';
 import { ownTeamOffer, setCareerTargets } from './careerObjectives';
+import { canRaceInF1, enterFeederSeries, feederReputation } from './feeder';
 import { addCustomDriver, type CustomDriverSpec } from './customDriver';
 import { activeContracts } from './entrants';
 import { placeDriver } from './godMode';
@@ -82,6 +83,7 @@ export function startCareer(state: GameState, setup: CareerSetup, rng: Rng): Dri
   state.mode = 'career';
   state.career = { driverId: driver.id, trainingFocus: null, offers: [] };
   setCareerTargets(state);
+  enterFeederSeries(state, rng);
   return driver;
 }
 
@@ -143,7 +145,9 @@ export function summerBreakRound(state: GameState): number {
  * contract.
  */
 function nextSeasonInterest(state: GameState, driver: Driver, rng: Rng): CareerOffer[] {
+  if (!state.career || !canRaceInF1(state, true)) return [];
   const nextYear = state.year + 1;
+  const reputation = feederReputation(state, state.career);
   const reviews = reviewSeason(state.results, state.drivers);
   const raceNext = contractsCovering(state, nextYear, 'race');
   const ownNext = raceNext.find((c) => c.driverId === driver.id) ?? null;
@@ -152,7 +156,8 @@ function nextSeasonInterest(state: GameState, driver: Driver, rng: Rng): CareerO
     (d) => d.status !== 'retired' && ageInSeason(d, nextYear) >= 18 && (!seatedNext.has(d.id) || d.id === driver.id),
   );
   const raceTeam = (d: Driver) => reviews.get(d.id)?.teamId ?? null;
-  const valueTo = (team: Team, d: Driver) => driverValue(d, nextYear, reviews.get(d.id)) + (raceTeam(d) === team.id ? 3 : 0);
+  const valueTo = (team: Team, d: Driver) =>
+    driverValue(d, nextYear, reviews.get(d.id)) + (raceTeam(d) === team.id ? 3 : 0) + (d.id === driver.id ? reputation : 0);
   const ownTeam = ownNext ? state.teams[ownNext.teamId] : undefined;
   const ownDesirability = ownTeam ? teamDesirability(ownTeam, state) : 0;
 
@@ -256,7 +261,7 @@ export function considerCareerPromotion(state: GameState, rng: Rng): void {
 
   const roundsLeft = state.calendar.length - state.nextRound;
   if (state.nextRound < PROMOTION_FROM_ROUND || roundsLeft < 3) return;
-  if (ageInSeason(driver, state.year) < 18) return;
+  if (ageInSeason(driver, state.year) < 18 || !canRaceInF1(state, false)) return;
 
   const reviews = reviewSeason(state.results, state.drivers);
   // A team mid-season needs results now: current ability and this season's

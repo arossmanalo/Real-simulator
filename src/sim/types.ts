@@ -436,6 +436,35 @@ export interface CareerTargets {
   objectives: CareerObjective[];
 }
 
+export type FeederSeries = 'f3' | 'f2';
+
+/** One car in a feeder series. */
+export interface FeederEntrant {
+  id: string;
+  name: string;
+  /** A driver in the save; absent for a series regular who exists only in the series. */
+  driverId?: string;
+  /** A series regular's rating; drivers in the save race on their current overall. */
+  rating: number;
+  points: number;
+}
+
+/** The feeder season the career driver is racing. */
+export interface FeederSeason {
+  series: FeederSeries;
+  year: number;
+  entrants: FeederEntrant[];
+  /** The career driver's finishing position each round; 0 for a retirement. */
+  results: number[];
+}
+
+export interface FeederRecord {
+  series: FeederSeries;
+  year: number;
+  position: number;
+  points: number;
+}
+
 /** The player as one driver. */
 export interface CareerState {
   driverId: string;
@@ -454,6 +483,10 @@ export interface CareerState {
   targets?: CareerTargets | null;
   /** The current team's confidence in the driver, 0–100. */
   confidence?: number;
+  /** The feeder season under way; null when not racing in one. */
+  feeder?: FeederSeason | null;
+  /** Final standings of past feeder seasons. */
+  feederHistory?: FeederRecord[];
 }
 
 export const SAVE_VERSION = 3;

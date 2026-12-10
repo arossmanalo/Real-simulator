@@ -197,7 +197,7 @@ export function NewGameForm() {
                 {careerTeams.map((t) => (
                   <option key={t.id} value={t.id}>Race seat at {t.name}</option>
                 ))}
-                <option value="junior">Junior: wait for a team to call</option>
+                <option value="junior">Junior: race in F3 or F2 and earn a superlicence</option>
               </select>
             </label>
           </div>
