@@ -23,7 +23,9 @@ export function currentEntrants(state: GameState): Entrant[] {
       if (!driver) throw new Error(`Contract ${contract.id} names unknown driver ${contract.driverId}`);
       const controlled = team.id === playerTeam || driver.id === playerDriver;
       const call = controlled ? state.raceCalls[driver.id] : undefined;
-      entrants.push(call ? { driver, team, engine, call } : { driver, team, engine });
+      const entrant: Entrant = call ? { driver, team, engine, call } : { driver, team, engine };
+      if (contract.numberOne) entrant.numberOne = true;
+      entrants.push(entrant);
     }
   }
   return entrants;

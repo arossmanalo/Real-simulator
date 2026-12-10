@@ -11,7 +11,12 @@ export interface Entrant {
   engine: EngineSupplier;
   /** The player's instructions for this car; AI cars race to the default plan. */
   call?: RaceCall;
+  /** The driver has number-one status: priority on strategy and new parts. */
+  numberOne?: boolean;
 }
+
+/** Number-one status, in the driver score that sets lap times. */
+export const NUMBER_ONE_BONUS = 0.8;
 
 export const SETUP_SD = 1.3;
 
@@ -40,5 +45,6 @@ export function entrantDriverScore(
   weather: Weather,
   form: WeekendForm,
 ): number {
-  return driverScore(entrant.driver.stats, session, weather) + (form.driver[entrant.driver.id] ?? 0);
+  const priority = entrant.numberOne ? NUMBER_ONE_BONUS : 0;
+  return driverScore(entrant.driver.stats, session, weather) + (form.driver[entrant.driver.id] ?? 0) + priority;
 }

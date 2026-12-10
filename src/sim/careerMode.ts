@@ -161,7 +161,9 @@ function nextSeasonInterest(state: GameState, driver: Driver, rng: Rng): CareerO
     if (!team.active || team.id === ownNext?.teamId) continue;
     const open = 2 - raceNext.filter((c) => c.teamId === team.id).length;
     if (open <= 0) continue;
-    if (ownNext && teamDesirability(team, state) < ownDesirability + 15) continue;
+    // A release clause lets a team that is only somewhat better buy the driver out.
+    const margin = ownNext?.releaseClause ? 5 : 15;
+    if (ownNext && teamDesirability(team, state) < ownDesirability + margin) continue;
     const ranked = [...pool].sort((a, b) => valueTo(team, b) - valueTo(team, a));
     const rank = ranked.findIndex((d) => d.id === driver.id);
     if (rank < 0 || rank >= open + 1) continue;
@@ -305,6 +307,13 @@ function snubPromotion(state: GameState, career: CareerState, teamId: string): v
   career.promotionCooldowns = { ...career.promotionCooldowns, [teamId]: state.nextRound + PROMOTION_COOLDOWN_RACES };
 }
 
+/** Writes the offer's agreed terms into the signed contract. */
+function signTerms(contract: Contract, offer: CareerOffer): void {
+  contract.salaryK = offer.salaryK;
+  if (offer.numberOne) contract.numberOne = true;
+  if (offer.releaseClause) contract.releaseClause = true;
+}
+
 /** Takes a mid-season promotion: the driver races for the new team from the next round. */
 function acceptPromotion(state: GameState, career: CareerState, driver: Driver, offer: CareerOffer, replaces: string): void {
   if (state.weekend) throw new Error('Finish the current weekend before changing teams');
@@ -314,7 +323,7 @@ function acceptPromotion(state: GameState, career: CareerState, driver: Driver, 
   const previous = activeContracts(state, 'race').find((c) => c.driverId === driver.id);
   placeDriver(state, driver.id, offer.teamId, replaces, offer.years);
   const contract = activeContracts(state, 'race').find((c) => c.driverId === driver.id);
-  if (contract) contract.salaryK = offer.salaryK;
+  if (contract) signTerms(contract, offer);
   career.offers = career.offers.filter((o) => o !== offer && o.replaces === undefined);
   setCareerTargets(state);
   const swap = previous ? ` ${driverName(state, replaces)} takes the ${teamName(state, previous.teamId)} seat.` : '';
@@ -345,7 +354,7 @@ export function acceptCareerOffer(state: GameState, index: number): void {
     if (c.driverId === driver.id && c.endYear >= nextYear) endContract(c, nextYear);
   }
   const contract = signContract(state, driver, offer.teamId, offer.role, nextYear, nextYear + offer.years - 1);
-  contract.salaryK = offer.salaryK;
+  signTerms(contract, offer);
   career.offers = [];
   const role = offer.role === 'race' ? 'race driver' : 'reserve driver';
   addNews(state, 'transfer', `${driverName(state, driver.id)} signs for ${teamName(state, offer.teamId)} as ${role} from ${nextYear} (${offer.years}-year deal).`, [driver.id], [offer.teamId]);

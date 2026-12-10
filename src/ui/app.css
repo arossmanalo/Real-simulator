@@ -290,6 +290,30 @@ input[type='number'] {
   color: var(--text-dim);
 }
 
+.negotiation {
+  display: grid;
+  gap: var(--s-3);
+  max-width: 520px;
+  margin-top: var(--s-4);
+  padding-left: var(--s-4);
+  border-left: 2px solid var(--line-strong);
+}
+
+.negotiation input[type='number'] {
+  width: 8em;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
 .segmented {
   display: inline-flex;
   max-width: 100%;

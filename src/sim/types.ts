@@ -141,6 +141,8 @@ export interface Contract {
   salaryK: number;
   /** The driver has priority over their teammate on strategy and new parts. */
   numberOne?: boolean;
+  /** A better team may buy the driver out of this deal. */
+  releaseClause?: boolean;
 }
 
 export interface TrackWeights {
@@ -407,6 +409,12 @@ export interface CareerOffer {
    * away. Absent for a deal that starts next season.
    */
   replaces?: string;
+  /** Number-one status over the teammate, if agreed in talks. */
+  numberOne?: boolean;
+  /** A release clause, if agreed in talks. */
+  releaseClause?: boolean;
+  /** Counter-offers already put to the team. */
+  talks?: number;
 }
 
 export type ObjectiveKind = 'teammate' | 'points' | 'q3' | 'finishes';
