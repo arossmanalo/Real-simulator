@@ -1840,14 +1840,28 @@ button.primary.big {
     align-content: start;
   }
 
+  /* On a phone the brand is a band, so the latest save and Continue are on the first screen. */
   .landing-brand {
     position: static;
     height: auto;
-    padding: var(--s-8) var(--s-4);
+    flex-direction: row;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-4);
+    padding: var(--s-4);
   }
 
-  .landing-brand .save-mark-round {
-    font-size: 96px;
+  .landing-brand .wordmark {
+    font-size: 44px;
+  }
+
+  .landing-brand > div > p,
+  .landing-brand .save-mark {
+    display: none;
+  }
+
+  .landing-brand .years {
+    font-size: var(--text-md);
   }
 
   .landing-body {
