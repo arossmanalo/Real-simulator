@@ -412,8 +412,10 @@ export interface CareerState {
   driverId: string;
   /** Skill the driver works on over the winter; null spreads training evenly. */
   trainingFocus: TrainableStat | null;
-  /** Offers for next season, open once the current season is over. */
+  /** Offers on the table: mid-season promotions and deals for next season. */
   offers: CareerOffer[];
+  /** Teams whose offer for next season was turned down this season; they do not call again. */
+  declined?: string[];
 }
 
 export const SAVE_VERSION = 3;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SKILL_KEYS } from './aging';
-import { acceptCareerOffer, applyTraining, careerStartingTeams, considerCareerPromotion, rookieSpec, setTrainingFocus, TALENT_POTENTIAL } from './careerMode';
+import { acceptCareerOffer, applyTraining, careerStartingTeams, considerCareerPromotion, declineCareerOffer, summerBreakRound, rookieSpec, setTrainingFocus, TALENT_POTENTIAL } from './careerMode';
 import { activeContracts } from './entrants';
 import { startNextSeason } from './offseason';
 import { overall } from './ratings';
@@ -209,5 +209,61 @@ describe('career mode', () => {
         expect(activeContracts(state, 'race').some((c) => c.driverId === id), `seed ${seed}`).toBe(false);
       }
     }
+  }, 30_000);
+
+  it('opens talks for next season at the summer break, not before', () => {
+    let state = starAtCadillac('summer');
+    const firstOfferRound: number[] = [];
+    while (state.nextRound < state.calendar.length) {
+      state = playNextWeekend(state);
+      const nextSeason = state.career?.offers.some((o) => o.replaces === undefined && o.role === 'race') ?? false;
+      if (nextSeason) firstOfferRound.push(state.nextRound);
+      // Answer nothing and keep the star at Cadillac, so talks keep running.
+      if (state.career) state.career.offers = state.career.offers.filter((o) => o.replaces === undefined);
+    }
+    expect(firstOfferRound.length).toBeGreaterThan(0);
+    expect(summerBreakRound(state)).toBeGreaterThan(state.calendar.length / 2);
+    expect(Math.min(...firstOfferRound)).toBeGreaterThanOrEqual(summerBreakRound(state));
+    expect(Math.min(...firstOfferRound)).toBeLessThan(state.calendar.length);
+  }, 30_000);
+
+  it('signs a next-season offer taken mid-season and keeps racing for the current team until then', () => {
+    let state = starAtCadillac('summer');
+    let index = -1;
+    while (state.nextRound < state.calendar.length && index < 0) {
+      state = playNextWeekend(state);
+      if (state.career) state.career.offers = state.career.offers.filter((o) => o.replaces === undefined);
+      index = state.career?.offers.findIndex((o) => o.role === 'race') ?? -1;
+    }
+    const draft = structuredClone(state);
+    const offer = draft.career?.offers[index];
+    if (!offer) throw new Error('No next-season offer arrived');
+    expect(draft.nextRound).toBeLessThan(draft.calendar.length);
+    acceptCareerOffer(draft, index);
+    const id = draft.career?.driverId ?? '';
+    expect(activeContracts(draft, 'race').find((c) => c.driverId === id)?.teamId).toBe('cadillac');
+    const next = startNextSeason(playRestOfSeason(draft));
+    expect(activeContracts(next, 'race').find((c) => c.driverId === id)?.teamId).toBe(offer.teamId);
+  }, 30_000);
+
+  it('does not hear again this season from a team whose next-season offer was declined', () => {
+    let state = starAtCadillac('summer');
+    let declinedTeam: string | null = null;
+    while (state.nextRound < state.calendar.length) {
+      state = structuredClone(playNextWeekend(state));
+      const career = state.career;
+      if (!career) throw new Error('No career');
+      career.offers = career.offers.filter((o) => o.replaces === undefined);
+      if (declinedTeam) {
+        expect(career.offers.some((o) => o.teamId === declinedTeam)).toBe(false);
+        continue;
+      }
+      const index = career.offers.findIndex((o) => o.role === 'race');
+      const offer = career.offers[index];
+      if (!offer) continue;
+      declinedTeam = offer.teamId;
+      declineCareerOffer(state, index);
+    }
+    expect(declinedTeam).not.toBeNull();
   }, 30_000);
 });

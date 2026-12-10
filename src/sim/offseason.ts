@@ -82,7 +82,10 @@ export function startNextSeason(prev: GameState): GameState {
   evolveTeamsForNewSeason(state, nextYear, rng);
   ageAllDrivers(state, nextYear, rng);
   applyTraining(state);
-  if (state.career) state.career.offers = [];
+  if (state.career) {
+    state.career.offers = [];
+    state.career.declined = [];
+  }
   pruneJuniors(state, nextYear);
   addNewTalent(state, nextYear, rng);
   refreshStatuses(state, nextYear);

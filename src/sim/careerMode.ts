@@ -123,17 +123,23 @@ function contractsCovering(state: GameState, year: number, role: Contract['role'
   return state.contracts.filter((c) => c.startYear <= year && c.endYear >= year && c.role === role);
 }
 
+/** Share of the calendar raced before the summer break, when talks for next season open. */
+const SUMMER_BREAK_SHARE = 0.58;
+/** Chance per weekend that an interested team makes its offer before the season ends. */
+const OFFER_CHANCE = 0.35;
+
+/** First round after which teams talk to the career driver about next season. */
+export function summerBreakRound(state: GameState): number {
+  return Math.round(state.calendar.length * SUMMER_BREAK_SHARE);
+}
+
 /**
- * Teams with a race seat open for next season look at everyone available
- * and offer the player's driver a seat if they rank among the team's top
- * picks. A better team may also try to buy the driver out of a running
- * contract. Teams that are not interested do not call.
+ * Teams with a race seat open for next season that want the career driver:
+ * they rank the driver among their top picks from everyone available. A
+ * clearly better team may also want to buy the driver out of a running
+ * contract.
  */
-export function generateCareerOffers(state: GameState, rng: Rng): void {
-  const career = state.career;
-  const id = careerDriverId(state);
-  const driver = id ? state.drivers[id] : undefined;
-  if (!career || !driver || driver.status === 'retired') return;
+function nextSeasonInterest(state: GameState, driver: Driver, rng: Rng): CareerOffer[] {
   const nextYear = state.year + 1;
   const reviews = reviewSeason(state.results, state.drivers);
   const raceNext = contractsCovering(state, nextYear, 'race');
@@ -149,7 +155,7 @@ export function generateCareerOffers(state: GameState, rng: Rng): void {
 
   const offers: CareerOffer[] = [];
   for (const team of Object.values(state.teams)) {
-    if (!team.active) continue;
+    if (!team.active || team.id === ownNext?.teamId) continue;
     const open = 2 - raceNext.filter((c) => c.teamId === team.id).length;
     if (open <= 0) continue;
     if (ownNext && teamDesirability(team, state) < ownDesirability + 15) continue;
@@ -161,19 +167,55 @@ export function generateCareerOffers(state: GameState, rng: Rng): void {
     const salaryK = Math.round(salaryFor(driver) * (0.9 + teamDesirability(team, state) / 250));
     offers.push({ teamId: team.id, role: 'race', years, salaryK });
   }
+  return offers;
+}
 
-  if (!ownNext && offers.length < 2) {
+/**
+ * From the summer break, talks for next season run after every weekend.
+ * Interested teams call one by one over the second half of the season;
+ * any still interested at the final race call then. A team whose interest
+ * fades, because the driver's form dropped or someone better came free,
+ * withdraws its offer. A driver left without a race offer at the end
+ * hears from the best team with a reserve seat open.
+ */
+export function updateNextSeasonOffers(state: GameState, rng: Rng): void {
+  const career = state.career;
+  const id = careerDriverId(state);
+  const driver = id ? state.drivers[id] : undefined;
+  if (!career || !driver || driver.status === 'retired') return;
+  if (state.nextRound < summerBreakRound(state)) return;
+  const final = state.nextRound >= state.calendar.length;
+  const nextYear = state.year + 1;
+  const name = driverName(state, driver.id);
+
+  const interested = nextSeasonInterest(state, driver, rng);
+  const promotions = career.offers.filter((o) => o.replaces !== undefined);
+  const standing = career.offers.filter((o) => o.replaces === undefined);
+  const kept = standing.filter((o) => o.role === 'reserve' || interested.some((i) => i.teamId === o.teamId));
+  for (const o of standing.filter((o) => !kept.includes(o))) {
+    addNews(state, 'contract', `${teamName(state, o.teamId)} withdraw their ${nextYear} offer to ${name}.`, [driver.id], [o.teamId]);
+  }
+  const declined = new Set(career.declined ?? []);
+  const added = interested.filter(
+    (i) => !declined.has(i.teamId) && !kept.some((k) => k.teamId === i.teamId) && (final || rng.chance(OFFER_CHANCE)),
+  );
+  for (const o of added) {
+    addNews(state, 'contract', `${teamName(state, o.teamId)} offer ${name} a race seat for ${nextYear} (${o.years}-year deal).`, [driver.id], [o.teamId]);
+  }
+  const offers = [...kept, ...added];
+
+  const signedNext = contractsCovering(state, nextYear, 'race').some((c) => c.driverId === driver.id);
+  const raceOffers = offers.filter((o) => o.role === 'race').length;
+  if (final && !signedNext && raceOffers < 2 && !offers.some((o) => o.role === 'reserve')) {
     const reserveTeam = Object.values(state.teams)
       .filter((t) => t.active && !contractsCovering(state, nextYear, 'reserve').some((c) => c.teamId === t.id))
       .sort((a, b) => teamDesirability(b, state) - teamDesirability(a, state))[0];
     if (reserveTeam && !offers.some((o) => o.teamId === reserveTeam.id)) {
       offers.push({ teamId: reserveTeam.id, role: 'reserve', years: 1, salaryK: 300 });
+      addNews(state, 'contract', `${teamName(state, reserveTeam.id)} offer ${name} a reserve role for ${nextYear}.`, [driver.id], [reserveTeam.id]);
     }
   }
-  career.offers = offers;
-  if (offers.length > 0) {
-    addNews(state, 'contract', `${driverName(state, driver.id)} has ${offers.length} offer${offers.length === 1 ? '' : 's'} for ${nextYear}.`, [driver.id]);
-  }
+  career.offers = [...promotions, ...offers];
 }
 
 /** Teams judge this season's form only after this many races. */
@@ -297,6 +339,11 @@ export function acceptCareerOffer(state: GameState, index: number): void {
   addNews(state, 'transfer', `${driverName(state, driver.id)} signs for ${teamName(state, offer.teamId)} as ${role} from ${nextYear} (${offer.years}-year deal).`, [driver.id], [offer.teamId]);
 }
 
-export function declineCareerOffers(state: GameState): void {
-  requireCareer(state).offers = [];
+/** Turns an offer down. A team turned down for next season does not call again this year. */
+export function declineCareerOffer(state: GameState, index: number): void {
+  const career = requireCareer(state);
+  const offer = career.offers[index];
+  if (!offer) throw new Error('That offer is no longer on the table');
+  career.offers = career.offers.filter((o) => o !== offer);
+  if (offer.replaces === undefined) career.declined = [...(career.declined ?? []), offer.teamId];
 }

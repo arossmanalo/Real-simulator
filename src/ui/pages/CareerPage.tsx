@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom';
 import {
   acceptCareerOffer,
   ALL_ROUND_SKILLS,
-  declineCareerOffers,
+  declineCareerOffer,
   PROMOTION_FROM_ROUND,
+  summerBreakRound,
   setTrainingFocus,
   TRAINING_GAIN,
   TRAINING_HEADROOM,
@@ -66,9 +67,9 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
         <h2>Contract offers</h2>
         {career.offers.length === 0 ? (
           <p className="dim" style={{ maxWidth: '70ch' }}>
-            {!done && `From round ${PROMOTION_FROM_ROUND}, a better team whose driver is struggling may call you up mid-season if you are outperforming them; with a race seat, you need to be beating your teammate to be noticed. Teams with a seat open for next season make their offers after the last race.`}
-            {done && nextDeal && `No better team made an offer. You stay with ${game.teams[nextDeal.teamId]?.name ?? nextDeal.teamId} in ${nextYear}.`}
-            {done && !nextDeal && 'No team made an offer. Without a deal for next season the driver market decides where you go, if anywhere.'}
+            {!done && `From round ${PROMOTION_FROM_ROUND}, a better team whose driver is struggling may call you up mid-season if you are outperforming them; with a race seat, you need to be beating your teammate to be noticed. From the summer break (after round ${summerBreakRound(game)}), teams with a seat open for next season start making offers, and may withdraw them if your form drops.`}
+            {done && nextDeal && `No offers on the table. You stay with ${game.teams[nextDeal.teamId]?.name ?? nextDeal.teamId} in ${nextYear}.`}
+            {done && !nextDeal && 'No offers on the table. Without a deal for next season the driver market decides where you go, if anywhere.'}
             {!done && nextDeal && ` You are signed for ${nextYear} with ${game.teams[nextDeal.teamId]?.name ?? nextDeal.teamId}.`}
           </p>
         ) : (
@@ -97,6 +98,9 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
                             onClick={() => void act((d) => acceptCareerOffer(d, i))}
                           >
                             {now ? 'Move now' : 'Sign'}
+                          </button>{' '}
+                          <button className="ghost" disabled={busy} onClick={() => void act((d) => declineCareerOffer(d, i))}>
+                            Decline
                           </button>
                         </td>
                       </tr>
@@ -108,8 +112,7 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
             <p className="faint" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--s-2)' }}>
               {career.offers.some((o) => o.replaces !== undefined)
                 ? 'A mid-season offer lapses after the next race. Moving ends your current deal; the driver you replace takes your old seat.'
-                : `Signing replaces any deal you have for ${nextYear}.`}{' '}
-              <button className="ghost" onClick={() => void act((d) => declineCareerOffers(d))}>Turn them all down</button>
+                : `Signing replaces any deal you have for ${nextYear}. A team you decline does not call again this season.`}
             </p>
           </>
         )}
