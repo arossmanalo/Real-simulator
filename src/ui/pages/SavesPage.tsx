@@ -2,7 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { deleteSave, exportSave, listSaves, loadSave, parseSaveFile, type SaveMeta } from '../../storage/saves';
 import { NewGameForm } from '../components/NewGameForm';
+import type { GameMode } from '../../sim/types';
 import { useGame } from '../store';
+
+const MODE_NAMES: Record<GameMode, string> = {
+  watch: 'Watch',
+  manager: 'Team manager',
+  career: 'Career',
+};
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -79,6 +86,7 @@ export function SavesPage() {
               <thead>
                 <tr>
                   <th>Save</th>
+                  <th>Mode</th>
                   <th>Started</th>
                   <th>Now</th>
                   <th>Last played</th>
@@ -89,6 +97,7 @@ export function SavesPage() {
                 {saves.map((s) => (
                   <tr key={s.id}>
                     <td>{s.name}</td>
+                    <td className="dim">{MODE_NAMES[s.mode]}</td>
                     <td>{s.startYear}</td>
                     <td>{s.year}, round {Math.min(s.round + 1, s.rounds)}/{s.rounds}</td>
                     <td className="dim">{new Date(s.updatedAt).toLocaleString()}</td>

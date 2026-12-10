@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import { SAVE_VERSION, type GameState } from '../sim/types';
+import { SAVE_VERSION, type GameMode, type GameState } from '../sim/types';
 
 export interface SaveMeta {
   id: string;
@@ -9,10 +9,14 @@ export interface SaveMeta {
   round: number;
   rounds: number;
   updatedAt: string;
+  mode: GameMode;
 }
 
+/** Saves stored before game modes have no mode in their summary. */
+type StoredMeta = Omit<SaveMeta, 'mode'> & { mode?: GameMode };
+
 interface SaveRecord {
-  meta: SaveMeta;
+  meta: StoredMeta;
   state: GameState;
 }
 
@@ -41,12 +45,15 @@ export function metaFor(state: GameState, updatedAt: string): SaveMeta {
     round: state.nextRound,
     rounds: state.calendar.length,
     updatedAt,
+    mode: state.mode,
   };
 }
 
 export async function listSaves(): Promise<SaveMeta[]> {
   const records = await (await db()).getAll('saves');
-  return records.map((r) => r.meta).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return records
+    .map((r): SaveMeta => ({ ...r.meta, mode: r.meta.mode ?? 'watch' }))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function loadSave(id: string): Promise<GameState | null> {
