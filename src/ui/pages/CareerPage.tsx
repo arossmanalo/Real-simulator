@@ -37,6 +37,14 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
   const points = standings.find((r) => r.id === driver.id)?.points ?? 0;
   const earningsK = careerEarningsK(game, driver.id);
   const latest = game.news.filter((n) => n.driverIds.includes(driver.id)).slice(-6).reverse();
+  const offers = (
+    <section>
+      <h2>Contract offers</h2>
+      <CareerOffers game={game} career={career} />
+    </section>
+  );
+  // An offer waiting for an answer is the most urgent thing here, so it goes first.
+  const offersFirst = career.offers.length > 0;
 
   return (
     <div className="stack">
@@ -51,6 +59,8 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
           </p>
         </div>
       </header>
+
+      {offersFirst && offers}
 
       <div className="statline">
         <div><p className="label">Age</p><p className="value num">{ageInSeason(driver, game.year)}</p></div>
@@ -70,10 +80,7 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
         <CareerObjectives game={game} career={career} />
       </section>
 
-      <section>
-        <h2>Contract offers</h2>
-        <CareerOffers game={game} career={career} />
-      </section>
+      {!offersFirst && offers}
 
       {latest.length > 0 && (
         <section>

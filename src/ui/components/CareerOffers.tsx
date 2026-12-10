@@ -16,11 +16,14 @@ import {
 } from '../../sim/careerNegotiation';
 import { activeContracts } from '../../sim/entrants';
 import { isSeasonComplete } from '../../sim/season';
+import { constructorStandings } from '../../sim/standings';
 import type { CareerOffer, CareerState, Contract, GameState } from '../../sim/types';
-import { money } from '../format';
+import { money, ordinal } from '../format';
+import { liveryFor, liveryStyle } from '../livery';
 import { useGame } from '../store';
 import { ConfirmDialog } from './ConfirmDialog';
 import { TeamLink } from './links';
+import { TeamEmblem } from './TeamEmblem';
 
 function seasons(n: number): string {
   return `${n} season${n === 1 ? '' : 's'}`;
@@ -42,6 +45,28 @@ function offerText(game: GameState, offer: CareerOffer): string {
   const from = offer.replaces !== undefined ? `from the next race, then ${seasons(offer.years)}` : `${seasons(offer.years)} from ${game.year + 1}`;
   const extras = clauses(offer);
   return `${role}, ${from}, ${money(offer.salaryK)} a season${extras === '–' ? '' : `, ${extras}`}`;
+}
+
+/** Where the offering team stands and what the move does to your pay. */
+function stakesText(game: GameState, offer: CareerOffer, deal: Contract | undefined): string {
+  const table = constructorStandings(game.results);
+  const place = (teamId: string) => {
+    const index = table.findIndex((row) => row.id === teamId);
+    return index >= 0 ? ordinal(index + 1) : null;
+  };
+  const parts: string[] = [];
+  const theirs = place(offer.teamId);
+  if (theirs) {
+    const team = game.teams[offer.teamId]?.shortName ?? offer.teamId;
+    const yours = deal ? place(deal.teamId) : null;
+    const yourTeam = deal ? game.teams[deal.teamId]?.shortName ?? deal.teamId : '';
+    parts.push(`${team} are ${theirs} in the constructors' championship${yours ? ` (${yourTeam} ${yours})` : ''}`);
+  }
+  if (deal) {
+    const change = offer.salaryK - deal.salaryK;
+    parts.push(change === 0 ? 'the same pay as now' : `${change > 0 ? '+' : '−'}${money(Math.abs(change))} a season on your pay`);
+  }
+  return parts.length > 0 ? `${parts.join(', ')}.` : '';
 }
 
 interface Decision {
@@ -75,6 +100,8 @@ function DecisionDialog({ game, career, decision, onClose }: {
     title = now ? `Move to ${team} now?` : `Sign for ${team}?`;
     confirmLabel = now ? `Move to ${team}` : `Sign for ${team}`;
     lines.push(`Their offer: ${offerText(game, offer)}.`);
+    const stakes = stakesText(game, offer, now ? current : nextDeal);
+    if (stakes) lines.push(stakes);
     if (now) {
       if (current) {
         lines.push(`Your deal now: ${dealText(game, current)}. It ends when you move.`);
@@ -199,77 +226,91 @@ export function CareerOffers({ game, career }: { game: GameState; career: Career
 
   return (
     <>
-      <div className="table-wrap">
-        <table className="timing">
-          <thead>
-            <tr><th>Team</th><th>Role</th><th>Starts</th><th>Covers</th><th className="r">Salary</th><th>Clauses</th><th /></tr>
-          </thead>
-          <tbody>
-            {career.offers.map((o, i) => {
-              const now = o.replaces !== undefined;
-              const replaced = o.replaces ? game.drivers[o.replaces] : undefined;
-              const key = `${o.teamId}-${o.role}-${o.replaces ?? 'next'}`;
-              return (
-                <tr key={key}>
-                  <td><TeamLink game={game} id={o.teamId} /></td>
-                  <td>
+      <ul className="offers">
+        {career.offers.map((o, i) => {
+          const now = o.replaces !== undefined;
+          const replaced = o.replaces ? game.drivers[o.replaces] : undefined;
+          const key = `${o.teamId}-${o.role}-${o.replaces ?? 'next'}`;
+          const midWeekend = now && game.weekend !== null;
+          const extras = clauses(o);
+          return (
+            <li key={key} className="offer" style={liveryStyle(liveryFor(game.teams[o.teamId]?.colour))}>
+              <div className="offer-head">
+                <TeamEmblem game={game} teamId={o.teamId} />
+                <h3><TeamLink game={game} id={o.teamId} /></h3>
+              </div>
+              <dl className="offer-terms">
+                <div>
+                  <dt>Role</dt>
+                  <dd>
                     {o.role === 'race' ? 'Race seat' : 'Reserve'}
-                    {replaced && <span className="dim">, replacing {replaced.firstName} {replaced.lastName}</span>}
-                  </td>
-                  <td>{now ? 'Next race' : nextYear}</td>
-                  <td>{now ? `Rest of ${game.year} + ${seasons(o.years)}` : seasons(o.years)}</td>
-                  <td className="r num">{money(o.salaryK)}</td>
-                  <td className="dim">{clauses(o)}</td>
-                  <td className="r nowrap">
-                    <button
-                      className="primary"
-                      disabled={busy || (now && game.weekend !== null)}
-                      onClick={() => {
-                        setTalking(null);
-                        setDecision({ index: i, take: true });
-                      }}
-                    >
-                      {now ? 'Move now' : 'Sign'}
-                    </button>{' '}
-                    <button
-                      disabled={busy}
-                      aria-expanded={talking === i}
-                      onClick={() => {
-                        setResult(null);
-                        setTalking(talking === i ? null : i);
-                      }}
-                    >
-                      Negotiate
-                    </button>{' '}
-                    <button
-                      className="ghost"
-                      disabled={busy}
-                      onClick={() => {
-                        setTalking(null);
-                        setDecision({ index: i, take: false });
-                      }}
-                    >
-                      Decline
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    {replaced && `, replacing ${replaced.firstName} ${replaced.lastName}`}
+                  </dd>
+                </div>
+                <div><dt>Starts</dt><dd>{now ? 'Next race' : nextYear}</dd></div>
+                <div><dt>Covers</dt><dd>{now ? `Rest of ${game.year} + ${seasons(o.years)}` : seasons(o.years)}</dd></div>
+                <div><dt>Salary</dt><dd className="num">{money(o.salaryK)} a season</dd></div>
+                {extras !== '–' && <div><dt>Clauses</dt><dd>{extras}</dd></div>}
+              </dl>
+              <div className="button-row">
+                <button
+                  className="primary"
+                  disabled={busy || midWeekend}
+                  aria-describedby={midWeekend ? `${key}-why` : undefined}
+                  onClick={() => {
+                    setTalking(null);
+                    setDecision({ index: i, take: true });
+                  }}
+                >
+                  {now ? 'Move now' : 'Sign'}
+                </button>
+                <button
+                  disabled={busy}
+                  aria-expanded={talking === i}
+                  onClick={() => {
+                    setResult(null);
+                    setTalking(talking === i ? null : i);
+                  }}
+                >
+                  Negotiate
+                </button>
+                <button
+                  className="ghost"
+                  disabled={busy}
+                  onClick={() => {
+                    setTalking(null);
+                    setDecision({ index: i, take: false });
+                  }}
+                >
+                  Turn down
+                </button>
+              </div>
+              {midWeekend && (
+                <p id={`${key}-why`} className="dim">
+                  You can only move between weekends, so this offer lapses when the current weekend ends.
+                </p>
+              )}
+              {talking === i && result && (
+                <p role="status" className={result.outcome === 'walked' ? 'loss' : ''}>{result.message}</p>
+              )}
+              {talking === i && (
+                <NegotiationForm
+                  key={`${i}-${o.talks ?? 0}`}
+                  offer={o}
+                  index={i}
+                  onDone={(r) => {
+                    setResult(r);
+                    if (r?.outcome === 'walked') setTalking(null);
+                  }}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
       <DecisionDialog game={game} career={career} decision={decision} onClose={() => setDecision(null)} />
-      {result && <p role="status" className={result.outcome === 'walked' ? 'loss' : ''} style={{ marginTop: 'var(--s-2)' }}>{result.message}</p>}
-      {talking !== null && career.offers[talking] && (
-        <NegotiationForm
-          key={`${talking}-${career.offers[talking]?.talks ?? 0}`}
-          offer={career.offers[talking]}
-          index={talking}
-          onDone={(r) => {
-            setResult(r);
-            if (r?.outcome === 'walked') setTalking(null);
-          }}
-        />
+      {talking === null && result && (
+        <p role="status" className={result.outcome === 'walked' ? 'loss' : ''} style={{ marginTop: 'var(--s-2)' }}>{result.message}</p>
       )}
       <p className="faint" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--s-2)', maxWidth: '70ch' }}>
         {career.offers.some((o) => o.replaces !== undefined)

@@ -638,6 +638,52 @@ input[type='number'] {
   color: var(--text-dim);
 }
 
+/* Each contract offer: the team's colour along the top, terms as label and value, actions that wrap. */
+.offers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-8);
+}
+
+.offer {
+  display: grid;
+  gap: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 4px solid var(--team);
+}
+
+.offer-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.offer-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-8);
+  margin: 0;
+}
+
+.offer-terms dt {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.offer-terms dd {
+  margin: 0;
+}
+
+.offer .negotiation {
+  margin-top: 0;
+}
+
 .negotiation {
   display: grid;
   gap: var(--s-4);
