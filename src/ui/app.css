@@ -1337,6 +1337,8 @@ table.timing tr.battling td {
   width: 100%;
   max-width: 220px;
   height: auto;
+  /* Tall circuits (Montreal, Baku) would otherwise push everything below them off the screen. */
+  max-height: 200px;
 }
 
 .circuit-outline path {
@@ -1385,13 +1387,6 @@ table.timing tr.battling td {
   .next-actions {
     display: none;
   }
-}
-
-.next-race .track-detail {
-  grid-column: 1 / -1;
-  margin-top: var(--s-6);
-  padding-top: var(--s-6);
-  border-top: 1px solid var(--line);
 }
 
 .tower {
@@ -1583,6 +1578,7 @@ a.tower-row:hover {
 
   .circuit-outline {
     max-width: 140px;
+    max-height: 120px;
   }
 }
 

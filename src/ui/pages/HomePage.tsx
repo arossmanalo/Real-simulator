@@ -13,7 +13,6 @@ import { DriverLink, teamColour } from '../components/links';
 import { NewsFeed } from '../components/NewsFeed';
 import { TeamEmblem } from '../components/TeamEmblem';
 import { TitleClinch } from '../components/TitleClinch';
-import { TrackProfile } from '../components/TrackProfile';
 import { ordinal } from '../format';
 import { isMine } from '../player';
 import { sessionLabel } from '../sessions';
@@ -110,9 +109,6 @@ function NextRace({ game }: { game: GameState }) {
             {busy ? 'Simulating…' : 'Simulate weekend'}
           </button>
         </div>
-      </div>
-      <div className="track-detail">
-        <TrackProfile game={game} trackId={next.trackId} />
       </div>
     </section>
   );
@@ -289,7 +285,11 @@ function ConstructorsTower({ game }: { game: GameState }) {
   );
 }
 
-/** The in-game home: what is next, where you stand, and what just happened. */
+/**
+ * The in-game home: what is next and where you stand, then the drivers'
+ * tower, then what just happened. On a wide screen the towers sit in the
+ * right column; on a narrow one the drivers' tower comes before the news.
+ */
 export function HomePage() {
   const game = useOpenGame();
   const promotion = hasPendingPromotion(game) && !isSeasonComplete(game);
@@ -305,6 +305,9 @@ export function HomePage() {
         )}
         <NextRace game={game} />
         <Situation game={game} />
+      </div>
+      <DriversTower game={game} />
+      <div className="home-main">
         <LastRace game={game} />
         <section aria-labelledby="news-title">
           <div className="section-title">
@@ -314,10 +317,7 @@ export function HomePage() {
           <NewsFeed game={game} items={game.news.slice(-8).reverse()} />
         </section>
       </div>
-      <aside className="home-main" aria-label="Championship">
-        <DriversTower game={game} />
-        <ConstructorsTower game={game} />
-      </aside>
+      <ConstructorsTower game={game} />
     </div>
   );
 }
