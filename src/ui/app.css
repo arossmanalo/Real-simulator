@@ -1538,10 +1538,10 @@ table.timing tr.mine.battling td {
   margin-top: var(--s-6);
 }
 
-/* Below the rail breakpoint the top bar carries these weekend buttons. */
-@media (max-width: 960px) {
-  .next-actions {
-    display: none;
+/* Home owns its weekend buttons at every width; on a phone they run full width, Go to weekend first. */
+@media (max-width: 640px) {
+  .next-actions button {
+    flex: 1 1 100%;
   }
 }
 
