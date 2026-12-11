@@ -82,6 +82,21 @@ p {
   margin: 0;
 }
 
+/* No one-word last lines in running text. */
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+
+/* A helper line under a control or table: small, and short enough to read in one sweep. */
+.note {
+  margin-top: var(--s-2);
+  max-width: 65ch;
+  font-size: var(--text-sm);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -185,7 +200,7 @@ p {
   padding: var(--s-1) var(--s-6);
   margin-right: var(--s-6);
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: var(--text-lg);
   font-weight: 600;
   color: inherit;
   text-decoration: none;
@@ -321,7 +336,7 @@ main.solo {
 }
 
 .nav-sheet::backdrop {
-  background: rgba(5, 6, 10, 0.6);
+  background: var(--scrim);
 }
 
 .nav-sheet[open] {
@@ -348,7 +363,7 @@ main.solo {
 
 .nav-sheet nav a {
   min-height: 48px;
-  font-size: 21px;
+  font-size: var(--text-lg);
 }
 
 /* How Paddock works: a reading sheet from the right edge, in the page's neutral colours. */
@@ -366,7 +381,7 @@ main.solo {
 }
 
 .help-sheet::backdrop {
-  background: rgba(5, 6, 10, 0.6);
+  background: var(--scrim);
 }
 
 .help-sheet .sheet-head {
@@ -648,7 +663,7 @@ dialog.confirm {
 }
 
 dialog.confirm::backdrop {
-  background: rgba(5, 6, 10, 0.6);
+  background: var(--scrim);
 }
 
 dialog.confirm h2 {
@@ -847,7 +862,7 @@ input[type='number'] {
   border-bottom: 3px solid transparent;
   color: var(--text-dim);
   padding: 0 var(--s-4);
-  font-size: 19px;
+  font-size: var(--text-lg);
 }
 
 .tabs button:hover:not(:disabled) {
@@ -914,7 +929,7 @@ table.timing .pos {
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 800;
-  font-size: 20px;
+  font-size: var(--text-lg);
 }
 
 table.timing td a {
@@ -1273,7 +1288,7 @@ table.timing tr.mine td a {
 
 .chart-svg text {
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: var(--text-xs);
   fill: var(--text-faint);
 }
 
@@ -1817,7 +1832,7 @@ a.tower-row:hover {
 .tower-row .p {
   text-align: right;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-lg);
   font-style: italic;
   font-weight: 800;
 }
@@ -1840,7 +1855,7 @@ a.tower-row:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: var(--text-lg);
   font-weight: 600;
 }
 
@@ -1854,7 +1869,7 @@ a.tower-row:hover {
 
 .tower-row .pts {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-lg);
   font-weight: 700;
   text-align: right;
 }
@@ -1961,7 +1976,7 @@ a.tower-row:hover {
 
 .podium .who {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-lg);
   font-weight: 700;
 }
 
@@ -2100,7 +2115,7 @@ a.tower-row:hover {
 }
 
 .big {
-  font-size: 21px;
+  font-size: var(--text-lg);
   min-height: 56px;
   padding-left: var(--s-6);
   padding-right: var(--s-6);
@@ -2132,7 +2147,7 @@ button.primary.big {
 
 .save-list .save-name {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-lg);
   font-weight: 700;
 }
 
@@ -2282,7 +2297,7 @@ fieldset.choice-step {
   min-height: 52px;
   background: var(--surface);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-lg);
   font-style: italic;
   font-weight: 800;
   cursor: pointer;
@@ -2329,7 +2344,7 @@ fieldset.choice-step {
   padding: 0 var(--s-4);
   background: var(--surface);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-lg);
   font-style: italic;
   font-weight: 800;
   cursor: pointer;

@@ -15,7 +15,7 @@ export function GodModeSetting({ game }: { game: GameState }) {
   return (
     <section aria-labelledby="god-mode-setting">
       <h2 id="god-mode-setting">God mode</h2>
-      <p className="dim" style={{ maxWidth: '70ch' }}>
+      <p className="dim" style={{ maxWidth: '65ch' }}>
         {on
           ? 'On for this save. You can edit any driver, car, contract or the weather, your own included. Every edit is logged in the news.'
           : 'Off for this save, so your results are your own. Switch it on to edit any driver, car, contract or the weather.'}

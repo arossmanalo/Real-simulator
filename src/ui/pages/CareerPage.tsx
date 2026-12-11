@@ -118,7 +118,7 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
               ))}
             </select>
           </label>
-          <p className="dim" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--s-2)', maxWidth: '70ch' }}>
+          <p className="dim note">
             Each winter the focus skill gains {TRAINING_GAIN} extra points on top of normal growth. Training
             cannot take a skill more than {TRAINING_HEADROOM} above your ceiling of {driver.hidden.potential}.
           </p>

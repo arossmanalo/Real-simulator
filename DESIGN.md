@@ -7,6 +7,7 @@ colors:
   pit-amber-hover: "#ffc94d"
   amber-ink: "#1a1405"
   amber-wash: "rgba(255, 184, 28, 0.12)"
+  scrim: "rgba(5, 6, 10, 0.6)"
   night-ground: "#0d0f14"
   surface: "#121520"
   surface-raised: "#171b27"
@@ -154,7 +155,7 @@ Radius: none 0px
 North Star: "The Livery Wall"
 Rules:
 - The Amber Is Yours Rule. Amber marks something you can press or something that belongs to the player.
-- The Livery Contrast Rule. Team colour never touches text without going through the livery maths: on a field it gets `--team-ink`, as text on the ground it is `--team-text`.
+- The Livery Contrast Rule. Team colour never touches text without going through the livery maths: on a field it gets `--team-ink`, as text on the ground it is `--team-text`. A near-white team's `--team-text` is a darker second tone of its colour, so its numerals and stat bars do not pass for body text.
 - The Colour Is Never Alone Rule. A team colour chip is always next to the team or driver name; gain and loss are always next to a signed number.
 - The Leaning Numeral Rule. Positions, round numbers, points and stat values are set in Barlow Condensed italic 800 (positions at 20px in rows, stat values at 34 to 40px).
 - The Tabular Rule. Every number that can sit above another number uses tabular figures and aligns right.

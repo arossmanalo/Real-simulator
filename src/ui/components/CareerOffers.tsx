@@ -220,7 +220,7 @@ export function CareerOffers({ game, career }: { game: GameState; career: Career
     return (
       <>
         {result && <p role="status" className="dim">{result.message}</p>}
-        <p className="dim" style={{ maxWidth: '70ch' }}>
+        <p className="dim" style={{ maxWidth: '65ch' }}>
           {!done && `From round ${PROMOTION_FROM_ROUND}, a better team whose driver is struggling may call you up mid-season if you are outperforming them; with a race seat, you need to be beating your teammate to be noticed. From the summer break (after round ${summerBreakRound(game)}), teams with a seat open for next season start making offers, and may withdraw them if your form drops.`}
           {done && nextDeal && `No offers on the table. You stay with ${teamOf(nextDeal.teamId)} in ${nextYear}.`}
           {done && !nextDeal && `No offers on the table. You will be without a seat in ${nextYear}; teams can still call during the season if a seat opens.`}
@@ -330,7 +330,7 @@ export function CareerOffers({ game, career }: { game: GameState; career: Career
       {talking === null && result && (
         <p role="status" className={result.outcome === 'walked' ? 'loss' : ''} style={{ marginTop: 'var(--s-2)' }}>{result.message}</p>
       )}
-      <p className="faint" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--s-2)', maxWidth: '70ch' }}>
+      <p className="faint note">
         {career.offers.some((o) => o.replaces !== undefined)
           ? 'A mid-season offer lapses after the next race, and that team waits a few races before asking again. Moving ends your current deal; the driver you replace takes your old seat.'
           : mustAnswerOffers(game)

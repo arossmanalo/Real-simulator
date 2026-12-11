@@ -10,6 +10,10 @@ const INK_DARK = '#0d0f14';
 const INK_LIGHT = '#f4f5f7';
 /** Team colour used as text on the dark ground must read as body text. */
 const TEXT_CONTRAST = 4.5;
+/** Below this contrast with white ink a team colour is near-white and would pass for body text. */
+const NEAR_WHITE = 1.6;
+/** How much of a near-white colour its darker second tone keeps. */
+const SECOND_TONE = 0.68;
 
 type Rgb = [number, number, number];
 
@@ -66,6 +70,12 @@ export function liveryFor(colour: string | null | undefined): Livery {
   for (let step = 1; rgb && contrast(text, GROUND) < TEXT_CONTRAST && step <= 10; step++) {
     const mix = step / 10;
     text = toHex([rgb[0] + (255 - rgb[0]) * mix, rgb[1] + (255 - rgb[1]) * mix, rgb[2] + (255 - rgb[2]) * mix]);
+  }
+  // A near-white team's numerals and stat bars take a darker tone of its colour, so they still
+  // read as the team's mark and not as plain text; the field keeps the real colour.
+  if (rgb && light < NEAR_WHITE) {
+    const tone = toHex([rgb[0] * SECOND_TONE, rgb[1] * SECOND_TONE, rgb[2] * SECOND_TONE]);
+    if (contrast(tone, GROUND) >= TEXT_CONTRAST) text = tone;
   }
   return { field, ink, text };
 }

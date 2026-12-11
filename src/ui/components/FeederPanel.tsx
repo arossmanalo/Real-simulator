@@ -30,7 +30,7 @@ export function FeederPanel({ game, career }: { game: GameState; career: CareerS
       <h2>Junior series</h2>
       {season && (
         <>
-          <p style={{ maxWidth: '70ch' }}>
+          <p style={{ maxWidth: '65ch' }}>
             {SERIES_NAMES[season.series]} {season.year}:{' '}
             <strong>{ownIndex >= 0 && (own?.points ?? 0) > 0 ? ordinal(ownIndex + 1) : '–'}</strong> of {standings.length} with{' '}
             <strong className="num">{own?.points ?? 0}</strong> points after {season.results.length} of{' '}
@@ -60,7 +60,7 @@ export function FeederPanel({ game, career }: { game: GameState; career: CareerS
           </div>
         </>
       )}
-      <p style={{ marginTop: 'var(--s-3)', maxWidth: '70ch' }}>
+      <p style={{ marginTop: 'var(--s-3)', maxWidth: '65ch' }}>
         Superlicence: <strong className={`num ${eligible ? 'gain' : ''}`}>{licence}</strong>
         <span className="dim">
           {' '}/ {SUPERLICENCE_REQUIRED} points{eligible ? ', enough for an F1 race seat' : ', not yet enough for an F1 race seat'}.

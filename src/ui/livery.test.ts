@@ -21,7 +21,16 @@ describe('liveryFor', () => {
   });
 
   it('leaves a colour that already works untouched', () => {
-    expect(liveryFor('#ffffff')).toEqual({ field: '#ffffff', ink: '#0d0f14', text: '#ffffff' });
+    expect(liveryFor('#ff8000')).toEqual({ field: '#ff8000', ink: '#0d0f14', text: '#ff8000' });
+  });
+
+  it('gives a near-white team a darker second tone for its marks, keeping the real field', () => {
+    for (const colour of ['#ffffff', '#e6e6e6']) {
+      const livery = liveryFor(colour);
+      expect(livery.field).toBe(colour);
+      expect(contrast(livery.text, '#f4f5f7')).toBeGreaterThanOrEqual(1.8);
+      expect(contrast(livery.text, GROUND)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('falls back to a neutral for a missing or malformed colour', () => {

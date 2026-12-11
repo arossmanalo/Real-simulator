@@ -7,6 +7,7 @@ colors:
   pit-amber-hover: "#ffc94d"
   amber-ink: "#1a1405"
   amber-wash: "rgba(255, 184, 28, 0.12)"
+  scrim: "rgba(5, 6, 10, 0.6)"
   night-ground: "#0d0f14"
   surface: "#121520"
   surface-raised: "#171b27"
@@ -190,7 +191,7 @@ Near-black navy neutrals, one runtime livery colour and one amber accent; status
 ### Named Rules
 **The Amber Is Yours Rule.** Amber marks something you can press or something that belongs to the player. A data highlight (race win, fastest lap, a title count, the best bar in a stat set) is never amber. It is Broadcast White, bold.
 
-**The Livery Contrast Rule.** Team colour never touches text without going through the livery maths: on a field it gets `--team-ink`, as text on the ground it is `--team-text`. Small team chips may use the raw team colour because they are decorative and always sit beside a name or code.
+**The Livery Contrast Rule.** Team colour never touches text without going through the livery maths: on a field it gets `--team-ink`, as text on the ground it is `--team-text`. A near-white team's `--team-text` is a darker second tone of its colour, so its numerals and stat bars do not pass for body text. Small team chips may use the raw team colour because they are decorative and always sit beside a name or code.
 
 **The Colour Is Never Alone Rule.** A team colour chip is always next to the team or driver name; gain and loss are always next to a signed number.
 

@@ -83,7 +83,7 @@ function Board({ game, manager, team }: { game: GameState; manager: ManagerState
         <div><p className="label">Board confidence</p><p className="value num">{Math.round(manager.confidence)}</p></div>
         <div><p className="label">Your reputation</p><p className="value num">{Math.round(manager.reputation)}</p></div>
       </div>
-      <p className="dim" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--s-2)', maxWidth: '70ch' }}>
+      <p className="dim note">
         Confidence moves by about 10 for each place you finish above or below the target.
         {firstSeason
           ? ' The board will not sack you after your first season.'
@@ -132,7 +132,7 @@ function Development({ game, manager, team }: { game: GameState; manager: Manage
           </label>
         )}
       </div>
-      <p className="dim" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--s-2)', maxWidth: '70ch' }}>
+      <p className="dim note">
         {resetNext
           ? `New rules arrive in ${game.year + 1}. Effort moved to next year's car slows this year's upgrades but raises the odds of nailing the new concept.`
           : 'Upgrades arrive between races. A focused area improves faster, but returns shrink as it nears the limit.'}

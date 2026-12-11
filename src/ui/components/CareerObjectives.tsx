@@ -43,7 +43,7 @@ export function CareerObjectives({ game, career }: { game: GameState; career: Ca
   const targets = career.targets;
   if (!targets || targets.year !== game.year) {
     return (
-      <p className="dim" style={{ maxWidth: '70ch' }}>
+      <p className="dim" style={{ maxWidth: '65ch' }}>
         Without a race seat there are no team objectives. A team sets them when you join, from where it expects to finish.
       </p>
     );
@@ -53,7 +53,7 @@ export function CareerObjectives({ game, career }: { game: GameState; career: Ca
   const progress = objectiveProgress(game, targets, career.driverId);
   return (
     <>
-      <p style={{ maxWidth: '70ch' }}>
+      <p style={{ maxWidth: '65ch' }}>
         <TeamLink game={game} id={targets.teamId} /> expect to finish {ordinal(targets.expectedPosition)}. Team confidence{' '}
         <strong className={`num ${className}`}>{confidence}</strong>
         <span className="dim"> / 100: {text}.</span>
@@ -77,7 +77,7 @@ export function CareerObjectives({ game, career }: { game: GameState; career: Ca
           </tbody>
         </table>
       </div>
-      <p className="faint" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--s-2)', maxWidth: '70ch' }}>
+      <p className="faint note">
         Results move confidence after every race: beating your teammate counts most when you were not expected to.
         At the end of the season each objective met adds to it and each one missed takes from it.
       </p>
