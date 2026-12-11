@@ -6,11 +6,13 @@ import { signedForNextSeason } from '../sim/manager';
 import { hasPendingPromotion, isSeasonComplete, nextSession } from '../sim/season';
 import type { GameState } from '../sim/types';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { HelpSheet } from './components/HelpSheet';
 import { downloadSave } from './download';
 import { callUpTeam, useRaceOnGuard, waitingCallUp } from './components/RaceOnGuard';
 import { homeTeamId, LiveryContext, liveryFor, liveryStyle } from './livery';
 import { SeasonActionsContext } from './seasonActions';
 import { sessionLabel } from './sessions';
+import { isShortcutKey } from './shortcuts';
 import { rememberedSaveId, useGame } from './store';
 
 /** Teams whose unanswered offers the winter throws away, named for the warning. */
@@ -135,6 +137,7 @@ export function Shell() {
   const sheet = useRef<HTMLDialogElement>(null);
   const [winterWarnings, setWinterWarnings] = useState<string[] | null>(null);
   const [askRestOfSeason, setAskRestOfSeason] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   // Which long run is in progress, so the busy label names the right one.
   const [running, setRunning] = useState<'season' | 'winter' | null>(null);
   const raceOn = useRaceOnGuard(game);
@@ -142,6 +145,24 @@ export function Shell() {
   useEffect(() => {
     if (savedId) void open(savedId);
   }, [savedId, open]);
+
+  // N goes to the next race weekend and ? opens the help sheet, from any page of the game.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!isShortcutKey(event)) return;
+      // Some keyboards report Shift and "/" rather than "?".
+      if (event.key === '?' || (event.key === '/' && event.shiftKey)) {
+        event.preventDefault();
+        setHelpOpen(true);
+      } else if (event.key === 'n' || event.key === 'N') {
+        const current = useGame.getState().game;
+        const round = current?.calendar[current.nextRound];
+        if (round) navigate(`/game/round/${round.round}`);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navigate]);
 
   useEffect(() => {
     sheet.current?.close();
@@ -248,6 +269,9 @@ export function Shell() {
             <div className="rail-foot">
               <Identity game={game} wornTeamId={wornTeamId} />
               <button onClick={leave}>Saves and new game</button>
+              <button className="ghost" onClick={() => setHelpOpen(true)}>
+                How it works <kbd aria-hidden="true">?</kbd>
+              </button>
             </div>
           </aside>
 
@@ -302,8 +326,18 @@ export function Shell() {
               <div className="rail-foot">
                 <Identity game={game} wornTeamId={wornTeamId} />
                 <button onClick={leave}>Saves and new game</button>
+                <button
+                  className="ghost"
+                  onClick={() => {
+                    sheet.current?.close();
+                    setHelpOpen(true);
+                  }}
+                >
+                  How it works
+                </button>
               </div>
             </dialog>
+            <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
 
             <header className="topbar" ref={trackTopbarHeight}>
               <div className="topbar-title">

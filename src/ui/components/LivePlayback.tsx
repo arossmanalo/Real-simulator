@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getTrack } from '../../data/tracks';
 import { battlesAt } from '../../sim/weekend/battles';
 import type { GameState, RaceRecord } from '../../sim/types';
@@ -6,6 +6,7 @@ import { carsAt } from '../trackMap';
 import { DriverCell } from './links';
 import { TrackMap } from './TrackMap';
 import { isMine, rowClass } from '../player';
+import { isShortcutKey } from '../shortcuts';
 import { waitingCallUp } from './RaceOnGuard';
 
 /** Playback speeds in laps per second. */
@@ -109,6 +110,39 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
     setPlaying(false);
     setProgress(Math.min(record.laps, lap + 1));
   };
+  const togglePlay = () => {
+    if (finished) {
+      setProgress(0);
+      setPlaying(true);
+    } else setPlaying(!playing);
+  };
+
+  // Space plays and pauses, the arrow keys step a lap; a focused button keeps Space for itself.
+  const back = () => {
+    setPlaying(false);
+    setProgress(Math.max(0, Math.ceil(progress) - 1));
+  };
+  const keys = useRef({ togglePlay, step, back });
+  useEffect(() => {
+    keys.current = { togglePlay, step, back };
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!isShortcutKey(event)) return;
+      if (event.key === ' ' && !(event.target instanceof HTMLButtonElement)) {
+        event.preventDefault();
+        keys.current.togglePlay();
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        keys.current.step();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        keys.current.back();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   return (
     <div className="live">
@@ -116,12 +150,7 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
         <button
           // A waiting call-up owns the amber, in the top bar.
           className={waitingCallUp(game) ? undefined : 'primary'}
-          onClick={() => {
-            if (finished) {
-              setProgress(0);
-              setPlaying(true);
-            } else setPlaying(!playing);
-          }}
+          onClick={togglePlay}
         >
           {playing ? 'Pause' : finished ? 'Replay' : progress === 0 ? 'Start' : 'Resume'}
         </button>
@@ -138,6 +167,9 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
             {finished ? 'See full result' : 'Skip to result'}
           </button>
         )}
+        <p className="toolbar-keys faint" aria-hidden="true">
+          <kbd>Space</kbd> play or pause · <kbd>←</kbd> <kbd>→</kbd> lap
+        </p>
         <label className="field live-scrub">
           <span>Lap {Math.min(record.laps, lap + 1)} of {record.laps}{finished ? ' · Chequered flag' : ''}</span>
           <input
