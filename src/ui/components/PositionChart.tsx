@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { GameState, RaceRecord } from '../../sim/types';
+import { isMine } from '../player';
 import { teamColour } from './links';
 
 const ROW = 18;
@@ -34,8 +35,11 @@ export function PositionChart({ game, record }: { game: GameState; record: RaceR
       points.push(`${x(snap.lap)},${y(index + 1)}`);
       last = { lap: snap.lap, pos: index + 1 };
     }
-    return { entry, points: points.join(' '), last };
+    return { entry, points: points.join(' '), last, mine: isMine(game, entry.driverId, entry.teamId) };
   });
+  // The player's cars are drawn last, in amber, so they sit on top of the field.
+  lines.sort((a, b) => Number(a.mine) - Number(b.mine));
+  const hasMine = lines.some((l) => l.mine);
 
   const ticks = Array.from({ length: Math.floor(record.laps / 10) + 1 }, (_, i) => i * 10);
   const driverCode = (id: string) => game.drivers[id]?.code ?? id.slice(0, 3).toUpperCase();
@@ -59,12 +63,12 @@ export function PositionChart({ game, record }: { game: GameState; record: RaceR
         {record.entries.map((_, i) => (
           <text key={i} x={LEFT - 10} y={y(i + 1) + 4} textAnchor="end">{i + 1}</text>
         ))}
-        {lines.map(({ entry, points, last }) => {
-          const dimmed = focus !== null && focus !== entry.driverId;
+        {lines.map(({ entry, points, last, mine }) => {
+          const dimmed = focus !== null ? focus !== entry.driverId : hasMine && !mine;
           return (
             <g
               key={entry.driverId}
-              opacity={dimmed ? 0.18 : 1}
+              opacity={dimmed ? (focus !== null ? 0.18 : 0.5) : 1}
               onMouseEnter={() => setFocus(entry.driverId)}
               style={{ cursor: 'default' }}
             >
@@ -72,9 +76,9 @@ export function PositionChart({ game, record }: { game: GameState; record: RaceR
               <polyline
                 points={points}
                 fill="none"
-                stroke={teamColour(game, entry.teamId)}
-                strokeWidth={focus === entry.driverId ? 3 : 1.75}
-                strokeDasharray={firstOfTeam.has(entry.driverId) ? undefined : '5 3'}
+                stroke={mine ? 'var(--accent)' : teamColour(game, entry.teamId)}
+                strokeWidth={focus === entry.driverId || mine ? 3 : 1.75}
+                strokeDasharray={mine || firstOfTeam.has(entry.driverId) ? undefined : '5 3'}
                 strokeLinejoin="round"
               />
               <polyline points={points} fill="none" stroke="transparent" strokeWidth={10} />
@@ -82,7 +86,11 @@ export function PositionChart({ game, record }: { game: GameState; record: RaceR
                 <text x={x(last.lap) + 4} y={y(last.pos) + 4} style={{ fill: 'var(--loss)' }}>✕</text>
               )}
               {entry.status === 'finished' && (
-                <text x={x(record.laps) + 8} y={y(entry.position) + 4} style={{ fill: 'var(--text-dim)' }}>
+                <text
+                  x={x(record.laps) + 8}
+                  y={y(entry.position) + 4}
+                  style={{ fill: mine ? 'var(--accent)' : 'var(--text-dim)', fontWeight: mine ? 700 : undefined }}
+                >
                   {driverCode(entry.driverId)}
                 </text>
               )}
@@ -91,6 +99,7 @@ export function PositionChart({ game, record }: { game: GameState; record: RaceR
         })}
       </svg>
       <figcaption className="faint" style={{ fontSize: 'var(--text-xs)' }}>
+        {hasMine && 'Your car is the amber line. '}
         Solid and dashed lines tell teammates apart. Hover a line to pick out one driver; ✕ marks a retirement.
       </figcaption>
     </figure>

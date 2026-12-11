@@ -58,6 +58,15 @@ function navItems(game: GameState): NavItem[] {
   return items;
 }
 
+/** Publishes the top bar's height as --topbar-h, so toolbars can stick just under it. */
+function trackTopbarHeight(header: HTMLElement | null) {
+  if (!header) return;
+  const root = document.documentElement;
+  const observer = new ResizeObserver(() => root.style.setProperty('--topbar-h', `${header.offsetHeight}px`));
+  observer.observe(header);
+  return () => observer.disconnect();
+}
+
 function NavList({ game, onPick }: { game: GameState; onPick?: () => void }) {
   const { pathname } = useLocation();
   return (
@@ -296,7 +305,7 @@ export function Shell() {
               </div>
             </dialog>
 
-            <header className="topbar">
+            <header className="topbar" ref={trackTopbarHeight}>
               <div className="topbar-title">
                 <strong>{game.year} season</strong>
                 <span className="dim">

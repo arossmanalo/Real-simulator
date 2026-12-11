@@ -1418,6 +1418,18 @@ table.timing tr.mine td a {
   gap: var(--s-6);
 }
 
+/* On a wide screen the playback controls stay under the top bar while the map and tower scroll. */
+@media (min-width: 961px) {
+  .live > .toolbar {
+    position: sticky;
+    top: var(--topbar-h, 0px);
+    z-index: 5;
+    padding-block: var(--s-3);
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+}
+
 .live-scrub {
   flex: 1 1 220px;
 }

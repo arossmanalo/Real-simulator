@@ -10,6 +10,11 @@ import { waitingCallUp } from './RaceOnGuard';
 
 /** Playback speeds in laps per second. */
 const SPEEDS = [0.25, 1, 4] as const;
+const SPEED_LABEL: Record<(typeof SPEEDS)[number], { name: string; rate: string }> = {
+  0.25: { name: 'Slow', rate: '4 seconds a lap' },
+  1: { name: 'Normal', rate: '1 lap a second' },
+  4: { name: 'Fast', rate: '4 laps a second' },
+};
 const STATUS_LABEL = { green: 'Green flag', safetyCar: 'Safety car', virtualSafetyCar: 'Virtual safety car' };
 
 interface LiveOptions {
@@ -89,11 +94,16 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
     .reverse();
   const lapEvents = record.events.filter((e) => e.lap === lap && (e.kind === 'overtake' || e.kind === 'pit'));
   const inBattle = new Set(battles.flatMap((b) => [b.ahead, b.behind]));
+  const code = (id: string) => game.drivers[id]?.code ?? id;
+  // Screen readers hear only battles that start this lap, not the whole list again every lap.
+  const announcement = battles
+    .filter((b) => b.laps === 1)
+    .map((b) => `Battle for P${b.position}: ${code(b.behind)} on ${code(b.ahead)}`)
+    .join('. ');
   // Leaders and the player's own cars always carry a label on the map.
   // The player's cars still running, so their place is readable without scanning the tower.
   const mine = order.flatMap((id, i) => (isMine(game, id, teamOf.get(id) ?? null) ? [{ id, i }] : []));
   const labelled = new Set([...order.slice(0, 3), ...record.entries.filter((e) => isMine(game, e.driverId, e.teamId)).map((e) => e.driverId)]);
-  const code = (id: string) => game.drivers[id]?.code ?? id;
 
   const step = () => {
     setPlaying(false);
@@ -118,8 +128,8 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
         <button disabled={finished} onClick={step}>Next lap</button>
         <div className="segmented" role="group" aria-label="Playback speed">
           {SPEEDS.map((s) => (
-            <button key={s} aria-pressed={speed === s} onClick={() => setSpeed(s)}>
-              {s < 1 ? `${1 / s} s/lap` : `${s} lap${s > 1 ? 's' : ''}/s`}
+            <button key={s} aria-pressed={speed === s} title={SPEED_LABEL[s].rate} onClick={() => setSpeed(s)}>
+              {SPEED_LABEL[s].name}
             </button>
           ))}
         </div>
@@ -149,7 +159,16 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
             {lap === 0 ? 'Starting grid' : STATUS_LABEL[snapshot?.status ?? 'green']}
             {snapshot?.weather === 'wet' ? ' · Wet' : ''}
           </p>
-          <section className={`battles${battles.length > 0 ? ' active' : ''}`} aria-live="polite">
+          <TrackMap
+            game={game}
+            trackId={trackId}
+            cars={carsAt(record, progress, baseLapTime)}
+            teamOf={teamOf}
+            highlighted={inBattle}
+            labelled={labelled}
+          />
+          <p className="visually-hidden" aria-live="polite">{announcement}</p>
+          <section className={`battles${battles.length > 0 ? ' active' : ''}`}>
             <h3>On-track battles</h3>
             {battles.length === 0 ? (
               <p className="faint">{lap === 0 ? 'Battles show here once the race is under way.' : 'Nobody within a second of the car ahead.'}</p>
@@ -166,14 +185,6 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
               </ul>
             )}
           </section>
-          <TrackMap
-            game={game}
-            trackId={trackId}
-            cars={carsAt(record, progress, baseLapTime)}
-            teamOf={teamOf}
-            highlighted={inBattle}
-            labelled={labelled}
-          />
         </div>
 
         <div className="table-wrap">
