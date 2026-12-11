@@ -1,3 +1,4 @@
+import { countryName } from '../../data/countries';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { careerTotals, fullCareer, type CareerRow, type CareerTotals } from '../../sim/career';
@@ -117,7 +118,7 @@ export function DriversPage() {
                 <th className="r">No</th>
                 <th>Driver</th>
                 <th>Team</th>
-                <th>Nat</th>
+                <th>Country</th>
                 <SortTh sortKey="age" sort={sort} onSort={sortBy}>Age</SortTh>
                 {DRIVER_STAT_KEYS.map((k) => (
                   <SortTh key={k} sortKey={k} sort={sort} onSort={sortBy} title={DRIVER_STAT_LABELS[k]}>
@@ -141,7 +142,7 @@ export function DriversPage() {
                     {!d.isReal && <span className="faint"> · {isCustomDriver(d) ? 'custom' : 'gen'}</span>}
                   </td>
                   <td className="dim"><TeamLink game={game} id={teamOf(d.id)} /></td>
-                  <td className="dim">{d.nationality}</td>
+                  <td className="dim">{countryName(d.nationality)}</td>
                   <td className="r">{ageInSeason(d, game.year)}</td>
                   {DRIVER_STAT_KEYS.map((k) => (
                     <td key={k} className="r dim">{d.stats[k]}</td>
@@ -195,7 +196,7 @@ export function DriverPage() {
               {driver.firstName} {driver.lastName} <span className="faint code">{driver.code}</span>
             </h1>
             <p className="meta">
-              {STATUS_LABELS[driver.status]} · {driver.nationality} · age {ageInSeason(driver, game.year)}
+              {STATUS_LABELS[driver.status]} · {countryName(driver.nationality)} · age {ageInSeason(driver, game.year)}
               {!driver.isReal && (isCustomDriver(driver) ? ' · custom driver' : ' · generated driver')}
             </p>
             {current && (

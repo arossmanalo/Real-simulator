@@ -1,3 +1,4 @@
+import { isCountryCode } from '../data/countries';
 import { rollSeasonForm } from './aging';
 import { placeDriver } from './godMode';
 import { signContract } from './market';
@@ -41,7 +42,9 @@ export function customDriverProblems(spec: CustomDriverSpec): string[] {
   const problems: string[] = [];
   if (!spec.firstName.trim()) problems.push('Enter a first name.');
   if (!spec.lastName.trim()) problems.push('Enter a last name.');
-  if (!/^[A-Za-z]{3}$/.test(spec.nationality.trim())) problems.push('Nationality must be a three-letter code, like GBR.');
+  const nationality = spec.nationality.trim().toUpperCase();
+  if (!nationality) problems.push('Choose a nationality.');
+  else if (!isCountryCode(nationality)) problems.push('Choose a nationality from the list of countries.');
   if (!Number.isInteger(spec.age) || spec.age < MIN_CUSTOM_AGE || spec.age > MAX_CUSTOM_AGE) {
     problems.push(`Age must be a whole number from ${MIN_CUSTOM_AGE} to ${MAX_CUSTOM_AGE}.`);
   }

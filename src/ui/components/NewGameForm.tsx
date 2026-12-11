@@ -17,6 +17,7 @@ import type { ModeSetup } from '../../sim/startGame';
 import type { GameMode } from '../../sim/types';
 import { ordinal } from '../format';
 import { useGame } from '../store';
+import { CountrySelect } from './CountrySelect';
 import { RaceNumber } from './RaceNumber';
 
 const MODE_LABELS: Record<GameMode, string> = {
@@ -218,16 +219,7 @@ export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | n
               <span>Last name</span>
               <input value={driver.lastName} onChange={(e) => setDriver({ ...driver, lastName: e.target.value })} />
             </label>
-            <label className="field">
-              <span>Nationality</span>
-              <input
-                value={driver.nationality}
-                maxLength={3}
-                aria-describedby="nationality-hint"
-                onChange={(e) => setDriver({ ...driver, nationality: e.target.value })}
-              />
-              <span id="nationality-hint" className="field-hint">Three-letter code, such as GBR or BRA</span>
-            </label>
+            <CountrySelect value={driver.nationality} onChange={(nationality) => setDriver({ ...driver, nationality })} />
             <label className="field">
               <span>Age ({CAREER_MIN_AGE}–{CAREER_MAX_AGE})</span>
               <input

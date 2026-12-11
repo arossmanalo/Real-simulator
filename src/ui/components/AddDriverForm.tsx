@@ -14,6 +14,7 @@ import { Rng } from '../../sim/rng';
 import { DRIVER_STAT_KEYS, type DriverStats, type GameState } from '../../sim/types';
 import { DRIVER_STAT_LABELS } from '../labels';
 import { useGame } from '../store';
+import { CountrySelect } from './CountrySelect';
 import { NumberField } from './NumberField';
 
 type PlacementKind = Placement['kind'];
@@ -106,10 +107,7 @@ export function AddDriverForm({ game }: { game: GameState }) {
             <span>Last name</span>
             <input value={lastName} onChange={(e) => setLastName(e.target.value)} required />
           </label>
-          <label className="field">
-            <span>Nationality (3 letters)</span>
-            <input value={nationality} maxLength={3} placeholder="GBR" onChange={(e) => setNationality(e.target.value.toUpperCase())} required />
-          </label>
+          <CountrySelect value={nationality} onChange={setNationality} />
           <NumberField label={`Age (${MIN_CUSTOM_AGE}–${MAX_CUSTOM_AGE})`} value={age} onChange={setAge} />
         </div>
       </div>

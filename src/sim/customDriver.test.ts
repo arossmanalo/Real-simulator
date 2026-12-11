@@ -59,7 +59,9 @@ describe('custom drivers', () => {
 
   it('rejects a spec with missing names or an impossible age', () => {
     expect(customDriverProblems({ ...spec, firstName: ' ', age: 9 })).toHaveLength(2);
-    expect(() => addCustomDriver(game(), { ...spec, nationality: 'Philippines' }, { kind: 'free' }, new Rng(1))).toThrow(/three-letter/);
+    expect(() => addCustomDriver(game(), { ...spec, nationality: 'Philippines' }, { kind: 'free' }, new Rng(1))).toThrow(/list of countries/);
+    expect(customDriverProblems({ ...spec, nationality: 'XYZ' })).toEqual(['Choose a nationality from the list of countries.']);
+    expect(customDriverProblems({ ...spec, nationality: '' })).toEqual(['Choose a nationality.']);
   });
 
   it('keeps a custom junior in the world through a winter', () => {
