@@ -84,28 +84,36 @@ describe('qualifying approach', () => {
 });
 
 describe('team orders', () => {
-  /** Two cars of one team, the quicker one starting just behind its teammate. */
-  function orderedGrid(state: GameState, obeys: boolean): Entrant[] {
+  /**
+   * Two cars of one team, the one with priority starting just behind its
+   * teammate. Normally it is the quicker car; with `quickerYields` the car
+   * told to move over is the quicker one, which would pass straight back.
+   */
+  function orderedGrid(state: GameState, obeys: boolean, quickerYields = false): Entrant[] {
     const id = careerOf(state).driverId;
     const entrants = currentEntrants(state);
     const own = entrants.find((e) => e.driver.id === id);
     const mate = own && entrants.find((e) => e.team.id === own.team.id && e !== own);
     if (!own || !mate) throw new Error('No teammates');
     const fast = { ...mate, driver: structuredClone(mate.driver), teamOrders: { priority: true, obeys: true } };
-    for (const key of SKILL_KEYS) fast.driver.stats[key] = 99;
-    const slow = { ...own, teamOrders: { priority: false, obeys } };
+    const slow = { ...own, driver: structuredClone(own.driver), teamOrders: { priority: false, obeys } };
+    for (const key of SKILL_KEYS) (quickerYields ? slow : fast).driver.stats[key] = 99;
     const rest = entrants.filter((e) => e !== own && e !== mate);
     return [slow, fast, ...rest];
   }
 
-  function orderEvents(obeys: boolean): { event: RaceEvent; ahead: boolean }[] {
+  function orderEvents(
+    obeys: boolean,
+    trackId = 'monaco',
+    quickerYields = false,
+  ): { event: RaceEvent; ahead: boolean; heldToFlag: boolean }[] {
     const state = careerGame();
-    const found: { event: RaceEvent; ahead: boolean }[] = [];
+    const found: { event: RaceEvent; ahead: boolean; heldToFlag: boolean }[] = [];
     for (let seed = 1; seed <= 40; seed++) {
       const rng = new Rng(seed);
-      const grid = orderedGrid(state, obeys);
+      const grid = orderedGrid(state, obeys, quickerYields);
       const form = rollWeekendForm(grid, rng);
-      const track = getTrack('monaco');
+      const track = getTrack(trackId);
       const race = simulateRace({
         kind: 'race', laps: track.laps, grid, track, weatherByLap: Array.from({ length: track.laps }, () => 'dry'),
         form, overtakeAid: true, rng,
@@ -114,7 +122,14 @@ describe('team orders', () => {
         const order = race.lapChart.find((l) => l.lap === event.lap)?.order ?? [];
         const [yielder, beneficiary] = event.driverIds;
         if (!yielder || !beneficiary) continue;
-        found.push({ event, ahead: order.indexOf(beneficiary) < order.indexOf(yielder) });
+        const finish = (id: string) => race.entries.find((e) => e.driverId === id);
+        const both = finish(yielder)?.status === 'finished' && finish(beneficiary)?.status === 'finished';
+        // A later pit stop can still change the order; that is strategy, not a pass.
+        const pittedAfter = race.events.some(
+          (e) => e.kind === 'pit' && e.lap >= event.lap && (e.driverIds.includes(yielder) || e.driverIds.includes(beneficiary)),
+        );
+        const heldToFlag = !both || pittedAfter || (finish(beneficiary)?.position ?? 0) < (finish(yielder)?.position ?? 0);
+        found.push({ event, ahead: order.indexOf(beneficiary) < order.indexOf(yielder), heldToFlag });
       }
     }
     return found;
@@ -127,6 +142,12 @@ describe('team orders', () => {
       expect(event.kind).toBe('teamOrder');
       expect(ahead).toBe(true);
     }
+  });
+
+  it('keeps the car that obeyed behind to the flag, even where passing is easy', () => {
+    const events = orderEvents(true, 'monza', true);
+    expect(events.length).toBeGreaterThan(0);
+    for (const { heldToFlag } of events) expect(heldToFlag).toBe(true);
   });
 
   it('leaves the order alone when the driver ignores it', () => {

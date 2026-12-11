@@ -149,6 +149,8 @@ export function simulateRace(input: RaceInput): RaceRecord {
 
   let order = [...cars];
   let ordersGiven = false;
+  /** A car that let its teammate by on orders, and that teammate: it holds station behind for the rest of the race. */
+  const holdingBehind = new Map<string, string>();
   const control: { status: TrackStatus; neutralLapsLeft: number } = { status: 'green', neutralLapsLeft: 0 };
   let anyWet = startsWet;
   let lastDryLap = startsWet ? 0 : 1;
@@ -353,6 +355,10 @@ export function simulateRace(input: RaceInput): RaceRecord {
             if (gap < 1) newTotal.set(car.id, t(car) + 0.15 * (1 - gap));
             break;
           }
+          if (holdingBehind.get(car.id) === ahead.id) {
+            newTotal.set(car.id, t(ahead) + ORDER_LOSS);
+            break;
+          }
           attempts++;
           const attacker = car.entrant.driver;
           const defender = ahead.entrant.driver;
@@ -411,6 +417,7 @@ export function simulateRace(input: RaceInput): RaceRecord {
             newTotal.set(ahead.id, lead + ORDER_LOSS);
             resolved[i - 1] = behind;
             resolved[i] = ahead;
+            holdingBehind.set(ahead.id, behind.id);
             log(lap, 'teamOrder', `${name(ahead)} lets ${name(behind)} through on team orders.`, [ahead.id, behind.id]);
           } else {
             log(lap, 'teamOrderIgnored', `${name(ahead)} ignores team orders to let ${name(behind)} by.`, [ahead.id, behind.id]);
