@@ -5,6 +5,7 @@ import { expectedPositions } from '../../sim/manager';
 import { createNewGame } from '../../sim/newGame';
 import type { GameMode, GameState } from '../../sim/types';
 import { deleteSave, exportSave, listSaves, loadSave, parseSaveFile, type SaveMeta } from '../../storage/saves';
+import { download, saveFileName } from '../download';
 import { homeTeamId, liveryFor, liveryStyle } from '../livery';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useGame } from '../store';
@@ -14,15 +15,6 @@ const MODE_NAMES: Record<GameMode, string> = {
   manager: 'Team manager',
   career: 'Career',
 };
-
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 function progress(s: SaveMeta): string {
   const round = s.round >= s.rounds ? 'season complete' : `round ${s.round + 1} of ${s.rounds}`;
@@ -185,7 +177,7 @@ export function LandingPage() {
                     onClick={() =>
                       void loadSave(s.id)
                         .then((state) => {
-                          if (state) download(`${s.name.replace(/[^\w-]+/g, '_')}-${s.year}.json`, exportSave(state));
+                          if (state) download(saveFileName(s.name, s.year), exportSave(state));
                         })
                         .catch((error: unknown) => setProblem(`Could not export "${s.name}": ${String(error)}`))
                     }

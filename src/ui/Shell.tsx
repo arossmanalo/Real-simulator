@@ -6,6 +6,7 @@ import { signedForNextSeason } from '../sim/manager';
 import { hasPendingPromotion, isSeasonComplete, nextSession } from '../sim/season';
 import type { GameState } from '../sim/types';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { downloadSave } from './download';
 import { callUpTeam, useRaceOnGuard, waitingCallUp } from './components/RaceOnGuard';
 import { homeTeamId, LiveryContext, liveryFor, liveryStyle } from './livery';
 import { sessionLabel } from './sessions';
@@ -196,9 +197,15 @@ export function Shell() {
           `${lapsing.length === 1 ? 'lapses' : 'lapse'} when the new season starts. Sign first if you want one.`,
       );
     }
-    if (warnings.length > 0) setWinterWarnings(warnings);
-    else runWinter();
+    // The winter cannot be undone, so it always asks, even with nothing to warn about.
+    setWinterWarnings(warnings);
   };
+
+  const exportFirst = (
+    <p>
+      <button className="ghost" onClick={() => downloadSave(game)}>Export the save first</button>
+    </p>
+  );
 
   return (
     <LiveryContext.Provider value={setOverride}>
@@ -290,21 +297,23 @@ export function Shell() {
           </main>
           <ConfirmDialog
             open={askRestOfSeason}
-            title={`Simulate ${roundsLeft}?`}
-            confirmLabel="Simulate the rest"
-            cancelLabel="Not yet"
+            title={callUp ? `Turn down ${callUpTeam(game, callUp)} and simulate ${roundsLeft}?` : `Simulate ${roundsLeft}?`}
+            confirmLabel={callUp ? 'Turn them down and simulate' : 'Simulate the rest'}
+            cancelLabel={callUp ? 'Keep the offer' : 'Not yet'}
+            danger={callUp !== undefined}
             onConfirm={runRestOfSeason}
             onCancel={() => setAskRestOfSeason(false)}
           >
-            <p>Every remaining weekend runs straight through to the end of the {game.year} season.</p>
             {callUp && (
               <p>
-                It turns down the {callUpTeam(game, callUp)} offer that is waiting now: you can only move between
-                weekends.
+                <strong>The {callUpTeam(game, callUp)} offer waiting now is turned down</strong>: you can only move
+                between weekends.
               </p>
             )}
+            <p>Every remaining weekend runs straight through to the end of the {game.year} season.</p>
             {game.mode === 'career' && <p>It stops early when a team makes you an offer, for now or for next season.</p>}
-            <p>You cannot undo it. To keep a way back, export the save from the saves page first.</p>
+            <p>You cannot undo it.</p>
+            {exportFirst}
           </ConfirmDialog>
           <ConfirmDialog
             open={winterWarnings !== null}
@@ -318,6 +327,11 @@ export function Shell() {
             }}
           >
             {winterWarnings?.map((warning) => <p key={warning}>{warning}</p>)}
+            <p>
+              The winter runs contracts, retirements, car development and new rookies for {game.year + 1}. You cannot
+              undo it.
+            </p>
+            {exportFirst}
           </ConfirmDialog>
           {raceOn.dialog}
         </div>
