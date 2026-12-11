@@ -123,6 +123,16 @@ export function WinterRecap({ game }: { game: GameState }) {
         {number !== undefined && deal?.role === 'race' ? `, car ${number}` : ''}.
       </p>
     );
+  } else if (game.mode === 'watch') {
+    const count = (kind: NewsItem['kind']) => market.filter((n) => n.kind === kind).length;
+    const parts = [
+      [count('transfer'), 'transfer', 'transfers'],
+      [count('contract'), 'new contract', 'new contracts'],
+      [count('retirement'), 'retirement', 'retirements'],
+      [count('rookie'), 'rookie', 'rookies'],
+    ] as const;
+    const said = parts.filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
+    summary = <p>{said.length > 0 ? `Over the winter: ${said.join(', ')}.` : 'A quiet winter: nobody moved.'}</p>;
   } else if (game.mode === 'manager' && game.manager?.teamId) {
     const team = game.manager.teamId;
     const drivers = activeContracts(game, 'race').filter((c) => c.teamId === team);

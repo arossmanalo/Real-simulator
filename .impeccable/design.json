@@ -263,6 +263,11 @@
           "#97c8ef",
           "#d4e8f8"
         ]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Scrim",
+        "canonical": "rgba(5, 6, 10, 0.6)"
       }
     },
     "typographyMeta": {
@@ -472,7 +477,7 @@
       },
       {
         "name": "The Leaning Numeral Rule",
-        "body": "Positions, round numbers, points and stat values are set in Barlow Condensed italic 800 (positions at 20px in rows, stat values at 34 to 40px). Upright numerals are for running text only.",
+        "body": "Positions, round numbers, points and stat values are set in Barlow Condensed italic 800 (positions at 22px (--text-lg) in rows, stat values at 34 to 40px). Upright numerals are for running text only.",
         "section": "typography"
       },
       {

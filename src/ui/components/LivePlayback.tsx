@@ -117,7 +117,7 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
     } else setPlaying(!playing);
   };
 
-  // Space plays and pauses, the arrow keys step a lap; a focused button keeps Space for itself.
+  // Space plays and pauses, the arrow keys step a lap; a focused button, link or disclosure keeps Space for itself.
   const back = () => {
     setPlaying(false);
     setProgress(Math.max(0, Math.ceil(progress) - 1));
@@ -129,7 +129,8 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!isShortcutKey(event)) return;
-      if (event.key === ' ' && !(event.target instanceof HTMLButtonElement)) {
+      const onControl = event.target instanceof Element && event.target.closest('button, a, summary') !== null;
+      if (event.key === ' ' && !onControl) {
         event.preventDefault();
         keys.current.togglePlay();
       } else if (event.key === 'ArrowRight') {

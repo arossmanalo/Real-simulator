@@ -213,7 +213,7 @@ Near-black navy neutrals, one runtime livery colour and one amber accent; status
 - **Control** (Barlow Condensed 600, 17px, 0.02em): buttons; 700 on primary buttons; 21px on big buttons.
 
 ### Named Rules
-**The Leaning Numeral Rule.** Positions, round numbers, points and stat values are set in Barlow Condensed italic 800 (positions at 20px in rows, stat values at 34 to 40px). Upright numerals are for running text only.
+**The Leaning Numeral Rule.** Positions, round numbers, points and stat values are set in Barlow Condensed italic 800 (positions at 22px (`--text-lg`) in rows, stat values at 34 to 40px). Upright numerals are for running text only.
 
 **The Tabular Rule.** Every number that can sit above another number uses tabular figures and aligns right.
 

@@ -187,10 +187,11 @@ export function LandingPage() {
       {first && (
         <section aria-labelledby="saves-title">
           <div className="section-title">
-            <h2 id="saves-title">{others.length > 0 ? 'Other saves' : 'No other saves'}</h2>
+            <h2 id="saves-title">Other saves</h2>
             <button onClick={() => fileInput.current?.click()}>Import a save file</button>
           </div>
-          <ul className="save-list">
+          {others.length === 0 && <p className="dim">None yet. New game starts another; Import a save file brings one in.</p>}
+          {others.length > 0 && <ul className="save-list">
             {/* The newest save leads the page with Continue, so the list holds the rest. */}
             {others.map((s) => (
               <li key={s.id}>
@@ -207,7 +208,7 @@ export function LandingPage() {
                 </div>
               </li>
             ))}
-          </ul>
+          </ul>}
         </section>
       )}
       <ConfirmDialog

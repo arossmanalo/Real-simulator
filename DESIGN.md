@@ -157,7 +157,7 @@ Rules:
 - The Amber Is Yours Rule. Amber marks something you can press or something that belongs to the player.
 - The Livery Contrast Rule. Team colour never touches text without going through the livery maths: on a field it gets `--team-ink`, as text on the ground it is `--team-text`. A near-white team's `--team-text` is a darker second tone of its colour, so its numerals and stat bars do not pass for body text.
 - The Colour Is Never Alone Rule. A team colour chip is always next to the team or driver name; gain and loss are always next to a signed number.
-- The Leaning Numeral Rule. Positions, round numbers, points and stat values are set in Barlow Condensed italic 800 (positions at 20px in rows, stat values at 34 to 40px).
+- The Leaning Numeral Rule. Positions, round numbers, points and stat values are set in Barlow Condensed italic 800 (positions at 22px (`--text-lg`) in rows, stat values at 34 to 40px).
 - The Tabular Rule. Every number that can sit above another number uses tabular figures and aligns right.
 - The One Shadow Rule. A shadow means the element floats over the page (a sheet, a menu, a dialog).
 - The One Rake Rule. Every slant in the app comes from `--rake`.

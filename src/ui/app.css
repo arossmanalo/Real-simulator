@@ -862,7 +862,7 @@ input[type='number'] {
   border-bottom: 3px solid transparent;
   color: var(--text-dim);
   padding: 0 var(--s-4);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 
 .tabs button:hover:not(:disabled) {
@@ -1967,6 +1967,8 @@ a.tower-row:hover {
 }
 
 .podium .p {
+  /* The chip comes first in the markup; the position still leads the row. */
+  order: -1;
   font-family: var(--font-display);
   font-size: var(--text-xl);
   font-style: italic;
@@ -2205,6 +2207,19 @@ button.primary.big {
 
 .save-more-menu button {
   justify-content: flex-start;
+}
+
+/* Where More sits at the left of its row, the menu opens rightwards so it stays on screen. */
+.continue .save-more-menu {
+  right: auto;
+  left: 0;
+}
+
+@media (max-width: 860px) {
+  .save-more-menu {
+    right: auto;
+    left: 0;
+  }
 }
 
 .landing-brand .save-mark-round.year {

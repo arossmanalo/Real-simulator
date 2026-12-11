@@ -155,7 +155,7 @@ function NegotiationForm({ offer, index, onDone }: { offer: CareerOffer; index: 
     releaseClause: offer.releaseClause ?? false,
   });
   // Salary is typed in millions, the unit the rest of the page shows, and kept in whole $k.
-  const [salaryText, setSalaryText] = useState((offer.salaryK / 1000).toFixed(1));
+  const [salaryText, setSalaryText] = useState(String(offer.salaryK / 1000));
   const talksLeft = MAX_TALKS - (offer.talks ?? 0);
   return (
     <form
@@ -170,8 +170,8 @@ function NegotiationForm({ offer, index, onDone }: { offer: CareerOffer; index: 
         <input
           type="number"
           inputMode="decimal"
-          min={0.1}
-          step={0.1}
+          min={0.001}
+          step={0.001}
           value={salaryText}
           onChange={(e) => {
             setSalaryText(e.target.value);
