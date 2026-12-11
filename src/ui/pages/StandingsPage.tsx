@@ -5,7 +5,7 @@ import { DriverCell, TeamLink } from '../components/links';
 import { RaceNumber } from '../components/RaceNumber';
 import { TeamEmblem } from '../components/TeamEmblem';
 import { TitleClinch } from '../components/TitleClinch';
-import { rowClass } from '../player';
+import { rowClass, teamRowClass } from '../player';
 import { useRaceNumbers } from '../raceNumbers';
 import { useOpenGame } from '../store';
 
@@ -17,6 +17,12 @@ function resultCell(weekend: WeekendResult, driverId: string): { text: string; c
   return { text: String(entry.position), className };
 }
 
+/** A three-letter code for a Grand Prix column head, from its name: "Bahrain Grand Prix" is BAH. */
+function raceCode(name: string): string {
+  const first = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/)[0] ?? name;
+  return first.slice(0, 3).toUpperCase();
+}
+
 function DriverTable({ game, rows }: { game: GameState; rows: StandingRow[] }) {
   const teamOf = new Map<string, string>();
   for (const w of game.results) for (const e of w.race.entries) teamOf.set(e.driverId, e.teamId);
@@ -24,28 +30,29 @@ function DriverTable({ game, rows }: { game: GameState; rows: StandingRow[] }) {
   const numberOf = useRaceNumbers(game);
   return (
     <div className="table-wrap">
-      <table className="timing">
+      <table className="timing standings-grid">
         <thead>
           <tr>
-            <th>Pos</th>
+            <th className="sticky-pos">Pos</th>
             <th className="r wide-only">No</th>
-            <th>Driver</th>
+            <th className="sticky-name">Driver</th>
             <th className="wide-only">Team</th>
             <th className="r">Pts</th>
             <th className="r">Gap</th>
             <th className="r">Wins</th>
             <th className="r">Poles</th>
-            {game.results.map((w) => (
-              <th key={w.round} className="r" title={game.calendar.find((r) => r.round === w.round)?.name}>{w.round}</th>
-            ))}
+            {game.results.map((w) => {
+              const name = game.calendar.find((r) => r.round === w.round)?.name ?? `Round ${w.round}`;
+              return <th key={w.round} className="r"><abbr title={name}>{raceCode(name)}</abbr></th>;
+            })}
           </tr>
         </thead>
         <tbody>
           {rows.map((row, i) => (
             <tr key={row.id} className={rowClass(game, row.id, teamOf.get(row.id) ?? null)}>
-              <td className="pos">{i + 1}</td>
+              <td className="pos sticky-pos">{i + 1}</td>
               <td className="r wide-only"><RaceNumber game={game} number={numberOf(row.id)} teamId={teamOf.get(row.id) ?? null} /></td>
-              <td><DriverCell game={game} id={row.id} teamId={teamOf.get(row.id) ?? null} teamLine /></td>
+              <td className="sticky-name"><DriverCell game={game} id={row.id} teamId={teamOf.get(row.id) ?? null} teamLine /></td>
               <td className="dim wide-only"><TeamLink game={game} id={teamOf.get(row.id) ?? null} /></td>
               <td className="r"><strong>{row.points}</strong></td>
               <td className="r faint">{i === 0 ? '' : `−${leader - row.points}`}</td>
@@ -82,7 +89,7 @@ function ConstructorTable({ game, rows }: { game: GameState; rows: StandingRow[]
           {rows.map((row, i) => {
             const team = game.teams[row.id];
             return (
-              <tr key={row.id} className={rowClass(game, null, row.id)}>
+              <tr key={row.id} className={teamRowClass(game, row.id)}>
                 <td className="pos">{i + 1}</td>
                 <td><TeamEmblem game={game} teamId={row.id} /><TeamLink game={game} id={row.id} /></td>
                 <td className="dim">{team ? game.engines[team.engineId]?.name : ''}</td>

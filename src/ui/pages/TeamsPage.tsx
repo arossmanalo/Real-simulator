@@ -2,11 +2,12 @@ import { Link, useParams } from 'react-router-dom';
 import { activeContracts } from '../../sim/entrants';
 import { ageInSeason, overall } from '../../sim/ratings';
 import { constructorStandings } from '../../sim/standings';
-import { CAR_STAT_KEYS, type GameState } from '../../sim/types';
+import { CAR_STAT_KEYS, type CarStatKey, type GameState } from '../../sim/types';
 import { carStrength } from '../../sim/valuation';
 import { DriverLink } from '../components/links';
-import { rowClass } from '../player';
+import { teamRowClass } from '../player';
 import { RaceNumber } from '../components/RaceNumber';
+import { sortRows, SortTh, useSort } from '../components/SortableTable';
 import { StatBars } from '../components/StatBars';
 import { TeamEmblem } from '../components/TeamEmblem';
 import { money, ordinal } from '../format';
@@ -19,18 +20,23 @@ function lineup(game: GameState, teamId: string) {
   return activeContracts(game).filter((c) => c.teamId === teamId);
 }
 
+type TeamSort = CarStatKey | 'power' | 'overall';
+
 export function TeamsPage() {
   const game = useOpenGame();
-  const teams = Object.values(game.teams)
-    .filter((t) => t.active)
-    .sort((a, b) => carStrength(b, game) - carStrength(a, game));
+  const [sort, sortBy] = useSort<TeamSort>('overall');
+  const teams = sortRows(Object.values(game.teams).filter((t) => t.active), sort, (team, key) => {
+    if (key === 'overall') return carStrength(team, game);
+    if (key === 'power') return game.engines[team.engineId]?.power ?? 0;
+    return team.car[key];
+  });
 
   return (
     <>
       <div className="page-head">
         <div>
           <h1>Teams and cars</h1>
-          <p className="meta">Sorted by overall car strength</p>
+          <p className="meta">Press a column to sort; overall car strength first</p>
         </div>
       </div>
       <div className="table-wrap">
@@ -39,16 +45,16 @@ export function TeamsPage() {
             <tr>
               <th>Team</th>
               <th>Drivers</th>
-              <th className="r">Power</th>
+              <SortTh sortKey="power" sort={sort} onSort={sortBy}>Power</SortTh>
               {CAR_STAT_KEYS.map((k) => (
-                <th key={k} className="r">{CAR_LABELS[k]}</th>
+                <SortTh key={k} sortKey={k} sort={sort} onSort={sortBy}>{CAR_LABELS[k]}</SortTh>
               ))}
-              <th className="r">Overall</th>
+              <SortTh sortKey="overall" sort={sort} onSort={sortBy}>Overall</SortTh>
             </tr>
           </thead>
           <tbody>
             {teams.map((team) => (
-              <tr key={team.id} className={rowClass(game, null, team.id)}>
+              <tr key={team.id} className={teamRowClass(game, team.id)}>
                 <td><TeamEmblem game={game} teamId={team.id} /><Link to={`/game/teams/${team.id}`}>{team.shortName}</Link></td>
                 <td className="dim">
                   {lineup(game, team.id)

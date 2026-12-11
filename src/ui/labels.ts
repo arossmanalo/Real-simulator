@@ -18,8 +18,21 @@ export const DRIVER_STAT_LABELS: Record<DriverStatKey, string> = {
   consistency: 'Consistency',
   tyreManagement: 'Tyre management',
   wet: 'Wet weather',
-  starts: 'Starts',
+  starts: 'Launch',
   experience: 'Experience',
+};
+
+/** Three-letter column heads for the stat tables, with the key printed under each table. */
+export const DRIVER_STAT_SHORT: Record<DriverStatKey, string> = {
+  pace: 'PAC',
+  qualifying: 'QUA',
+  racecraft: 'RAC',
+  defending: 'DEF',
+  consistency: 'CON',
+  tyreManagement: 'TYR',
+  wet: 'WET',
+  starts: 'LAU',
+  experience: 'EXP',
 };
 
 export const STATUS_LABELS: Record<DriverStatus, string> = {

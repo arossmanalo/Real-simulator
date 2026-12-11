@@ -15,6 +15,17 @@ export function rowClass(game: GameState, driverId: string | null, teamId: strin
   return classes.length > 0 ? classes.join(' ') : undefined;
 }
 
+/**
+ * Row class for team tables: the managed team, or in career mode the team
+ * the player races for, so their side is findable in either mode.
+ */
+export function teamRowClass(game: GameState, teamId: string): string | undefined {
+  const careerTeam = game.mode === 'career' && game.career
+    ? activeContracts(game, 'race').find((c) => c.driverId === game.career?.driverId)?.teamId
+    : undefined;
+  return rowClass(game, null, teamId, careerTeam === teamId ? 'mine' : undefined);
+}
+
 /** Drivers in the player's race seats right now, for race instructions. */
 export function playerCarIds(game: GameState): string[] {
   return activeContracts(game, 'race')

@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom';
 import { getTrack } from '../../data/tracks';
 import { DriverCell } from '../components/links';
+import { isMine } from '../player';
 import { useOpenGame } from '../store';
 
 export function CalendarPage() {
   const game = useOpenGame();
+  // Watch mode has no car of its own, so no You column.
+  const hasCars = game.mode !== 'watch';
   return (
     <>
       <div className="page-head">
@@ -23,6 +26,7 @@ export function CalendarPage() {
               <th>Format</th>
               <th>Pole</th>
               <th>Winner</th>
+              {hasCars && <th className="r">You</th>}
             </tr>
           </thead>
           <tbody>
@@ -42,6 +46,14 @@ export function CalendarPage() {
                   <td className="dim">{round.sprint ? 'Sprint' : 'Standard'}</td>
                   <td>{pole ? <DriverCell game={game} id={pole.driverId} teamId={pole.teamId} /> : ''}</td>
                   <td>{winner ? <DriverCell game={game} id={winner.driverId} teamId={winner.teamId} /> : ''}</td>
+                  {hasCars && (
+                    <td className="r highlight">
+                      {result?.race.entries
+                        .filter((e) => isMine(game, e.driverId, e.teamId))
+                        .map((e) => (e.status === 'dnf' ? 'Ret' : `P${e.position}`))
+                        .join(' · ')}
+                    </td>
+                  )}
                 </tr>
               );
             })}

@@ -4,13 +4,14 @@ import { careerTotals, fullCareer, type CareerRow, type CareerTotals } from '../
 import { isCustomDriver } from '../../sim/customDriver';
 import { activeContracts } from '../../sim/entrants';
 import { ageInSeason, overall } from '../../sim/ratings';
-import { DRIVER_STAT_KEYS, type DriverStatus, type GameState } from '../../sim/types';
+import { DRIVER_STAT_KEYS, type DriverStatKey, type DriverStatus, type GameState } from '../../sim/types';
 import { DriverCell, TeamLink, TeamMark } from '../components/links';
 import { rowClass } from '../player';
 import { RaceNumber } from '../components/RaceNumber';
+import { sortRows, SortTh, useSort } from '../components/SortableTable';
 import { StatBars } from '../components/StatBars';
 import { money, ordinal } from '../format';
-import { DRIVER_STAT_LABELS, STATUS_LABELS } from '../labels';
+import { DRIVER_STAT_LABELS, DRIVER_STAT_SHORT, STATUS_LABELS } from '../labels';
 import { useLiveryOverride } from '../livery';
 import { useRaceNumbers } from '../raceNumbers';
 import { useOpenGame } from '../store';
@@ -39,7 +40,7 @@ function CareerRows({ game, rows }: { game: GameState; rows: CareerRow[] }) {
       {rows.map((c) => (
         <tr key={c.year}>
           <td>{c.year}</td>
-          <td><CareerTeam game={game} row={c} /></td>
+          <td className="wrap"><CareerTeam game={game} row={c} /></td>
           <td className="r">{c.championshipPosition ? ordinal(c.championshipPosition) : 'NC'}</td>
           <td className="r">{c.wins || ''}</td>
           <td className="r">{c.podiums || ''}</td>
@@ -65,15 +66,31 @@ function CareerCells({ record }: { record: CareerTotals | undefined }) {
 
 const FILTERS: DriverStatus[] = ['racing', 'reserve', 'free', 'junior', 'retired'];
 
+type DriverSort = DriverStatKey | 'age' | 'overall' | keyof CareerTotals;
+const CAREER_COLUMNS: { key: keyof CareerTotals; label: string; title: string }[] = [
+  { key: 'starts', label: 'Starts', title: 'Career starts' },
+  { key: 'wins', label: 'Wins', title: 'Career wins' },
+  { key: 'podiums', label: 'Pod', title: 'Career podiums' },
+  { key: 'poles', label: 'Poles', title: 'Career poles' },
+  { key: 'titles', label: 'Titles', title: 'World titles' },
+];
+
 export function DriversPage() {
   const game = useOpenGame();
   const [status, setStatus] = useState<DriverStatus>('racing');
   const contracts = activeContracts(game);
   const teamOf = (id: string) => contracts.find((c) => c.driverId === id)?.teamId ?? null;
-  const drivers = Object.values(game.drivers)
-    .filter((d) => d.status === status)
-    .sort((a, b) => overall(b) - overall(a));
-  const records = new Map(drivers.map((d) => [d.id, careerTotals(fullCareer(game, d))]));
+  const [sort, sortBy] = useSort<DriverSort>('overall');
+  const filtered = Object.values(game.drivers).filter((d) => d.status === status);
+  const records = new Map(filtered.map((d) => [d.id, careerTotals(fullCareer(game, d))]));
+  const drivers = sortRows(filtered, sort, (d, key) => {
+    if (key === 'overall') return overall(d);
+    if (key === 'age') return ageInSeason(d, game.year);
+    const stat = DRIVER_STAT_KEYS.find((s) => s === key);
+    if (stat) return d.stats[stat];
+    const total = CAREER_COLUMNS.find((c) => c.key === key)?.key;
+    return total ? records.get(d.id)?.[total] ?? 0 : 0;
+  });
   const numberOf = useRaceNumbers(game);
 
   return (
@@ -100,16 +117,16 @@ export function DriversPage() {
                 <th>Driver</th>
                 <th>Team</th>
                 <th>Nat</th>
-                <th className="r">Age</th>
+                <SortTh sortKey="age" sort={sort} onSort={sortBy}>Age</SortTh>
                 {DRIVER_STAT_KEYS.map((k) => (
-                  <th key={k} className="r" title={DRIVER_STAT_LABELS[k]}>{DRIVER_STAT_LABELS[k].slice(0, 4)}</th>
+                  <SortTh key={k} sortKey={k} sort={sort} onSort={sortBy} title={DRIVER_STAT_LABELS[k]}>
+                    <abbr title={DRIVER_STAT_LABELS[k]}>{DRIVER_STAT_SHORT[k]}</abbr>
+                  </SortTh>
                 ))}
-                <th className="r">Overall</th>
-                <th className="r" title="Career starts">Starts</th>
-                <th className="r" title="Career wins">Wins</th>
-                <th className="r" title="Career podiums">Pod</th>
-                <th className="r" title="Career poles">Poles</th>
-                <th className="r" title="World titles">Titles</th>
+                <SortTh sortKey="overall" sort={sort} onSort={sortBy}>Overall</SortTh>
+                {CAREER_COLUMNS.map((c) => (
+                  <SortTh key={c.key} sortKey={c.key} sort={sort} onSort={sortBy} title={c.title}>{c.label}</SortTh>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -135,6 +152,11 @@ export function DriversPage() {
             </tbody>
           </table>
         </div>
+      )}
+      {drivers.length > 0 && (
+        <p className="table-key">
+          {DRIVER_STAT_KEYS.map((k) => `${DRIVER_STAT_SHORT[k]} ${DRIVER_STAT_LABELS[k].toLowerCase()}`).join(' · ')}.
+        </p>
       )}
     </>
   );
