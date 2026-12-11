@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { NewsItem } from '../../sim/types';
 import { KIND_LABEL, NewsFeed } from '../components/NewsFeed';
 import { useOpenGame } from '../store';
@@ -25,7 +26,10 @@ function matches(item: NewsItem, filter: Filter): boolean {
 
 export function NewsPage() {
   const game = useOpenGame();
-  const [filter, setFilter] = useState<Filter>('market');
+  // Links can open a filter (the winter recap opens the driver market); otherwise everything.
+  const [params] = useSearchParams();
+  const asked = FILTERS.find((f) => f.id === params.get('filter'))?.id;
+  const [filter, setFilter] = useState<Filter>(asked ?? 'all');
   const [shown, setShown] = useState(PAGE);
   const items = game.news.filter((n) => matches(n, filter)).reverse();
 

@@ -9,6 +9,7 @@ import { ConfirmDialog } from './components/ConfirmDialog';
 import { downloadSave } from './download';
 import { callUpTeam, useRaceOnGuard, waitingCallUp } from './components/RaceOnGuard';
 import { homeTeamId, LiveryContext, liveryFor, liveryStyle } from './livery';
+import { SeasonActionsContext } from './seasonActions';
 import { sessionLabel } from './sessions';
 import { rememberedSaveId, useGame } from './store';
 
@@ -167,7 +168,8 @@ export function Shell() {
     setRunning('winter');
     void nextSeason().then(() => {
       setRunning(null);
-      navigate('/game/news');
+      // Home opens the new season with what the winter did to you.
+      navigate('/game');
     });
   };
 
@@ -201,6 +203,10 @@ export function Shell() {
     setWinterWarnings(warnings);
   };
 
+  const startLabel = running === 'winter'
+    ? 'Running the winter…'
+    : busy && done ? 'Saving…' : `Start the ${game.year + 1} season`;
+
   const exportFirst = (
     <p>
       <button className="ghost" onClick={() => downloadSave(game)}>Export the save first</button>
@@ -209,133 +215,131 @@ export function Shell() {
 
   return (
     <LiveryContext.Provider value={setOverride}>
-      <div className="app" style={liveryStyle(livery)}>
-        <aside className="rail on-team">
-          <NavLink to="/game" end className="wordmark">PADDOCK</NavLink>
-          <NavList game={game} />
-          <div className="rail-foot">
-            <Identity game={game} wornTeamId={wornTeamId} />
-            <button onClick={leave}>Saves and new game</button>
-          </div>
-        </aside>
-
-        <div className="content">
-          <div className="mobile-bar on-team">
+      <SeasonActionsContext.Provider value={{ startNextSeason, startLabel }}>
+        <div className="app" style={liveryStyle(livery)}>
+          <aside className="rail on-team">
             <NavLink to="/game" end className="wordmark">PADDOCK</NavLink>
-            <button aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>Menu</button>
-          </div>
-          <dialog ref={sheet} className="nav-sheet on-team" aria-label="Menu">
-            <div className="sheet-head">
-              <span className="wordmark">PADDOCK</span>
-              <button onClick={() => sheet.current?.close()}>Close</button>
-            </div>
-            <NavList game={game} onPick={() => sheet.current?.close()} />
+            <NavList game={game} />
             <div className="rail-foot">
               <Identity game={game} wornTeamId={wornTeamId} />
               <button onClick={leave}>Saves and new game</button>
             </div>
-          </dialog>
+          </aside>
 
-          <header className="topbar">
-            <div className="topbar-title">
-              <strong>{game.year} season</strong>
-              <span className="dim">
-                {done
-                  ? 'All rounds complete'
-                  : `Round ${game.nextRound + 1} of ${game.calendar.length} · ${next?.name ?? ''}${sessionNote}`}
-              </span>
+          <div className="content">
+            <div className="mobile-bar on-team">
+              <NavLink to="/game" end className="wordmark">PADDOCK</NavLink>
+              <button aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>Menu</button>
             </div>
-            <div className="topbar-actions">
-              {done && mustAnswerOffers(game) ? (
-                <button className="primary" onClick={() => navigate('/game/hq')}>Answer your offers</button>
-              ) : done ? (
-                <button className="primary" disabled={busy} onClick={startNextSeason}>
-                  {running === 'winter'
-                    ? 'Running the winter…'
-                    : busy
-                      ? 'Saving…'
-                      : `Start the ${game.year + 1} season`}
-                </button>
-              ) : (
-                <>
-                  <button className="ghost" disabled={busy} onClick={() => setAskRestOfSeason(true)}>
-                    Run rest of season
-                  </button>
-                  {!onNextWeekend && !onHome && (
-                    <>
-                      <button
-                        disabled={busy}
-                        onClick={() => raceOn.guard(() => void playWeekend().then(() => navigate(`/game/round/${firstLeft}`)))}
-                      >
-                        {busy ? 'Simulating…' : 'Simulate weekend'}
-                      </button>
-                      <button
-                        className={callUp ? undefined : 'primary'}
-                        onClick={() => navigate(`/game/round/${firstLeft}`)}
-                      >
-                        {game.weekend ? 'Continue weekend' : 'Go to weekend'}
-                      </button>
-                    </>
-                  )}
-                  {callUp && !onHome && location.pathname !== '/game/hq' && (
-                    <button className="primary" onClick={() => navigate('/game/hq')}>
-                      Answer the {callUpTeam(game, callUp)} offer
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          </header>
-
-          <main>
-            {error && (
-              <div className="notice" role="alert" style={{ marginBottom: 'var(--s-6)' }}>
-                {error} <button className="ghost" onClick={clearError}>Dismiss</button>
+            <dialog ref={sheet} className="nav-sheet on-team" aria-label="Menu">
+              <div className="sheet-head">
+                <span className="wordmark">PADDOCK</span>
+                <button onClick={() => sheet.current?.close()}>Close</button>
               </div>
-            )}
-            <Outlet />
-          </main>
-          <ConfirmDialog
-            open={askRestOfSeason}
-            title={callUp ? `Turn down ${callUpTeam(game, callUp)} and simulate ${roundsLeft}?` : `Simulate ${roundsLeft}?`}
-            confirmLabel={callUp ? 'Turn them down and simulate' : 'Simulate the rest'}
-            cancelLabel={callUp ? 'Keep the offer' : 'Not yet'}
-            danger={callUp !== undefined}
-            onConfirm={runRestOfSeason}
-            onCancel={() => setAskRestOfSeason(false)}
-          >
-            {callUp && (
+              <NavList game={game} onPick={() => sheet.current?.close()} />
+              <div className="rail-foot">
+                <Identity game={game} wornTeamId={wornTeamId} />
+                <button onClick={leave}>Saves and new game</button>
+              </div>
+            </dialog>
+
+            <header className="topbar">
+              <div className="topbar-title">
+                <strong>{game.year} season</strong>
+                <span className="dim">
+                  {done
+                    ? 'All rounds complete'
+                    : `Round ${game.nextRound + 1} of ${game.calendar.length} · ${next?.name ?? ''}${sessionNote}`}
+                </span>
+              </div>
+              <div className="topbar-actions">
+                {done && mustAnswerOffers(game) ? (
+                  <button className="primary" onClick={() => navigate('/game/hq')}>Answer your offers</button>
+                ) : done ? (
+                  <button className={onHome ? undefined : 'primary'} disabled={busy} onClick={startNextSeason}>
+                    {startLabel}
+                  </button>
+                ) : (
+                  <>
+                    <button className="ghost" disabled={busy} onClick={() => setAskRestOfSeason(true)}>
+                      Run rest of season
+                    </button>
+                    {!onNextWeekend && !onHome && (
+                      <>
+                        <button
+                          disabled={busy}
+                          onClick={() => raceOn.guard(() => void playWeekend().then(() => navigate(`/game/round/${firstLeft}`)))}
+                        >
+                          {busy ? 'Simulating…' : 'Simulate weekend'}
+                        </button>
+                        <button
+                          className={callUp ? undefined : 'primary'}
+                          onClick={() => navigate(`/game/round/${firstLeft}`)}
+                        >
+                          {game.weekend ? 'Continue weekend' : 'Go to weekend'}
+                        </button>
+                      </>
+                    )}
+                    {callUp && !onHome && location.pathname !== '/game/hq' && (
+                      <button className="primary" onClick={() => navigate('/game/hq')}>
+                        Answer the {callUpTeam(game, callUp)} offer
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </header>
+
+            <main>
+              {error && (
+                <div className="notice" role="alert" style={{ marginBottom: 'var(--s-6)' }}>
+                  {error} <button className="ghost" onClick={clearError}>Dismiss</button>
+                </div>
+              )}
+              <Outlet />
+            </main>
+            <ConfirmDialog
+              open={askRestOfSeason}
+              title={callUp ? `Turn down ${callUpTeam(game, callUp)} and simulate ${roundsLeft}?` : `Simulate ${roundsLeft}?`}
+              confirmLabel={callUp ? 'Turn them down and simulate' : 'Simulate the rest'}
+              cancelLabel={callUp ? 'Keep the offer' : 'Not yet'}
+              danger={callUp !== undefined}
+              onConfirm={runRestOfSeason}
+              onCancel={() => setAskRestOfSeason(false)}
+            >
+              {callUp && (
+                <p>
+                  <strong>The {callUpTeam(game, callUp)} offer waiting now is turned down</strong>: you can only move
+                  between weekends.
+                </p>
+              )}
+              <p>Every remaining weekend runs straight through to the end of the {game.year} season.</p>
+              {game.mode === 'career' && <p>It stops early when a team makes you an offer, for now or for next season.</p>}
+              <p>You cannot undo it.</p>
+              {exportFirst}
+            </ConfirmDialog>
+            <ConfirmDialog
+              open={winterWarnings !== null}
+              title={`Start the ${game.year + 1} season?`}
+              confirmLabel={`Start the ${game.year + 1} season`}
+              cancelLabel={lapsing.length > 0 ? 'Review offers' : 'Not yet'}
+              onConfirm={runWinter}
+              onCancel={() => {
+                setWinterWarnings(null);
+                if (lapsing.length > 0) navigate('/game/hq');
+              }}
+            >
+              {winterWarnings?.map((warning) => <p key={warning}>{warning}</p>)}
               <p>
-                <strong>The {callUpTeam(game, callUp)} offer waiting now is turned down</strong>: you can only move
-                between weekends.
+                The winter runs contracts, retirements, car development and new rookies for {game.year + 1}. You cannot
+                undo it.
               </p>
-            )}
-            <p>Every remaining weekend runs straight through to the end of the {game.year} season.</p>
-            {game.mode === 'career' && <p>It stops early when a team makes you an offer, for now or for next season.</p>}
-            <p>You cannot undo it.</p>
-            {exportFirst}
-          </ConfirmDialog>
-          <ConfirmDialog
-            open={winterWarnings !== null}
-            title={`Start the ${game.year + 1} season?`}
-            confirmLabel={`Start the ${game.year + 1} season`}
-            cancelLabel={lapsing.length > 0 ? 'Review offers' : 'Not yet'}
-            onConfirm={runWinter}
-            onCancel={() => {
-              setWinterWarnings(null);
-              if (lapsing.length > 0) navigate('/game/hq');
-            }}
-          >
-            {winterWarnings?.map((warning) => <p key={warning}>{warning}</p>)}
-            <p>
-              The winter runs contracts, retirements, car development and new rookies for {game.year + 1}. You cannot
-              undo it.
-            </p>
-            {exportFirst}
-          </ConfirmDialog>
-          {raceOn.dialog}
+              {exportFirst}
+            </ConfirmDialog>
+            {raceOn.dialog}
+          </div>
         </div>
-      </div>
+      </SeasonActionsContext.Provider>
     </LiveryContext.Provider>
   );
 }

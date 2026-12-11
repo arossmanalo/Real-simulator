@@ -1506,6 +1506,15 @@ table.timing tr.mine.battling td {
   outline-color: var(--team-ink);
 }
 
+/* The player's own season at its end, and their winter at the start of the next. */
+.verdict,
+.winter {
+  display: grid;
+  gap: var(--s-3);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line-strong);
+}
+
 .season-next {
   display: grid;
   gap: var(--s-2);

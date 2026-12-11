@@ -13,9 +13,11 @@ import { DriverLink, TeamLink, teamColour } from '../components/links';
 import { NewsFeed } from '../components/NewsFeed';
 import { callUpTeam, useRaceOnGuard, waitingCallUp } from '../components/RaceOnGuard';
 import { TeamEmblem } from '../components/TeamEmblem';
+import { SeasonVerdict, WinterRecap } from '../components/SeasonStory';
 import { TitleClinch } from '../components/TitleClinch';
 import { ordinal } from '../format';
 import { liveryFor, liveryStyle } from '../livery';
+import { useSeasonActions } from '../seasonActions';
 import { isMine } from '../player';
 import { sessionLabel } from '../sessions';
 import { useGame, useOpenGame } from '../store';
@@ -54,6 +56,8 @@ function lastTeamOf(game: GameState): Map<string, string> {
 /** The finished season: the champion on their team's colours, then what happens next. */
 function SeasonEnd({ game }: { game: GameState }) {
   const navigate = useNavigate();
+  const busy = useGame((s) => s.busy);
+  const season = useSeasonActions();
   const answer = mustAnswerOffers(game);
   const champion = driverStandings(game.results)[0];
   const teams = constructorStandings(game.results)[0];
@@ -83,16 +87,21 @@ function SeasonEnd({ game }: { game: GameState }) {
             Constructors' champions: <TeamLink game={game} id={teams.id} />, {teams.points} points.
           </p>
         )}
+      </div>
+      <SeasonVerdict game={game} />
+      <div className="season-next">
         <p className="meta">
           {answer
             ? 'You have contract offers to answer before the next season can start.'
             : 'Start the next season to run the winter: contracts, retirements, upgrades and rookies.'}
         </p>
-        {answer && (
-          <div className="next-actions">
+        <div className="next-actions">
+          {answer ? (
             <button className="primary big" onClick={() => navigate('/game/hq')}>Answer your offers</button>
-          </div>
-        )}
+          ) : season && (
+            <button className="primary big" disabled={busy} onClick={season.startNextSeason}>{season.startLabel}</button>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -190,7 +199,7 @@ function Situation({ game }: { game: GameState }) {
         )}
         <div className="button-row">
           <button onClick={() => navigate('/game/hq')}>
-            {offers > 0
+            {offers > 0 && !waitingCallUp(game)
               ? `Answer ${offers} offer${offers === 1 ? '' : 's'}`
               : canChooseNumberOne(game) ? 'Choose your number' : 'Open my career'}
           </button>
@@ -351,8 +360,10 @@ export function HomePage() {
             )}
           </div>
         )}
+        <WinterRecap game={game} />
         <NextRace game={game} />
-        <Situation game={game} />
+        {/* At season end the verdict above tells the player's season. */}
+        {!isSeasonComplete(game) && <Situation game={game} />}
       </div>
       <DriversTower game={game} />
       <div className="home-main">
