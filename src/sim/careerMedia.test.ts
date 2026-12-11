@@ -125,6 +125,43 @@ describe('the press', () => {
     expect(careerOf(state).press).toBeNull();
   });
 
+  it('makes every answer that gains something cost something else', () => {
+    for (const script of Object.values(PRESS)) {
+      for (const answer of script.answers) {
+        const effects = [answer.confidence ?? 0, answer.reputation ?? 0, answer.bond ?? 0];
+        if (effects.some((v) => v > 0)) expect(effects.some((v) => v < 0)).toBe(true);
+      }
+    }
+  });
+
+  it('asks about a streak behind the teammate once, not every race it lasts', () => {
+    let state = careerGame();
+    const id = careerOf(state).driverId;
+    while (state.results.length < 5) state = runNextSession(state, { watch: false });
+    const mate = currentTeammateId(state);
+    if (!mate) throw new Error('No teammate');
+    for (const w of state.results) {
+      const own = w.race.entries.find((e) => e.driverId === id);
+      const other = w.race.entries.find((e) => e.driverId === mate);
+      if (!own || !other) throw new Error('Missing entries');
+      [other.position, own.position] = [15, 16];
+      w.race.events = [];
+    }
+    const asked = (count: number) => {
+      const draft = structuredClone(state);
+      draft.results = draft.results.slice(0, count);
+      careerOf(draft).press = null;
+      const latest = draft.results.at(-1);
+      if (!latest) throw new Error('No result');
+      updateCareerMedia(draft, latest);
+      return careerOf(draft).press?.topic ?? null;
+    };
+    expect(asked(2)).toBeNull();
+    expect(asked(3)).toBe('beaten');
+    expect(asked(4)).toBeNull();
+    expect(asked(5)).toBeNull();
+  });
+
   it('refuses an answer when no question waits', () => {
     const state = careerGame();
     expect(() => answerPress(state, 0)).toThrow(/no press question/);
