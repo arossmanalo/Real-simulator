@@ -67,9 +67,11 @@ export function RaceCallsPanel({ game, driverIds }: { game: GameState; driverIds
   return (
     <div className="stack" style={{ gap: 'var(--s-3)' }}>
       {driverIds.map((id) => (
-        <div key={id} className="toolbar" style={{ alignItems: 'end' }}>
-          <div style={{ minWidth: 160 }}><DriverLink game={game} id={id} /></div>
-          <RaceCallFields game={game} id={id} />
+        <div key={id} className="stack" style={{ gap: 'var(--s-2)' }}>
+          <p><DriverLink game={game} id={id} /></p>
+          <div className="plan-grid">
+            <RaceCallFields game={game} id={id} />
+          </div>
         </div>
       ))}
       <p className="faint" style={{ fontSize: 'var(--text-sm)' }}>
