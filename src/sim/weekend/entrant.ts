@@ -1,6 +1,7 @@
 import { carScore, driverScore, type SessionType } from '../performance';
 import type { Rng } from '../rng';
-import type { Driver, EngineSupplier, RaceCall, Team, Track, Weather, WeekendForm } from '../types';
+import type { Driver, EngineSupplier, RaceCall, Team, Track, Weather, WeekendForm, WeekendPlan, WeekendPrep } from '../types';
+import { prepBonus } from './weekendPlan';
 
 export type { WeekendForm };
 
@@ -13,6 +14,15 @@ export interface Entrant {
   call?: RaceCall;
   /** The driver has number-one status: priority on strategy and new parts. */
   numberOne?: boolean;
+  /** The career driver's practice focus and qualifying approach. */
+  plan?: WeekendPlan;
+  /** Practice work done so far this weekend; set by the session runner. */
+  prep?: WeekendPrep;
+  /**
+   * Set on both cars of the career driver's team when one of them has the
+   * team's priority: the team may order the other to let them by.
+   */
+  teamOrders?: { priority: boolean; obeys: boolean };
 }
 
 /** Number-one status, in the driver score that sets lap times. */
@@ -46,5 +56,6 @@ export function entrantDriverScore(
   form: WeekendForm,
 ): number {
   const priority = entrant.numberOne ? NUMBER_ONE_BONUS : 0;
-  return driverScore(entrant.driver.stats, session, weather) + (form.driver[entrant.driver.id] ?? 0) + priority;
+  const prep = prepBonus(entrant.prep, session);
+  return driverScore(entrant.driver.stats, session, weather) + (form.driver[entrant.driver.id] ?? 0) + priority + prep;
 }

@@ -15,6 +15,7 @@ import { weekendSessions } from '../../sim/weekend/weekend';
 import { LivePlayback } from '../components/LivePlayback';
 import { PositionChart } from '../components/PositionChart';
 import { RaceCallsPanel } from '../components/RaceCallsPanel';
+import { WeekendPlanPanel } from '../components/WeekendPlanPanel';
 import { ResultSlab } from '../components/ResultSlab';
 import { useRaceOnGuard, waitingCallUp } from '../components/RaceOnGuard';
 import { ClassificationTable, PracticeTable, QualifyingTable } from '../components/tables';
@@ -30,7 +31,7 @@ type SessionRecord =
   | { kind: 'race'; result: RaceRecord };
 
 const KEY_EVENTS: RaceRecord['events'][number]['kind'][] = [
-  'start', 'mechanical', 'crash', 'collision', 'safetyCar', 'virtualSafetyCar', 'greenFlag', 'rain', 'drying', 'fastestLap', 'finish',
+  'start', 'mechanical', 'crash', 'collision', 'safetyCar', 'virtualSafetyCar', 'greenFlag', 'rain', 'drying', 'fastestLap', 'teamOrder', 'teamOrderIgnored', 'finish',
 ];
 
 function recordOf(sessions: WeekendSessions, id: SessionId): SessionRecord | null {
@@ -122,6 +123,8 @@ function SessionControls({ game, id }: { game: GameState; id: SessionId }) {
   const start = waitingCallUp(game) ? undefined : 'primary';
   const label = sessionLabel(id, game.year);
   const myCars = isWatchable(id) ? playerCarIds(game) : [];
+  // Practice and qualifying are where the career driver's weekend plan acts.
+  const planFor = !isWatchable(id) && playerCarIds(game).length > 0 && game.mode === 'career';
 
   return (
     <section className="session-control" aria-label="Next session">
@@ -153,6 +156,12 @@ function SessionControls({ game, id }: { game: GameState; id: SessionId }) {
         </button>
       </div>
       {raceOn.dialog}
+      {planFor && game.career && (
+        <details className="race-calls">
+          <summary>Your plan for the {label.toLowerCase()}</summary>
+          <WeekendPlanPanel game={game} career={game.career} />
+        </details>
+      )}
       {myCars.length > 0 && (
         <details className="race-calls">
           <summary>Your instructions for the {label.toLowerCase()}</summary>

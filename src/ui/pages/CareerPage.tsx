@@ -14,8 +14,10 @@ import { CareerObjectives } from '../components/CareerObjectives';
 import { CareerOffers } from '../components/CareerOffers';
 import { FeederPanel } from '../components/FeederPanel';
 import { NewsFeed } from '../components/NewsFeed';
-import { RaceCallsPanel } from '../components/RaceCallsPanel';
+import { RaceCallFields } from '../components/RaceCallsPanel';
 import { RaceNumberPanel } from '../components/RaceNumberPanel';
+import { TeammatePanel } from '../components/TeammatePanel';
+import { WeekendPlanPanel } from '../components/WeekendPlanPanel';
 import { TeamLink } from '../components/links';
 import { StatBars } from '../components/StatBars';
 import { money, ordinal } from '../format';
@@ -83,8 +85,19 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
         {!offersFirst && offers}
 
         <section>
-          <h2>Race instructions</h2>
-          <RaceCallsPanel game={game} driverIds={seat ? [driver.id] : []} />
+          <h2>Race weekend</h2>
+          {seat ? (
+            <WeekendPlanPanel game={game} career={career}>
+              <RaceCallFields game={game} id={driver.id} />
+            </WeekendPlanPanel>
+          ) : (
+            <p className="dim">No race seat right now, so there is nothing to plan.</p>
+          )}
+        </section>
+
+        <section>
+          <h2>Teammate</h2>
+          <TeammatePanel game={game} career={career} />
         </section>
 
         {latest.length > 0 && (

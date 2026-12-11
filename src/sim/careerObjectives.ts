@@ -5,6 +5,7 @@ import { dropCareerDriver } from './midseason';
 import { addNews, driverName, teamName } from './news';
 import { careerDriverId } from './player';
 import { overall } from './ratings';
+import { swappedOnOrders, teamOrderOutcome } from './teamOrders';
 import type { Rng } from './rng';
 import type { CareerObjective, CareerOffer, CareerState, CareerTargets, Contract, Driver, GameState, WeekendResult } from './types';
 
@@ -20,6 +21,13 @@ export const RENEWAL_CONFIDENCE = 40;
 export const EXTENSION_CONFIDENCE = 75;
 /** Confidence gained or lost per objective met or missed at the end of a season. */
 const OBJECTIVE_SWING = 8;
+/** Confidence for letting the teammate by when told to. */
+export const ORDERS_OBEYED = 2;
+/**
+ * Confidence for ignoring the order. It outweighs anything the extra place
+ * can earn in the same race, so defying the team never pays with the team.
+ */
+export const ORDERS_IGNORED = -6;
 /** A team gives a new driver this many races before it considers a drop. */
 const DROP_FROM_ROUND = 5;
 /** Chance per weekend that a team acts once confidence has fallen below the drop line. */
@@ -142,7 +150,7 @@ export function objectiveProgress(state: GameState, targets: CareerTargets, driv
     const own = w.race.entries.find((e) => e.driverId === driverId);
     const mate = w.race.entries.find((e) => e.teamId === targets.teamId && e.driverId !== driverId);
     if (!own) continue;
-    if (mate) {
+    if (mate && !swappedOnOrders(w.race, driverId, mate.driverId)) {
       compared++;
       if (own.position < mate.position) ahead++;
     }
@@ -179,7 +187,12 @@ export function weekendConfidenceChange(targets: CareerTargets, result: WeekendR
   let change = 0;
   // Beating the teammate counts for more when the team did not expect it, and losing for less.
   const expected = targets.objectives.find((o) => o.kind === 'teammate')?.target ?? 0.5;
-  if (mate) change += own.position < mate.position ? 3 * (1 - expected) : -3 * expected;
+  if (mate && !swappedOnOrders(result.race, driverId, mate.driverId)) {
+    change += own.position < mate.position ? 3 * (1 - expected) : -3 * expected;
+  }
+  const orders = teamOrderOutcome(result.race, driverId);
+  if (orders === 'obeyed') change += ORDERS_OBEYED;
+  if (orders === 'ignored') change += ORDERS_IGNORED;
   if (own.points > 0 && targets.expectedPosition >= 6) change += 1.5;
   if (own.points === 0 && targets.expectedPosition <= 3) change -= 1.5;
   if (own.retirementReason === 'Accident') change -= 3;

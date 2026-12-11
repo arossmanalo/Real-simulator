@@ -1,6 +1,7 @@
 import { CAR_STAT_KEYS, type Driver, type GameState, type Team, type WeekendResult } from './types';
 import { ageInSeason, overall } from './ratings';
 import { constructorStandings } from './standings';
+import { swappedOnOrders } from './teamOrders';
 
 /** How a driver did against their teammate this season. */
 export interface SeasonReview {
@@ -64,6 +65,7 @@ export function reviewSeason(results: WeekendResult[], drivers: Record<string, D
       const mate = entries.find((o) => o.teamId === e.teamId && o.driverId !== e.driverId);
       if (!mate) continue;
       r.teammatePoints += mate.points;
+      if (swappedOnOrders(weekend.race, e.driverId, mate.driverId)) continue;
       compared.set(e.driverId, (compared.get(e.driverId) ?? 0) + 1);
       const share = expectedShare(drivers[e.driverId], drivers[mate.driverId]);
       expected.set(e.driverId, (expected.get(e.driverId) ?? 0) + share);

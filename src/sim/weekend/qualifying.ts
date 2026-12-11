@@ -3,6 +3,7 @@ import { qualifyingCutSize } from '../rules';
 import type { Rng } from '../rng';
 import type { QualifyingEntry, QualifyingResult, Track, Weather } from '../types';
 import { entrantCarScore, entrantDriverScore, type Entrant, type WeekendForm } from './entrant';
+import { QUALIFYING_APPROACHES } from './weekendPlan';
 
 /** Rubber goes down and the track gets quicker in each later segment. */
 const TRACK_EVOLUTION_PER_SEGMENT = 0.25;
@@ -21,15 +22,16 @@ function qualifyingLap(
   const driver = entrantDriverScore(entrant, 'qualifying', weather, form);
   const { consistency } = entrant.driver.stats;
   const { aggression } = entrant.driver.hidden;
-  const ideal = idealLapTime(track, car, driver, weather) * QUALI_PACE_FACTOR;
+  const approach = QUALIFYING_APPROACHES[entrant.plan?.qualifying ?? 'normal'];
+  const ideal = idealLapTime(track, car, driver, weather) * QUALI_PACE_FACTOR + approach.pace;
   const wetFactor = weather === 'wet' ? 2 : 1;
 
   let best = Infinity;
   for (let run = 0; run < 2; run++) {
-    const noise = Math.abs(rng.normal(0, (0.06 + (100 - consistency) * 0.005) * wetFactor));
-    const mistakeChance = (0.02 + (100 - consistency) * 0.0015 + aggression * 0.0002) * wetFactor;
+    const noise = Math.abs(rng.normal(0, (0.06 + (100 - consistency) * 0.005) * wetFactor)) * approach.spread;
+    const mistakeChance = (0.02 + (100 - consistency) * 0.0015 + aggression * 0.0002) * wetFactor * approach.mistakes;
     const mistake = rng.chance(mistakeChance) ? rng.range(0.6, 3) : 0;
-    best = Math.min(best, ideal + noise + mistake);
+    best = approach.lastRunOnly ? ideal + noise + mistake : Math.min(best, ideal + noise + mistake);
   }
   return best - segment * TRACK_EVOLUTION_PER_SEGMENT;
 }

@@ -47,6 +47,16 @@ export interface CareerSeason {
   poles: number;
   points: number;
   championshipPosition: number | null;
+  /** Race head-to-heads with each teammate that season. Missing in seasons recorded before it was kept. */
+  teammates?: TeammateRecord[];
+}
+
+/** How a driver did against one teammate over a season: races both finished in the same team. */
+export interface TeammateRecord {
+  driverId: string;
+  races: number;
+  /** Races the driver finished ahead of this teammate. */
+  ahead: number;
 }
 
 export interface Driver {
@@ -248,6 +258,8 @@ export type RaceEventKind =
   | 'rain'
   | 'drying'
   | 'fastestLap'
+  | 'teamOrder'
+  | 'teamOrderIgnored'
   | 'finish';
 
 export interface RaceEvent {
@@ -316,6 +328,8 @@ export interface WeekendSessions {
 export interface WeekendInProgress extends WeekendSessions {
   round: number;
   form: WeekendForm;
+  /** Practice sessions each player car has spent on a focus so far, keyed by driver id. */
+  prep?: Record<string, WeekendPrep>;
   /** Sessions finished or skipped, in running order. */
   done: SessionId[];
   /**
@@ -379,6 +393,42 @@ export interface RaceCall {
   pace: PacePlan;
   stops: StopPlan;
 }
+
+/** What the career driver works on in practice. Each focus trades one part of the weekend for another. */
+export type PracticeFocus = 'balanced' | 'qualifying' | 'race' | 'tyres';
+/** How hard the career driver pushes on a qualifying lap. */
+export type QualifyingApproach = 'safe' | 'normal' | 'risky';
+
+export interface WeekendPlan {
+  practice: PracticeFocus;
+  qualifying: QualifyingApproach;
+}
+
+/** Practice sessions run with each focus this weekend. */
+export type WeekendPrep = Partial<Record<Exclude<PracticeFocus, 'balanced'>, number>>;
+
+/** The career driver's standing answer when the team asks them to let their teammate by. */
+export type TeamOrderReply = 'obey' | 'ignore';
+
+/** How the career driver gets on with their current teammate. */
+export interface TeammateBond {
+  driverId: string;
+  /** 0–100; 50 is neutral. A teammate below the obeying threshold ignores orders in the player's favour. */
+  score: number;
+}
+
+export type PressTopic = 'win' | 'podium' | 'crash' | 'orders' | 'beaten' | 'slump';
+
+/** A question from the press after a race, waiting for the career driver's answer. */
+export interface PressQuestion {
+  year: number;
+  /** Round number of the race it is about. */
+  round: number;
+  topic: PressTopic;
+}
+
+/** What the career driver does once they retire at the end of the season. */
+export type RetirementPlan = 'manager' | 'watch';
 
 /** The player as a team principal. */
 export interface ManagerState {
@@ -489,6 +539,25 @@ export interface CareerState {
   feeder?: FeederSeason | null;
   /** Final standings of past feeder seasons. */
   feederHistory?: FeederRecord[];
+  /** Practice focus and qualifying approach, kept for every weekend until changed. Missing means balanced and normal. */
+  weekendPlan?: WeekendPlan;
+  /** Missing means obey. */
+  teamOrders?: TeamOrderReply;
+  /** Missing until the driver has raced alongside a teammate. */
+  teammate?: TeammateBond;
+  /** 0–100. How the paddock and press rate the driver; raises offers and pay. Missing until first worked out. */
+  reputation?: number;
+  /** The latest unanswered press question; a newer one replaces it. */
+  press?: PressQuestion | null;
+  /** Set when the driver will retire at the end of this season. */
+  retirement?: RetirementPlan | null;
+}
+
+/** A career driver who retired, kept so their record stays easy to find. */
+export interface RetiredCareer {
+  driverId: string;
+  /** Last season raced. */
+  year: number;
 }
 
 export const SAVE_VERSION = 4;
@@ -529,4 +598,6 @@ export interface GameState {
    * so the game stays fair. Watch saves always have it. Missing means off.
    */
   godMode?: boolean;
+  /** Career drivers the player retired in this save, oldest first. */
+  retiredCareers?: RetiredCareer[];
 }

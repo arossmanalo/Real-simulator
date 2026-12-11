@@ -1,6 +1,10 @@
 import { careerDriverId, managedTeamId } from './player';
+import { driverStandings } from './standings';
 import type { Entrant } from './weekend/entrant';
 import type { Contract, GameState } from './types';
+
+/** A teammate who likes the career driver less than this ignores orders to let them by. */
+export const OBEY_BOND = 30;
 
 export function activeContracts(state: GameState, role?: Contract['role']): Contract[] {
   return state.contracts.filter(
@@ -25,8 +29,32 @@ export function currentEntrants(state: GameState): Entrant[] {
       const call = controlled ? state.raceCalls[driver.id] : undefined;
       const entrant: Entrant = call ? { driver, team, engine, call } : { driver, team, engine };
       if (contract.numberOne) entrant.numberOne = true;
+      if (driver.id === playerDriver && state.career?.weekendPlan) entrant.plan = state.career.weekendPlan;
       entrants.push(entrant);
     }
   }
+  if (playerDriver) assignTeamOrders(state, entrants, playerDriver);
   return entrants;
+}
+
+/**
+ * Team orders only run in the career driver's team. The team's priority
+ * goes to the driver with number-one status, otherwise to whoever has more
+ * points this season; with neither, the team lets them race.
+ */
+function assignTeamOrders(state: GameState, entrants: Entrant[], playerId: string): void {
+  const own = entrants.find((e) => e.driver.id === playerId);
+  const mate = own && entrants.find((e) => e.team.id === own.team.id && e !== own);
+  if (!own || !mate) return;
+  let ownPriority: boolean;
+  if (own.numberOne !== mate.numberOne) ownPriority = own.numberOne === true;
+  else {
+    const standings = driverStandings(state.results);
+    const points = (id: string) => standings.find((r) => r.id === id)?.points ?? 0;
+    if (points(own.driver.id) === points(mate.driver.id)) return;
+    ownPriority = points(own.driver.id) > points(mate.driver.id);
+  }
+  const bond = state.career?.teammate?.driverId === mate.driver.id ? state.career.teammate.score : 50;
+  own.teamOrders = { priority: ownPriority, obeys: state.career?.teamOrders !== 'ignore' };
+  mate.teamOrders = { priority: !ownPriority, obeys: bond >= OBEY_BOND };
 }

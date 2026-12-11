@@ -21,6 +21,7 @@ import {
   type DryCompound,
   type Strategy,
 } from './tyres';
+import { prepWearFactor } from './weekendPlan';
 
 export interface RaceInput {
   kind: RaceRecord['kind'];
@@ -73,6 +74,10 @@ function plannedStops(call: RaceCall | undefined): number | null {
 }
 
 const START_SPACING = 0.22;
+/** Team orders come from half distance, when the car with priority is this close behind its teammate. */
+const ORDER_GAP = 1;
+/** Time the car letting its teammate by loses doing it. */
+const ORDER_LOSS = 0.4;
 const SAFETY_CAR_LAP_FACTOR = 1.45;
 const VSC_LAP_FACTOR = 1.35;
 const FUEL_EFFECT_PER_LAP = 0.0004;
@@ -112,7 +117,8 @@ export function simulateRace(input: RaceInput): RaceRecord {
 
   const cars: Car[] = input.grid.map((entrant, i) => {
     const pace = PACE_EFFECTS[entrant.call?.pace ?? 'balanced'];
-    const wear = wearFactor(track, entrant.team.car.tyreWear, entrant.driver.stats.tyreManagement) * pace.wear;
+    const wear =
+      wearFactor(track, entrant.team.car.tyreWear, entrant.driver.stats.tyreManagement) * pace.wear * prepWearFactor(entrant.prep);
     const strategy: Strategy = isSprint
       ? { stints: [wear > 1.2 ? 'medium' : 'soft'], stopLaps: [] }
       : chooseStrategy(track, laps, wear, track.pitLoss, rng, plannedStops(entrant.call));
@@ -142,6 +148,7 @@ export function simulateRace(input: RaceInput): RaceRecord {
   });
 
   let order = [...cars];
+  let ordersGiven = false;
   const control: { status: TrackStatus; neutralLapsLeft: number } = { status: 'green', neutralLapsLeft: 0 };
   let anyWet = startsWet;
   let lastDryLap = startsWet ? 0 : 1;
@@ -386,6 +393,28 @@ export function simulateRace(input: RaceInput): RaceRecord {
             }
           }
           newTotal.set(car.id, t(ahead) + 0.3 + rng.range(0, 0.3));
+          break;
+        }
+      }
+      if (kind === 'race' && !ordersGiven && lap >= Math.ceil(laps / 2)) {
+        for (let i = 1; i < resolved.length; i++) {
+          const ahead = resolved[i - 1];
+          const behind = resolved[i];
+          if (!ahead || !behind || !ahead.running || !behind.running) continue;
+          if (!behind.entrant.teamOrders?.priority || !ahead.entrant.teamOrders) continue;
+          if (ahead.entrant.team.id !== behind.entrant.team.id) continue;
+          if (pitCost.has(ahead.id) || pitCost.has(behind.id) || t(behind) - t(ahead) > ORDER_GAP) continue;
+          ordersGiven = true;
+          if (ahead.entrant.teamOrders.obeys) {
+            const lead = t(ahead);
+            newTotal.set(behind.id, lead);
+            newTotal.set(ahead.id, lead + ORDER_LOSS);
+            resolved[i - 1] = behind;
+            resolved[i] = ahead;
+            log(lap, 'teamOrder', `${name(ahead)} lets ${name(behind)} through on team orders.`, [ahead.id, behind.id]);
+          } else {
+            log(lap, 'teamOrderIgnored', `${name(ahead)} ignores team orders to let ${name(behind)} by.`, [ahead.id, behind.id]);
+          }
           break;
         }
       }

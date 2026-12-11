@@ -747,6 +747,14 @@ input[type='number'] {
   color: var(--text-dim);
 }
 
+/* The career driver's weekend controls: even columns that fold to one on a phone. */
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--s-3) var(--s-6);
+  max-width: 720px;
+}
+
 /* Each contract offer: the team's colour along the top, terms as label and value, actions that wrap. */
 .offers {
   list-style: none;
@@ -769,14 +777,16 @@ input[type='number'] {
   gap: var(--s-3);
 }
 
-.offer-terms {
+.offer-terms,
+.terms {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-3) var(--s-8);
   margin: 0;
 }
 
-.offer-terms dt {
+.offer-terms dt,
+.terms dt {
   font-family: var(--font-display);
   font-size: var(--text-xs);
   font-weight: 600;
@@ -785,7 +795,8 @@ input[type='number'] {
   color: var(--text-faint);
 }
 
-.offer-terms dd {
+.offer-terms dd,
+.terms dd {
   margin: 0;
 }
 

@@ -7,6 +7,7 @@ import type {
   Track,
   Weather,
   WeekendForm,
+  WeekendInProgress,
   WeekendResult,
   WeekendSessions,
 } from '../types';
@@ -14,6 +15,7 @@ import { rollWeekendForm, type Entrant } from './entrant';
 import { runPractice } from './practice';
 import { runQualifying } from './qualifying';
 import { simulateRace } from './race';
+import { addPrep } from './weekendPlan';
 
 export interface WeekendInput {
   round: CalendarRound;
@@ -97,14 +99,37 @@ function orderOf(session: { entries: { driverId: string }[] } | null, needed: st
   return session.entries.map((e) => e.driverId);
 }
 
+type SessionStore = WeekendSessions & Pick<WeekendInProgress, 'prep'>;
+
+/** The entrants with the practice work each has done so far this weekend. */
+function withPrep(entrants: Entrant[], prep: SessionStore['prep']): Entrant[] {
+  if (!prep) return entrants;
+  return entrants.map((e) => {
+    const done = prep[e.driver.id];
+    return done ? { ...e, prep: done } : e;
+  });
+}
+
+/** Practice work is banked as each session runs, so changing the focus later does not rewrite it. */
+function recordPrep(entrants: Entrant[], sessions: SessionStore): void {
+  for (const e of entrants) {
+    const focus = e.plan?.practice;
+    if (!focus || focus === 'balanced') continue;
+    const prep = sessions.prep ?? {};
+    prep[e.driver.id] = addPrep(prep[e.driver.id] ?? {}, focus);
+    sessions.prep = prep;
+  }
+}
+
 /** Runs one session and stores its result in `sessions`. */
 export function runSession(
   id: SessionId,
   input: WeekendInput,
   form: WeekendForm,
-  sessions: WeekendSessions,
+  sessions: SessionStore,
 ): void {
-  const { round, track, entrants, rules, rng, weatherOverride } = input;
+  const { round, track, rules, rng, weatherOverride } = input;
+  const entrants = withPrep(input.entrants, sessions.prep);
 
   switch (id) {
     case 'fp1':
@@ -113,6 +138,7 @@ export function runSession(
       const number = Number(id.slice(2));
       const weather = sessionWeather(track, weatherOverride, rng);
       sessions.practice.push(runPractice(number, entrants, track, weather, form, rng));
+      recordPrep(entrants, sessions);
       return;
     }
     case 'qualifying':

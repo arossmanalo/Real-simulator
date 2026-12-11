@@ -96,18 +96,22 @@ describe('contract negotiation', () => {
   });
 
   it('lets a somewhat better team call a driver under contract only with a release clause', () => {
+    // One season for both cases, so only the clause differs when the teams call.
+    let state = withOffer(BASE_OFFER, 'release');
+    careerOf(state).offers = [];
+    const id = careerOf(state).driverId;
+    const driver = state.drivers[id];
+    const seat = activeContracts(state, 'race').find((c) => c.driverId === id);
+    if (!driver || !seat) throw new Error('No seat');
+    for (const key of SKILL_KEYS) driver.stats[key] = 93;
+    seat.endYear = state.year + 1;
+    while (state.nextRound < state.calendar.length - 1) state = playNextWeekend(state);
     const offersFor = (releaseClause: boolean) => {
-      let state = withOffer(BASE_OFFER, 'release');
-      careerOf(state).offers = [];
-      const id = careerOf(state).driverId;
-      const driver = state.drivers[id];
-      const seat = activeContracts(state, 'race').find((c) => c.driverId === id);
-      if (!driver || !seat) throw new Error('No seat');
-      for (const key of SKILL_KEYS) driver.stats[key] = 93;
-      seat.endYear = state.year + 1;
-      seat.releaseClause = releaseClause;
-      while (state.nextRound < state.calendar.length - 1) state = playNextWeekend(state);
       const draft = structuredClone(state);
+      const own = activeContracts(draft, 'race').find((c) => c.driverId === id);
+      if (!own) throw new Error('No seat');
+      own.releaseClause = releaseClause;
+      careerOf(draft).offers = [];
       draft.nextRound = draft.calendar.length;
       updateNextSeasonOffers(draft, new Rng(1));
       return careerOf(draft).offers.filter((o) => o.replaces === undefined && o.role === 'race').length;
