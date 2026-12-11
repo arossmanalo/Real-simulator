@@ -13,6 +13,7 @@ import { DriverLink, TeamLink, teamColour } from '../components/links';
 import { NewsFeed } from '../components/NewsFeed';
 import { callUpTeam, useRaceOnGuard, waitingCallUp } from '../components/RaceOnGuard';
 import { TeamEmblem } from '../components/TeamEmblem';
+import { PressPanel } from '../components/PressPanel';
 import { SeasonVerdict, WinterRecap } from '../components/SeasonStory';
 import { TitleClinch } from '../components/TitleClinch';
 import { ordinal } from '../format';
@@ -190,6 +191,7 @@ function Situation({ game }: { game: GameState }) {
         {confidence !== undefined && seat?.role === 'race' && (
           <p>{`At ${Math.round(confidence)}, ${confidenceStanding(confidence).text}.`}</p>
         )}
+        <PressPanel game={game} career={career} />
         {canChooseNumberOne(game) && (
           <p>
             <strong>You are the champion.</strong>{' '}

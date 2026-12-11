@@ -1913,6 +1913,32 @@ a.tower-row:hover {
   border-top: 4px solid var(--accent);
 }
 
+/* A press question: the question set large, the answers as ordinary buttons that stack on a phone. */
+.press {
+  display: grid;
+  gap: var(--s-3);
+  padding-left: var(--s-4);
+  border-left: 2px solid var(--line-strong);
+}
+
+.press-question {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.2;
+  max-width: 40ch;
+}
+
+.press-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.press-answers button {
+  text-align: left;
+}
+
 .situation {
   display: grid;
   gap: var(--s-4);

@@ -1,5 +1,6 @@
 import { SEASONS, seasonDataFor } from '../data/seasons';
 import { ageAllDrivers } from './aging';
+import { fadeReputation } from './careerMedia';
 import { applyTraining, mustAnswerOffers } from './careerMode';
 import { setCareerTargets } from './careerObjectives';
 import { closeFeederSeason, enterFeederSeries } from './feeder';
@@ -87,6 +88,7 @@ export function startNextSeason(prev: GameState): GameState {
   evolveTeamsForNewSeason(state, nextYear, rng);
   ageAllDrivers(state, nextYear, rng);
   applyTraining(state);
+  fadeReputation(state);
   if (state.career) {
     state.career.offers = [];
     state.career.declined = [];

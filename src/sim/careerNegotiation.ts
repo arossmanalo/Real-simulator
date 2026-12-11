@@ -1,4 +1,5 @@
 import { declineCareerOffer } from './careerMode';
+import { reputationAppetite, reputationOf } from './careerMedia';
 import { teamName } from './news';
 import { overall } from './ratings';
 import type { CareerOffer, Driver, GameState } from './types';
@@ -47,7 +48,8 @@ function prospectiveTeammate(state: GameState, offer: CareerOffer, driverId: str
  */
 export function teamAppetite(state: GameState, offer: CareerOffer, driver: Driver): number {
   const rivals = (state.career?.offers ?? []).filter((o) => o !== offer && o.role === 'race').length;
-  const base = 0.1 + rivals * 0.08 + Math.max(0, overall(driver) - 80) * 0.01;
+  const fame = state.career ? reputationAppetite(reputationOf(state, state.career)) : 0;
+  const base = 0.1 + rivals * 0.08 + Math.max(0, overall(driver) - 80) * 0.01 + fame;
   return Math.min(0.5, base) * (1 - 0.3 * (offer.talks ?? 0));
 }
 

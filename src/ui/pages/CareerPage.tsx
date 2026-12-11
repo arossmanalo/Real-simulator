@@ -5,6 +5,7 @@ import {
   TRAINING_GAIN,
   TRAINING_HEADROOM,
 } from '../../sim/careerMode';
+import { NEUTRAL_REPUTATION, reputationLabel, reputationOf } from '../../sim/careerMedia';
 import { careerEarningsK } from '../../sim/careerNegotiation';
 import { activeContracts } from '../../sim/entrants';
 import { ageInSeason, overall } from '../../sim/ratings';
@@ -14,6 +15,7 @@ import { CareerObjectives } from '../components/CareerObjectives';
 import { CareerOffers } from '../components/CareerOffers';
 import { FeederPanel } from '../components/FeederPanel';
 import { NewsFeed } from '../components/NewsFeed';
+import { PressPanel } from '../components/PressPanel';
 import { RaceCallFields } from '../components/RaceCallsPanel';
 import { RaceNumberPanel } from '../components/RaceNumberPanel';
 import { TeammatePanel } from '../components/TeammatePanel';
@@ -38,6 +40,7 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
   const position = standings.findIndex((r) => r.id === driver.id) + 1;
   const points = standings.find((r) => r.id === driver.id)?.points ?? 0;
   const earningsK = careerEarningsK(game, driver.id);
+  const reputation = reputationOf(game, career);
   const latest = game.news.filter((n) => n.driverIds.includes(driver.id)).slice(-6).reverse();
   const offers = (
     <section>
@@ -74,8 +77,16 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
           <div><p className="label">Ceiling</p><p className="value num">{driver.hidden.potential}</p></div>
           <div><p className="label">{game.year} position</p><p className="value num">{position > 0 && points > 0 ? ordinal(position) : '–'}</p></div>
           <div><p className="label">Points</p><p className="value num">{points}</p></div>
+          <div><p className="label">Reputation</p><p className="value num">{reputation}</p></div>
           <div><p className="label">Career earnings</p><p className="value num">{earningsK > 0 ? money(earningsK) : '–'}</p></div>
         </div>
+
+        {career.press && <PressPanel game={game} career={career} />}
+
+        <p className="dim note">
+          Reputation: {reputationLabel(reputation)}. It rises with wins, podiums and poles, falls with crashes, and
+          raises what teams offer you. Each winter it drifts back towards {NEUTRAL_REPUTATION}.
+        </p>
 
         <section>
           <h2>Team objectives</h2>

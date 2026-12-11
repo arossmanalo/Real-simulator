@@ -1,6 +1,7 @@
 import { GROWTH_PER_YEAR, SKILL_KEYS } from './aging';
 import { careerTotals, fullCareer } from './career';
 import { ownTeamOffer, setCareerTargets } from './careerObjectives';
+import { reputationOf, reputationPay, reputationValue } from './careerMedia';
 import { canRaceInF1, enterFeederSeries, feederReputation } from './feeder';
 import { addCustomDriver, type CustomDriverSpec } from './customDriver';
 import { activeContracts } from './entrants';
@@ -160,6 +161,7 @@ function nextSeasonInterest(state: GameState, driver: Driver, rng: Rng): CareerO
   if (!state.career || !canRaceInF1(state, true)) return [];
   const nextYear = state.year + 1;
   const reputation = feederReputation(state, state.career);
+  const fame = reputationOf(state, state.career);
   const reviews = reviewSeason(state.results, state.drivers);
   const raceNext = contractsCovering(state, nextYear, 'race');
   const ownNext = raceNext.find((c) => c.driverId === driver.id) ?? null;
@@ -169,7 +171,7 @@ function nextSeasonInterest(state: GameState, driver: Driver, rng: Rng): CareerO
   );
   const raceTeam = (d: Driver) => reviews.get(d.id)?.teamId ?? null;
   const valueTo = (team: Team, d: Driver) =>
-    driverValue(d, nextYear, reviews.get(d.id)) + (raceTeam(d) === team.id ? 3 : 0) + (d.id === driver.id ? reputation : 0);
+    driverValue(d, nextYear, reviews.get(d.id)) + (raceTeam(d) === team.id ? 3 : 0) + (d.id === driver.id ? reputation + reputationValue(fame) : 0);
   const ownTeam = ownNext ? state.teams[ownNext.teamId] : undefined;
   const ownDesirability = ownTeam ? teamDesirability(ownTeam, state) : 0;
 
@@ -186,7 +188,7 @@ function nextSeasonInterest(state: GameState, driver: Driver, rng: Rng): CareerO
     if (rank < 0 || rank >= open + 1) continue;
     const value = valueTo(team, driver);
     const years = ageInSeason(driver, nextYear) >= 34 ? 1 : value >= 88 ? rng.int(2, 3) : rng.int(1, 2);
-    const salaryK = Math.round(salaryFor(driver) * (0.9 + teamDesirability(team, state) / 250));
+    const salaryK = Math.round(salaryFor(driver) * (0.9 + teamDesirability(team, state) / 250) * reputationPay(fame));
     offers.push({ teamId: team.id, role: 'race', years, salaryK });
   }
   return offers;
@@ -309,7 +311,7 @@ export function considerCareerPromotion(state: GameState, rng: Rng): void {
   const best = chances.sort((a, b) => b.appeal - a.appeal)[0];
   if (!best || !rng.chance(PROMOTION_CHANCE)) return;
 
-  const salaryK = Math.round(salaryFor(driver) * (0.9 + best.appeal / 250));
+  const salaryK = Math.round(salaryFor(driver) * (0.9 + best.appeal / 250) * reputationPay(reputationOf(state, career)));
   career.offers.push({ teamId: best.team.id, role: 'race', years: 1, salaryK, replaces: best.replaces.id });
   addNews(
     state,
