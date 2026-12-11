@@ -124,6 +124,9 @@ describe('retirement', () => {
     expect(raceDeals(next, next.year).some((c) => c.driverId === id)).toBe(false);
     expect(raceDeals(next, next.year).filter((c) => c.teamId === teamId)).toHaveLength(2);
     expect(next.manager?.expectedPosition).not.toBeNull();
+    // The open seat went through the driver market, not the last-resort filler.
+    const filler = next.news.filter((n) => n.teamIds.includes(teamId ?? '') && n.text.includes('to complete the'));
+    expect(filler).toEqual([]);
   });
 
   it('carries on in watch mode when the driver chose to step away', () => {

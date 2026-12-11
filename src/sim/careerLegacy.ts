@@ -101,8 +101,8 @@ export function lastTeamThisSeason(state: GameState, driverId: string): string |
 
 /**
  * In the winter, after the season is recorded: a career driver who chose to
- * retire stops racing. They take over their last team as its principal, or
- * the save carries on in watch mode. Their record stays with the driver.
+ * retire stops racing, and their seat goes to the driver market. Their
+ * record stays with the driver.
  */
 export function retireCareerDriver(state: GameState, nextYear: number): void {
   const career = state.career;
@@ -117,7 +117,21 @@ export function retireCareerDriver(state: GameState, nextYear: number): void {
   driver.status = 'retired';
   for (const c of state.contracts) if (c.driverId === driver.id) endContract(c, nextYear);
   state.retiredCareers = [...(state.retiredCareers ?? []), { driverId: driver.id, year: state.year }];
+}
 
+/**
+ * Later in the winter, once the driver market has filled the seats: the
+ * retired driver takes over their last team as its principal, or the save
+ * carries on in watch mode. It runs after the market so the team signs
+ * drivers like any other this once, rather than being left to the player.
+ */
+export function beginRetirementPlan(state: GameState, nextYear: number): void {
+  const career = state.career;
+  const plan = career?.retirement;
+  const driver = career ? state.drivers[career.driverId] : undefined;
+  if (state.mode !== 'career' || !career || !plan || !driver || driver.status !== 'retired') return;
+
+  const name = driverName(state, driver.id);
   const teamId = lastTeamThisSeason(state, driver.id);
   state.career = null;
   state.raceCalls = {};

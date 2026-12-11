@@ -1,6 +1,6 @@
 import { SEASONS, seasonDataFor } from '../data/seasons';
 import { ageAllDrivers } from './aging';
-import { retireCareerDriver } from './careerLegacy';
+import { beginRetirementPlan, retireCareerDriver } from './careerLegacy';
 import { fadeReputation } from './careerMedia';
 import { applyTraining, mustAnswerOffers } from './careerMode';
 import { setCareerTargets } from './careerObjectives';
@@ -85,6 +85,7 @@ export function startNextSeason(prev: GameState): GameState {
   }
   retireDrivers(state, nextYear, rng);
   runDriverMarket(state, nextYear, rng);
+  beginRetirementPlan(state, nextYear);
   makeJobOffers(state, rng);
   signReserves(state, nextYear);
   evolveTeamsForNewSeason(state, nextYear, rng);

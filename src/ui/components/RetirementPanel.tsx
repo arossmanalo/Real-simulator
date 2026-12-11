@@ -31,7 +31,7 @@ export function RetirementPanel({ game, career }: { game: GameState; career: Car
       </label>
       <p className="faint note">
         {plan
-          ? `You retire when the ${game.year + 1} season starts, and offers still open no longer need an answer. You can change your mind until then.`
+          ? `You retire when the ${game.year + 1} season starts. Teams stop offering you a seat for next season, and offers still open no longer need an answer. You can change your mind before the winter, but after the last race there will be no offers left to sign.`
           : 'Retiring ends your driving career when the season is over. Your record and milestones stay on your driver page.'}
       </p>
     </div>
