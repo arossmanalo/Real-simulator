@@ -6,6 +6,7 @@ import { carsAt } from '../trackMap';
 import { DriverCell } from './links';
 import { TrackMap } from './TrackMap';
 import { isMine, rowClass } from '../player';
+import { waitingCallUp } from './RaceOnGuard';
 
 /** Playback speeds in laps per second. */
 const SPEEDS = [0.25, 1, 4] as const;
@@ -103,7 +104,8 @@ export function LivePlayback({ game, record, trackId, live }: LivePlaybackProps)
     <div className="live">
       <div className="toolbar">
         <button
-          className="primary"
+          // A waiting call-up owns the amber, in the top bar.
+          className={waitingCallUp(game) ? undefined : 'primary'}
           onClick={() => {
             if (finished) {
               setProgress(0);

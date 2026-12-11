@@ -64,7 +64,6 @@
 
   /* Every slanted edge in the app cuts at this one angle */
   --rake: 12px;
-  --radius-sm: 2px;
   --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.5);
 
   --rail-width: 232px;

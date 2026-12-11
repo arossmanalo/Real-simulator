@@ -290,7 +290,7 @@ function DriversTower({ game }: { game: GameState }) {
   };
 
   return (
-    <section className="tower" aria-labelledby="tower-drivers">
+    <section className="tower tower-drivers" aria-labelledby="tower-drivers">
       <div className="section-title">
         <h2 id="tower-drivers">Drivers</h2>
         <Link to="/game/standings">All standings</Link>
@@ -312,7 +312,7 @@ function ConstructorsTower({ game }: { game: GameState }) {
   const rows = constructorStandings(game.results);
   if (rows.length === 0) return null;
   return (
-    <section className="tower" aria-labelledby="tower-constructors">
+    <section className="tower tower-constructors" aria-labelledby="tower-constructors">
       <div className="section-title">
         <h2 id="tower-constructors">Constructors</h2>
       </div>
@@ -340,7 +340,7 @@ export function HomePage() {
   const callUp = waitingCallUp(game);
   return (
     <div className="home">
-      <div className="home-main">
+      <div className="home-main home-now">
         {/* At season end the champion block says it, larger. */}
         {!isSeasonComplete(game) && <TitleClinch game={game} />}
         {promotion && (
@@ -366,7 +366,7 @@ export function HomePage() {
         {!isSeasonComplete(game) && <Situation game={game} />}
       </div>
       <DriversTower game={game} />
-      <div className="home-main">
+      <div className="home-main home-story">
         <LastRace game={game} />
         <section aria-labelledby="news-title">
           <div className="section-title">

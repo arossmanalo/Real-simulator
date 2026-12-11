@@ -351,6 +351,18 @@ main.solo {
   font-size: 21px;
 }
 
+.sheet-actions {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-6);
+  padding: 0 var(--s-6);
+}
+
+.sheet-actions .label {
+  color: inherit;
+  opacity: 0.85;
+}
+
 @media (max-width: 960px) {
   .app {
     grid-template-columns: minmax(0, 1fr);
@@ -394,9 +406,13 @@ main.solo {
     justify-content: center;
   }
 
+  /* The menu sheet carries the secondary season controls on a phone. */
   .topbar-actions button:not(.primary) {
-    flex: 1 1 0;
-    justify-content: center;
+    display: none;
+  }
+
+  .topbar-actions:not(:has(.primary)) {
+    display: none;
   }
 
   main {
@@ -1274,8 +1290,8 @@ table.timing tr.mine td a {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--s-4);
-  padding: var(--s-6);
-  background: var(--surface);
+  padding-top: var(--s-6);
+  border-top: 4px solid var(--team);
 }
 
 .session-control h2 {
@@ -1360,13 +1376,12 @@ table.timing tr.mine td a {
 }
 
 .battles {
-  padding: var(--s-4) var(--s-6);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  padding-top: var(--s-4);
+  border-top: 2px solid var(--line-strong);
 }
 
 .battles.active {
-  border-color: var(--team-text);
+  border-top-color: var(--team-text);
 }
 
 .battles h3 {
@@ -1412,6 +1427,29 @@ table.timing tr.mine.battling td {
   grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
   gap: var(--s-8);
   align-items: start;
+}
+
+/* The towers stack in the right column without waiting for the left column's first block to end. */
+@media (min-width: 1101px) {
+  .home-now {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .home-story {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .tower-drivers {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .tower-constructors {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
 }
 
 .home-main {
@@ -1645,7 +1683,7 @@ a.tower-row:hover {
   gap: var(--s-3);
   padding: var(--s-6);
   background: var(--accent-wash);
-  border: 1px solid var(--accent);
+  border-top: 4px solid var(--accent);
 }
 
 .situation {
@@ -1695,26 +1733,26 @@ a.tower-row:hover {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s-2);
 }
 
+/* Podium as rows, like the timing tower: position, team chip, driver and team. */
 .podium li {
   display: grid;
-  gap: var(--s-1);
-  padding: var(--s-4);
-  background: var(--surface);
+  grid-template-columns: 1.6em 6px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 52px;
+  border-bottom: 1px solid var(--n-850);
 }
 
 .podium .chip {
-  height: 6px;
-  margin: calc(-1 * var(--s-4)) calc(-1 * var(--s-4)) var(--s-2);
+  align-self: stretch;
+  margin: var(--s-2) 0;
 }
 
 .podium .p {
   font-family: var(--font-display);
-  font-size: 40px;
+  font-size: var(--text-xl);
   font-style: italic;
   font-weight: 800;
   line-height: 1;

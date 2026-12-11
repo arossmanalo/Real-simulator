@@ -21,6 +21,6 @@ FIRST VIEWPORT: Desktop: 232px livery rail on the left (wordmark, sections, your
 
 FORM: Livery wall (assigned, my grounded list position 7). seed:0b026f4a8b5e2ef6. Raises: next decision always the largest element (from Terminal wayfinding); one --rake token for every slant (from Timetable slide rack); amber only where something can be pressed or is yours (from Warm consumer app); tabular right-aligned numerals everywhere (from Datamatics).
 
-Signature move: the livery wash. The rail and numerals re-colour with a 200ms wipe when you open a team or driver page and return to your own livery when you leave.
+Signature move: the livery wash. The rail and numerals re-colour with a 200ms colour fade when you open a team or driver page and return to your own livery when you leave.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

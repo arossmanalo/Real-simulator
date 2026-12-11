@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { careerSeatGap, mustAnswerOffers } from '../sim/careerMode';
 import { godModeOpen } from '../sim/godMode';
 import { signedForNextSeason } from '../sim/manager';
@@ -29,6 +29,8 @@ interface NavItem {
   label: string;
   end?: boolean;
   flag?: string | null;
+  /** Other pages that belong to this section, for its active state. */
+  covers?: (path: string) => boolean;
 }
 
 function navItems(game: GameState): NavItem[] {
@@ -40,7 +42,12 @@ function navItems(game: GameState): NavItem[] {
   }
   if (next) items.push({ to: `/game/round/${next.round}`, label: 'Race weekend' });
   items.push(
-    { to: '/game/calendar', label: 'Calendar' },
+    // A past or future round's page belongs to the calendar; only the next round is Race weekend.
+    {
+      to: '/game/calendar',
+      label: 'Calendar',
+      covers: (path) => path.startsWith('/game/round/') && (!next || path !== `/game/round/${next.round}`),
+    },
     { to: '/game/standings', label: 'Standings' },
     { to: '/game/teams', label: 'Teams' },
     { to: '/game/drivers', label: 'Drivers' },
@@ -52,14 +59,23 @@ function navItems(game: GameState): NavItem[] {
 }
 
 function NavList({ game, onPick }: { game: GameState; onPick?: () => void }) {
+  const { pathname } = useLocation();
   return (
     <nav aria-label="Game sections">
-      {navItems(game).map((item) => (
-        <NavLink key={item.to} to={item.to} end={item.end} onClick={onPick}>
-          {item.label}
-          {item.flag && <span className="nav-flag">{item.flag}</span>}
-        </NavLink>
-      ))}
+      {navItems(game).map((item) => {
+        const content = (
+          <>
+            {item.label}
+            {item.flag && <span className="nav-flag">{item.flag}</span>}
+          </>
+        );
+        // NavLink only knows its own path, so a page the section covers gets a plain link marked current.
+        return item.covers?.(pathname) ? (
+          <Link key={item.to} to={item.to} onClick={onPick} className="active" aria-current="page">{content}</Link>
+        ) : (
+          <NavLink key={item.to} to={item.to} end={item.end} onClick={onPick}>{content}</NavLink>
+        );
+      })}
     </nav>
   );
 }
@@ -231,12 +247,49 @@ export function Shell() {
               <NavLink to="/game" end className="wordmark">PADDOCK</NavLink>
               <button aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>Menu</button>
             </div>
-            <dialog ref={sheet} className="nav-sheet on-team" aria-label="Menu">
+            <dialog
+              ref={sheet}
+              className="nav-sheet on-team"
+              aria-label="Menu"
+              // A tap on the dimmed page beside the sheet lands on the dialog element: close it.
+              onClick={(event) => {
+                const box = event.currentTarget.getBoundingClientRect();
+                const outside = event.clientX > box.right || event.clientX < box.left
+                  || event.clientY > box.bottom || event.clientY < box.top;
+                if (event.target === event.currentTarget && outside) sheet.current?.close();
+              }}
+            >
               <div className="sheet-head">
                 <span className="wordmark">PADDOCK</span>
                 <button onClick={() => sheet.current?.close()}>Close</button>
               </div>
               <NavList game={game} onPick={() => sheet.current?.close()} />
+              {/* On a phone the top bar keeps only its main action; the rest of the season controls live here. */}
+              {!done && (
+                <div className="sheet-actions">
+                  <p className="label">Season</p>
+                  {!onNextWeekend && (
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        sheet.current?.close();
+                        raceOn.guard(() => void playWeekend().then(() => navigate(`/game/round/${firstLeft}`)));
+                      }}
+                    >
+                      Simulate weekend
+                    </button>
+                  )}
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      sheet.current?.close();
+                      setAskRestOfSeason(true);
+                    }}
+                  >
+                    Run rest of season
+                  </button>
+                </div>
+              )}
               <div className="rail-foot">
                 <Identity game={game} wornTeamId={wornTeamId} />
                 <button onClick={leave}>Saves and new game</button>
