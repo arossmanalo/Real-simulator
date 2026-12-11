@@ -91,11 +91,6 @@ export function AddDriverForm({ game }: { game: GameState }) {
         });
       }}
     >
-      {added && (
-        <p className="notice" role="status">
-          <Link to={`/game/drivers/${added.id}`}>{added.name}</Link> was added.
-        </p>
-      )}
       <div>
         <p className="label">Who</p>
         <div className="toolbar" style={{ marginTop: 'var(--s-2)' }}>
@@ -189,10 +184,15 @@ export function AddDriverForm({ game }: { game: GameState }) {
           {problems.map((p) => <li key={p}>{p}</li>)}
         </ul>
       )}
-      <div>
+      <div className="toolbar" style={{ alignItems: 'center' }}>
         <button className="primary" type="submit" disabled={problems.length > 0}>
           Add {name.trim() || 'driver'}
         </button>
+        {added && (
+          <p role="status">
+            <Link to={`/game/drivers/${added.id}`}>{added.name}</Link> was added.
+          </p>
+        )}
       </div>
     </form>
   );

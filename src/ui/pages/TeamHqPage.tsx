@@ -341,10 +341,10 @@ export function TeamHqPage({ game, manager }: { game: GameState; manager: Manage
       </header>
 
       {!team && (
-        <div className="notice">
+        <p className="dim">
           You are not running a team. Offers arrive over the winter; the better your record, the more teams call.
           Keep simulating to see who comes knocking.
-        </div>
+        </p>
       )}
       <JobOffers game={game} manager={manager} />
 
