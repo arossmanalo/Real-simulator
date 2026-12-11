@@ -8,6 +8,7 @@ import { deleteSave, exportSave, listSaves, loadSave, parseSaveFile, type SaveMe
 import { download, saveFileName } from '../download';
 import { homeTeamId, liveryFor, liveryStyle } from '../livery';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { describeError } from '../errors';
 import { useGame } from '../store';
 
 const MODE_NAMES: Record<GameMode, string> = {
@@ -32,8 +33,8 @@ function SaveMark({ state }: { state: GameState }) {
   const done = !next;
   return (
     <div className="save-mark">
-      <p className="save-mark-round" aria-hidden="true">
-        {done ? String(state.year).slice(2) : String(next.round).padStart(2, '0')}
+      <p className={`save-mark-round${done ? ' year' : ''}`} aria-hidden="true">
+        {done ? state.year : String(next.round).padStart(2, '0')}
       </p>
       <p className="save-mark-label">
         {done ? `${state.year} season complete` : `Round ${next.round} of ${state.calendar.length} · next up ${next.name}`}
@@ -102,7 +103,7 @@ export function LandingPage() {
         }
         return loadSave(first.id).then(setLatest);
       })
-      .catch((error: unknown) => setProblem(`Could not read saves from this browser: ${String(error)}`));
+      .catch((error: unknown) => setProblem(`Could not read saves from this browser: ${describeError(error)}`));
 
   useEffect(() => {
     void refresh();
@@ -110,6 +111,34 @@ export function LandingPage() {
 
   const resume = (id: string) => void open(id).then(() => navigate('/game'));
   const first = saves?.[0];
+  const others = saves?.slice(1) ?? [];
+
+  /** Export and Delete, folded away so Continue is the only button a save shows by default. */
+  const saveMore = (s: SaveMeta) => (
+    <details className="save-more">
+      <summary>More<span className="visually-hidden"> for {s.name}</span></summary>
+      <div className="save-more-menu">
+        <button
+          className="ghost"
+          onClick={() =>
+            void loadSave(s.id)
+              .then((state) => {
+                if (state) download(saveFileName(s.name, s.year), exportSave(state));
+              })
+              .catch((error: unknown) => setProblem(`Could not export "${s.name}": ${describeError(error)}`))
+          }
+        >
+          Export
+        </button>
+        <button
+          className="ghost danger"
+          onClick={() => setToDelete(s)}
+        >
+          Delete
+        </button>
+      </div>
+    </details>
+  );
 
   return (
     <LandingFrame colour={saveColour(latest)} latest={latest}>
@@ -124,6 +153,7 @@ export function LandingPage() {
           <div className="actions">
             <button className="primary big" disabled={busy} onClick={() => resume(first.id)}>Continue</button>
             <button className="big" onClick={() => navigate('/new')}>New game</button>
+            {saveMore(first)}
           </div>
         </section>
       ) : (
@@ -150,20 +180,21 @@ export function LandingPage() {
             .text()
             .then((text) => adopt(parseSaveFile(text)))
             .then(() => navigate('/game'))
-            .catch((error: unknown) => setProblem(error instanceof Error ? error.message : String(error)));
+            .catch((error: unknown) => setProblem(`Could not import that file: ${describeError(error)}`));
         }}
       />
 
-      {saves && saves.length > 0 && (
+      {first && (
         <section aria-labelledby="saves-title">
           <div className="section-title">
-            <h2 id="saves-title">Your saves</h2>
+            <h2 id="saves-title">{others.length > 0 ? 'Other saves' : 'No other saves'}</h2>
             <button onClick={() => fileInput.current?.click()}>Import a save file</button>
           </div>
           <ul className="save-list">
-            {saves.map((s, i) => (
+            {/* The newest save leads the page with Continue, so the list holds the rest. */}
+            {others.map((s) => (
               <li key={s.id}>
-                <span className="chip" style={{ background: i === 0 ? 'var(--team)' : 'var(--line-strong)' }} aria-hidden="true" />
+                <span className="chip" style={{ background: 'var(--line-strong)' }} aria-hidden="true" />
                 <div>
                   <p className="save-name">{s.name}</p>
                   <p className="save-meta">
@@ -172,24 +203,7 @@ export function LandingPage() {
                 </div>
                 <div className="save-actions">
                   <button disabled={busy} onClick={() => resume(s.id)}>Continue</button>
-                  <button
-                    className="ghost"
-                    onClick={() =>
-                      void loadSave(s.id)
-                        .then((state) => {
-                          if (state) download(saveFileName(s.name, s.year), exportSave(state));
-                        })
-                        .catch((error: unknown) => setProblem(`Could not export "${s.name}": ${String(error)}`))
-                    }
-                  >
-                    Export
-                  </button>
-                  <button
-                    className="ghost danger"
-                    onClick={() => setToDelete(s)}
-                  >
-                    Delete
-                  </button>
+                  {saveMore(s)}
                 </div>
               </li>
             ))}
@@ -208,7 +222,7 @@ export function LandingPage() {
           if (!save) return;
           deleteSave(save.id)
             .then(refresh)
-            .catch((error: unknown) => setProblem(`Could not delete "${save.name}": ${String(error)}`));
+            .catch((error: unknown) => setProblem(`Could not delete "${save.name}": ${describeError(error)}`));
         }}
         onCancel={() => setToDelete(null)}
       >

@@ -158,12 +158,11 @@ export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | n
           {MODES.map((m) => (
             <label key={m}>
               <input type="radio" name="mode" value={m} checked={mode === m} onChange={() => setMode(m)} />
-              <strong>{MODE_LABELS[m]}</strong>
-              <span>{MODE_NOTES[m]}</span>
+              {MODE_LABELS[m]}
             </label>
           ))}
         </div>
-        <p className="faint">The mode cannot be changed later.</p>
+        <p className="dim">{MODE_NOTES[mode]} The mode cannot be changed later.</p>
       </fieldset>
 
       <fieldset className="choice-step">
@@ -215,8 +214,14 @@ export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | n
               <input value={driver.lastName} onChange={(e) => setDriver({ ...driver, lastName: e.target.value })} />
             </label>
             <label className="field">
-              <span>Nationality (3 letters)</span>
-              <input value={driver.nationality} maxLength={3} placeholder="GBR" onChange={(e) => setDriver({ ...driver, nationality: e.target.value })} />
+              <span>Nationality</span>
+              <input
+                value={driver.nationality}
+                maxLength={3}
+                aria-describedby="nationality-hint"
+                onChange={(e) => setDriver({ ...driver, nationality: e.target.value })}
+              />
+              <span id="nationality-hint" className="field-hint">Three-letter code, such as GBR or BRA</span>
             </label>
             <label className="field">
               <span>Age ({CAREER_MIN_AGE}–{CAREER_MAX_AGE})</span>
@@ -271,8 +276,12 @@ export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | n
           </div>
           {numberProblem && <p className="loss" role="alert">{numberProblem}</p>}
           <p className="faint">
-            Taken in {year}: {[...taken].sort((a, b) => a - b).join(', ')}. Number 1 is kept for the reigning champion.
+            A number another driver races with in {year} is refused as you type. Number 1 is kept for the reigning champion.
           </p>
+          <details className="taken-numbers">
+            <summary>Show the {taken.size} numbers taken in {year}</summary>
+            <p className="num">{[...taken].sort((a, b) => a - b).join('  ')}</p>
+          </details>
         </fieldset>
       )}
 

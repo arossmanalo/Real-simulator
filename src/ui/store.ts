@@ -13,6 +13,7 @@ import {
 import { startGame, type ModeSetup } from '../sim/startGame';
 import type { GameState } from '../sim/types';
 import { loadSave, writeSave } from '../storage/saves';
+import { describeError } from './errors';
 
 interface GameStore {
   game: GameState | null;
@@ -41,9 +42,6 @@ interface GameStore {
   clearError: () => void;
 }
 
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 const OPEN_SAVE_KEY = 'paddock.openSave';
 
@@ -71,7 +69,7 @@ export const useGame = create<GameStore>((set, get) => {
       set({ game: next });
       await writeSave(next);
     } catch (error) {
-      set({ error: `Could not finish that: ${message(error)}` });
+      set({ error: `Could not finish that: ${describeError(error)}` });
     } finally {
       set({ busy: false });
     }
@@ -90,7 +88,7 @@ export const useGame = create<GameStore>((set, get) => {
         set({ game });
         remember(game.id);
       } catch (error) {
-        set({ error: `Could not create the game: ${message(error)}` });
+        set({ error: `Could not create the game: ${describeError(error)}` });
       } finally {
         set({ busy: false });
       }
@@ -105,7 +103,7 @@ export const useGame = create<GameStore>((set, get) => {
         remember(game.id);
       } catch (error) {
         remember(null);
-        set({ error: `Could not open the save: ${message(error)}` });
+        set({ error: `Could not open the save: ${describeError(error)}` });
       } finally {
         set({ busy: false });
       }
@@ -118,7 +116,7 @@ export const useGame = create<GameStore>((set, get) => {
         set({ game: state });
         remember(state.id);
       } catch (error) {
-        set({ error: `Could not store the imported save: ${message(error)}` });
+        set({ error: `Could not store the imported save: ${describeError(error)}` });
       } finally {
         set({ busy: false });
       }

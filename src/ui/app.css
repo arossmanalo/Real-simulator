@@ -2071,6 +2071,54 @@ button.primary.big {
   gap: var(--s-1);
 }
 
+/* Export and Delete fold under More; the menu floats over what follows. */
+.save-more {
+  position: relative;
+}
+
+.save-more summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  color: var(--text-dim);
+  cursor: pointer;
+  list-style: none;
+}
+
+.save-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.save-more summary:hover,
+.save-more[open] summary {
+  color: var(--text);
+}
+
+.save-more summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.save-more-menu {
+  position: absolute;
+  right: 0;
+  z-index: 5;
+  display: grid;
+  min-width: 160px;
+  padding: var(--s-1);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+}
+
+.save-more-menu button {
+  justify-content: flex-start;
+}
+
+.landing-brand .save-mark-round.year {
+  font-size: clamp(80px, 9vw, 150px);
+}
+
 @media (max-width: 860px) {
   .landing {
     grid-template-columns: minmax(0, 1fr);
@@ -2188,56 +2236,53 @@ fieldset.choice-step {
   outline-offset: 2px;
 }
 
+/* Three modes as one segmented control, like the year strip; the chosen mode's note sits below it. */
 .mode-choice {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
 }
 
 .mode-choice label {
   position: relative;
+  flex: 1 1 140px;
   display: grid;
-  align-content: start;
-  gap: var(--s-2);
-  padding: var(--s-4) var(--s-4) var(--s-6);
+  place-items: center;
+  min-height: 52px;
+  padding: 0 var(--s-4);
   background: var(--surface);
-  border: 1px solid var(--surface);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-style: italic;
+  font-weight: 800;
   cursor: pointer;
 }
 
 .mode-choice label:hover {
-  border-color: var(--line-strong);
+  background: var(--hover);
 }
 
 .mode-choice label:has(input:checked) {
-  border-color: var(--text);
-  background: var(--surface-raised);
+  background: var(--text);
+  color: var(--bg);
 }
 
-.mode-choice strong {
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-style: italic;
-  font-weight: 800;
-}
-
-.mode-choice label:has(input:checked) strong::after {
-  content: ' · chosen';
+.field > .field-hint {
+  color: var(--text-faint);
   font-size: var(--text-sm);
-  font-style: normal;
-  font-weight: 600;
-  color: var(--accent);
 }
 
-.mode-choice span {
+.taken-numbers summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
   color: var(--text-dim);
-  font-size: var(--text-sm);
+  cursor: pointer;
 }
 
-@media (max-width: 760px) {
-  .mode-choice {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.taken-numbers p {
+  max-width: 60ch;
+  word-spacing: 0.3em;
 }
 
 @media (prefers-reduced-motion: reduce) {
