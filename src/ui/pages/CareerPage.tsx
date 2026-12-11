@@ -53,71 +53,79 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
           <h1>
             <Link to={`/game/drivers/${driver.id}`}>{driver.firstName} {driver.lastName}</Link>
           </h1>
-          <p className="meta">Career · {STATUS_LABELS[driver.status]}</p>
-          <p className="dim">
-            {seat ? <>Race driver for <TeamLink game={game} id={seat.teamId} /></> : reserve ? <>Reserve for <TeamLink game={game} id={reserve.teamId} /></> : 'No race seat this season'}
+          <p className="meta">
+            Career ·{' '}
+            {seat ? <>Race driver for <TeamLink game={game} id={seat.teamId} /></>
+              : reserve ? <>Reserve for <TeamLink game={game} id={reserve.teamId} /></>
+                : `${STATUS_LABELS[driver.status]}, no race seat this season`}
           </p>
         </div>
       </header>
 
       {offersFirst && offers}
 
-      <div className="statline">
-        <div><p className="label">Age</p><p className="value num">{ageInSeason(driver, game.year)}</p></div>
-        <div><p className="label">Overall</p><p className="value num">{overall(driver)}</p></div>
-        <div><p className="label">Ceiling</p><p className="value num">{driver.hidden.potential}</p></div>
-        <div><p className="label">{game.year} position</p><p className="value num">{position > 0 && points > 0 ? ordinal(position) : '–'}</p></div>
-        <div><p className="label">Points</p><p className="value num">{points}</p></div>
-        <div><p className="label">Career earnings</p><p className="value num">{earningsK > 0 ? money(earningsK) : '–'}</p></div>
-      </div>
-
-      <RaceNumberPanel game={game} career={career} />
-
-      <FeederPanel game={game} career={career} />
-
-      <section>
-        <h2>Team objectives</h2>
-        <CareerObjectives game={game} career={career} />
-      </section>
-
-      {!offersFirst && offers}
-
-      {latest.length > 0 && (
-        <section>
-          <h2>Latest</h2>
-          <NewsFeed game={game} items={latest} showWhen />
-        </section>
-      )}
-
-      <section>
-        <h2>Race instructions</h2>
-        <RaceCallsPanel game={game} driverIds={seat ? [driver.id] : []} />
-      </section>
-
-      <section>
-        <h2>Winter training</h2>
-        <label className="field" style={{ maxWidth: 360 }}>
-          <span>Focus</span>
-          <select
-            value={career.trainingFocus ?? ''}
-            onChange={(e) => {
-              const focus = TRAINABLE.find((k) => k === e.target.value) ?? null;
-              void act((d) => setTrainingFocus(d, focus));
-            }}
-          >
-            <option value="">All-round (+1 on your {ALL_ROUND_SKILLS} weakest skills)</option>
-            {TRAINABLE.map((k) => (
-              <option key={k} value={k}>{DRIVER_STAT_LABELS[k]} (now {Math.round(driver.stats[k])})</option>
-            ))}
-          </select>
-        </label>
-        <p className="dim" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--s-2)', maxWidth: '70ch' }}>
-          Each winter the focus skill gains {TRAINING_GAIN} extra points on top of normal growth. Training
-          cannot take a skill more than {TRAINING_HEADROOM} above your ceiling of {driver.hidden.potential}.
-        </p>
-        <div style={{ marginTop: 'var(--s-4)', maxWidth: 520 }}>
-          <StatBars rows={DRIVER_STAT_KEYS.map((k) => ({ label: DRIVER_STAT_LABELS[k], value: driver.stats[k] }))} />
+      <section className="hq-group" aria-labelledby="group-season">
+        <p className="group-title" id="group-season">{game.year} season</p>
+        <div className="statline">
+          <div><p className="label">Age</p><p className="value num">{ageInSeason(driver, game.year)}</p></div>
+          <div><p className="label">Overall</p><p className="value num">{overall(driver)}</p></div>
+          <div><p className="label">Ceiling</p><p className="value num">{driver.hidden.potential}</p></div>
+          <div><p className="label">{game.year} position</p><p className="value num">{position > 0 && points > 0 ? ordinal(position) : '–'}</p></div>
+          <div><p className="label">Points</p><p className="value num">{points}</p></div>
+          <div><p className="label">Career earnings</p><p className="value num">{earningsK > 0 ? money(earningsK) : '–'}</p></div>
         </div>
+
+        <section>
+          <h2>Team objectives</h2>
+          <CareerObjectives game={game} career={career} />
+        </section>
+
+        {!offersFirst && offers}
+
+        <section>
+          <h2>Race instructions</h2>
+          <RaceCallsPanel game={game} driverIds={seat ? [driver.id] : []} />
+        </section>
+
+        {latest.length > 0 && (
+          <section>
+            <h2>Latest</h2>
+            <NewsFeed game={game} items={latest} showWhen />
+          </section>
+        )}
+      </section>
+
+      <section className="hq-group" aria-labelledby="group-development">
+        <p className="group-title" id="group-development">Your development</p>
+        <RaceNumberPanel game={game} career={career} />
+
+        <FeederPanel game={game} career={career} />
+
+        <section>
+          <h2>Winter training</h2>
+          <label className="field" style={{ maxWidth: 360 }}>
+            <span>Focus</span>
+            <select
+              value={career.trainingFocus ?? ''}
+              onChange={(e) => {
+                const focus = TRAINABLE.find((k) => k === e.target.value) ?? null;
+                void act((d) => setTrainingFocus(d, focus));
+              }}
+            >
+              <option value="">All-round (+1 on your {ALL_ROUND_SKILLS} weakest skills)</option>
+              {TRAINABLE.map((k) => (
+                <option key={k} value={k}>{DRIVER_STAT_LABELS[k]} (now {Math.round(driver.stats[k])})</option>
+              ))}
+            </select>
+          </label>
+          <p className="dim" style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--s-2)', maxWidth: '70ch' }}>
+            Each winter the focus skill gains {TRAINING_GAIN} extra points on top of normal growth. Training
+            cannot take a skill more than {TRAINING_HEADROOM} above your ceiling of {driver.hidden.potential}.
+          </p>
+          <div style={{ marginTop: 'var(--s-4)', maxWidth: 520 }}>
+            <StatBars rows={DRIVER_STAT_KEYS.map((k) => ({ label: DRIVER_STAT_LABELS[k], value: driver.stats[k] }))} />
+          </div>
+        </section>
       </section>
     </div>
   );

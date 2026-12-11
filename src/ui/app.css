@@ -697,6 +697,12 @@ input[type='number'] {
   margin: 0;
 }
 
+/* The deal this offer would replace, on its own line under the terms. */
+.offer-terms .offer-now {
+  flex-basis: 100%;
+  color: var(--text-dim);
+}
+
 .offer .negotiation {
   margin-top: 0;
 }
@@ -1629,6 +1635,25 @@ table.timing tr.mine.battling td {
 
 .champion :focus-visible {
   outline-color: var(--team-ink);
+}
+
+/* My career and Team HQ fall into this season's business and the longer-term work. */
+.hq-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-8);
+  padding-top: var(--s-4);
+  border-top: 4px solid var(--team);
+}
+
+.group-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--team-text);
 }
 
 /* The player's own season at its end, and their winter at the start of the next. */

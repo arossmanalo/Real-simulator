@@ -154,6 +154,8 @@ function NegotiationForm({ offer, index, onDone }: { offer: CareerOffer; index: 
     numberOne: offer.numberOne ?? false,
     releaseClause: offer.releaseClause ?? false,
   });
+  // Salary is typed in millions, the unit the rest of the page shows, and kept in whole $k.
+  const [salaryText, setSalaryText] = useState((offer.salaryK / 1000).toFixed(1));
   const talksLeft = MAX_TALKS - (offer.talks ?? 0);
   return (
     <form
@@ -164,13 +166,17 @@ function NegotiationForm({ offer, index, onDone }: { offer: CareerOffer; index: 
       }}
     >
       <label className="field">
-        <span>Salary per season ($k)</span>
+        <span>Salary per season ($M)</span>
         <input
           type="number"
-          min={1}
-          step={1}
-          value={ask.salaryK}
-          onChange={(e) => setAsk({ ...ask, salaryK: Math.max(1, Math.round(Number(e.target.value) || 0)) })}
+          inputMode="decimal"
+          min={0.1}
+          step={0.1}
+          value={salaryText}
+          onChange={(e) => {
+            setSalaryText(e.target.value);
+            setAsk({ ...ask, salaryK: Math.max(1, Math.round((Number(e.target.value) || 0) * 1000)) });
+          }}
         />
       </label>
       <label className="field">
@@ -233,6 +239,8 @@ export function CareerOffers({ game, career }: { game: GameState; career: Career
           const key = `${o.teamId}-${o.role}-${o.replaces ?? 'next'}`;
           const midWeekend = now && game.weekend !== null;
           const extras = clauses(o);
+          // What this offer would replace: the current deal for a call-up, next year's deal otherwise.
+          const replacedDeal = now ? activeContracts(game).find((c) => c.driverId === career.driverId) : nextDeal;
           return (
             <li key={key} className="offer" style={liveryStyle(liveryFor(game.teams[o.teamId]?.colour))}>
               <div className="offer-head">
@@ -251,6 +259,16 @@ export function CareerOffers({ game, career }: { game: GameState; career: Career
                 <div><dt>Covers</dt><dd>{now ? `Rest of ${game.year} + ${seasons(o.years)}` : seasons(o.years)}</dd></div>
                 <div><dt>Salary</dt><dd className="num">{money(o.salaryK)} a season</dd></div>
                 {extras !== '–' && <div><dt>Clauses</dt><dd>{extras}</dd></div>}
+                <div className="offer-now">
+                  <dt>Now</dt>
+                  <dd>
+                    {replacedDeal
+                      ? `${dealText(game, replacedDeal)}${replacedDeal.salaryK === o.salaryK
+                        ? ''
+                        : ` (${o.salaryK > replacedDeal.salaryK ? '+' : '−'}${money(Math.abs(o.salaryK - replacedDeal.salaryK))})`}`
+                      : now ? `No seat in ${game.year}` : `No deal for ${nextYear}`}
+                  </dd>
+                </div>
               </dl>
               <div className="button-row">
                 <button

@@ -347,29 +347,40 @@ export function TeamHqPage({ game, manager }: { game: GameState; manager: Manage
         </div>
       )}
       <JobOffers game={game} manager={manager} />
-      {latest.length > 0 && (
-        <section>
-          <h2>Latest</h2>
-          <NewsFeed game={game} items={latest} showWhen />
+
+      {(team || latest.length > 0) && (
+        <section className="hq-group" aria-labelledby="group-season">
+          <p className="group-title" id="group-season">{game.year} season</p>
+          {team && (
+            <>
+              <Board game={game} manager={manager} team={team} />
+              <section>
+                <h2>Race instructions</h2>
+                <RaceCallsPanel game={game} driverIds={raceDrivers} />
+              </section>
+              <section className="stack" style={{ gap: 'var(--s-4)' }}>
+                <h2>Drivers</h2>
+                <SwapNow game={game} team={team} />
+                <NextSeasonSeats game={game} team={team} />
+                <Signings game={game} />
+              </section>
+            </>
+          )}
+          {latest.length > 0 && (
+            <section>
+              <h2>Latest</h2>
+              <NewsFeed game={game} items={latest} showWhen />
+            </section>
+          )}
         </section>
       )}
 
       {team && (
-        <>
-          <Board game={game} manager={manager} team={team} />
-          <section>
-            <h2>Race instructions</h2>
-            <RaceCallsPanel game={game} driverIds={raceDrivers} />
-          </section>
-          <section className="stack" style={{ gap: 'var(--s-4)' }}>
-            <h2>Drivers</h2>
-            <SwapNow game={game} team={team} />
-            <NextSeasonSeats game={game} team={team} />
-            <Signings game={game} />
-          </section>
+        <section className="hq-group" aria-labelledby="group-development">
+          <p className="group-title" id="group-development">Development</p>
           <Development game={game} manager={manager} team={team} />
           <Staff team={team} />
-        </>
+        </section>
       )}
     </div>
   );
