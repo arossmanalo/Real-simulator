@@ -1168,6 +1168,20 @@ table.timing tr.mine td a {
   width: 160px;
 }
 
+.flag {
+  display: inline-block;
+  width: 20px;
+  height: 15px;
+  margin-left: var(--s-2);
+  vertical-align: -2px;
+  outline: 1px solid var(--line);
+}
+
+.flag-field {
+  display: flex;
+  align-items: center;
+}
+
 .code {
   font-family: var(--font-display);
   font-weight: 700;

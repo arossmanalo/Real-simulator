@@ -6,6 +6,7 @@ import { isCustomDriver } from '../../sim/customDriver';
 import { activeContracts } from '../../sim/entrants';
 import { ageInSeason, overall } from '../../sim/ratings';
 import { DRIVER_STAT_KEYS, type DriverStatKey, type DriverStatus, type GameState } from '../../sim/types';
+import { Flag } from '../components/Flag';
 import { DriverCell, TeamLink, TeamMark } from '../components/links';
 import { rowClass } from '../player';
 import { LegacyPanel } from '../components/LegacyPanel';
@@ -139,6 +140,7 @@ export function DriversPage() {
                   </td>
                   <td>
                     <DriverCell game={game} id={d.id} teamId={teamOf(d.id)} />
+                    <Flag code={d.nationality} />
                     {!d.isReal && <span className="faint"> · {isCustomDriver(d) ? 'custom' : 'gen'}</span>}
                   </td>
                   <td className="dim"><TeamLink game={game} id={teamOf(d.id)} /></td>
@@ -196,7 +198,8 @@ export function DriverPage() {
               {driver.firstName} {driver.lastName} <span className="faint code">{driver.code}</span>
             </h1>
             <p className="meta">
-              {STATUS_LABELS[driver.status]} · {countryName(driver.nationality)} · age {ageInSeason(driver, game.year)}
+              {STATUS_LABELS[driver.status]} · {countryName(driver.nationality)}
+              <Flag code={driver.nationality} labelled={false} /> · age {ageInSeason(driver, game.year)}
               {!driver.isReal && (isCustomDriver(driver) ? ' · custom driver' : ' · generated driver')}
             </p>
             {current && (

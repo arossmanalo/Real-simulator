@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { flagUrl } from '../ui/components/Flag';
 import { NAME_POOLS } from '../sim/names';
 import { COUNTRIES, COUNTRY_OPTIONS, countryName, isCountryCode } from './countries';
 import { DRIVER_PROFILES } from './drivers';
@@ -14,6 +15,13 @@ describe('countries', () => {
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
     expect(new Set(names).size).toBe(Object.keys(COUNTRIES).length);
     expect(Object.keys(COUNTRIES).every((code) => /^[A-Z]{3}$/.test(code))).toBe(true);
+  });
+
+  it('has a flag image for every country', () => {
+    expect(Object.keys(COUNTRIES).filter((code) => !flagUrl(code))).toEqual([]);
+    expect(flagUrl('XYZ')).toBeUndefined();
+    const isos = Object.values(COUNTRIES).map((c) => c.iso);
+    expect(new Set(isos).size).toBe(isos.length);
   });
 
   it('shows an unknown code as itself', () => {
