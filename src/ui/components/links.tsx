@@ -32,10 +32,14 @@ export function TeamLink({ game, id }: { game: GameState; id: string | null }) {
 function PhoneShortName({ game, id }: { game: GameState; id: string }) {
   const driver = game.drivers[id];
   if (!driver) return <span>{id}</span>;
+  // One inner span: table links are flex boxes, which would drop the space
+  // at the end of the first name if it were a flex item of its own.
   return (
     <Link to={`/game/drivers/${id}`}>
-      <span className="first-name">{driver.firstName} </span>
-      {driver.lastName}
+      <span>
+        <span className="first-name">{driver.firstName} </span>
+        {driver.lastName}
+      </span>
     </Link>
   );
 }
