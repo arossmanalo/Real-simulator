@@ -1,5 +1,6 @@
 import { SEASONS, seasonDataFor } from '../data/seasons';
 import { ageAllDrivers } from './aging';
+import { retireCareerDriver } from './careerLegacy';
 import { fadeReputation } from './careerMedia';
 import { applyTraining, mustAnswerOffers } from './careerMode';
 import { setCareerTargets } from './careerObjectives';
@@ -75,6 +76,7 @@ export function startNextSeason(prev: GameState): GameState {
   recordCareers(state, summary);
   announceChampions(state, summary);
   reviewManagerSeason(state);
+  retireCareerDriver(state, nextYear);
 
   applyRealTeamChanges(state, nextYear);
   if (state.manager?.teamId && !state.teams[state.manager.teamId]?.active) {

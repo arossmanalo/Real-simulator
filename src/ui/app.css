@@ -1939,6 +1939,25 @@ a.tower-row:hover {
   text-align: left;
 }
 
+/* Career milestones: label and season in two columns of rows, folding to one on a phone. */
+.milestones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 0 var(--s-8);
+  max-width: 720px;
+}
+
+.milestones li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
 .situation {
   display: grid;
   gap: var(--s-4);

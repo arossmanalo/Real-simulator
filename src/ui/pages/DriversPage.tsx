@@ -7,6 +7,7 @@ import { ageInSeason, overall } from '../../sim/ratings';
 import { DRIVER_STAT_KEYS, type DriverStatKey, type DriverStatus, type GameState } from '../../sim/types';
 import { DriverCell, TeamLink, TeamMark } from '../components/links';
 import { rowClass } from '../player';
+import { LegacyPanel } from '../components/LegacyPanel';
 import { RaceNumber } from '../components/RaceNumber';
 import { sortRows, SortTh, useSort } from '../components/SortableTable';
 import { StatBars } from '../components/StatBars';
@@ -180,6 +181,7 @@ export function DriverPage() {
   const totals = careerTotals(career);
   const simulated = career.filter((c) => !c.real).reverse();
   const real = career.filter((c) => c.real).reverse();
+  const playerDriver = game.career?.driverId === driver.id || (game.retiredCareers ?? []).some((r) => r.driverId === driver.id);
 
   return (
     <>
@@ -220,6 +222,12 @@ export function DriverPage() {
             <h3 style={{ marginBottom: 'var(--s-3)' }}>Ratings</h3>
             <StatBars rows={DRIVER_STAT_KEYS.map((k) => ({ label: DRIVER_STAT_LABELS[k], value: driver.stats[k] }))} />
           </section>
+          {playerDriver && (
+            <section>
+              <h3 style={{ marginBottom: 'var(--s-3)' }}>Your legacy</h3>
+              <LegacyPanel game={game} driver={driver} />
+            </section>
+          )}
           {season.length > 0 && (
             <section>
               <h3 style={{ marginBottom: 'var(--s-2)' }}>{game.year} so far</h3>

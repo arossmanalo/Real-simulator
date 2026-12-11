@@ -200,13 +200,19 @@ function nextSeasonInterest(state: GameState, driver: Driver, rng: Rng): CareerO
  * any still interested at the final race call then. A team whose interest
  * fades, because the driver's form dropped or someone better came free,
  * withdraws its offer. A driver left without a race offer at the end
- * hears from the best team with a reserve seat open.
+ * hears from the best team with a reserve seat open. A driver who has
+ * announced their retirement gets no offers for next season.
  */
 export function updateNextSeasonOffers(state: GameState, rng: Rng): void {
   const career = state.career;
   const id = careerDriverId(state);
   const driver = id ? state.drivers[id] : undefined;
   if (!career || !driver || driver.status === 'retired') return;
+  // Nobody offers next season's seat to a driver who has said they are retiring.
+  if (career.retirement) {
+    career.offers = career.offers.filter((o) => o.replaces !== undefined);
+    return;
+  }
   if (state.nextRound < summerBreakRound(state)) return;
   const final = state.nextRound >= state.calendar.length;
   const nextYear = state.year + 1;
@@ -413,11 +419,12 @@ export function careerSeatGap(state: GameState): 'reserve' | 'none' | null {
 /**
  * True when the season is over, the career driver has no deal for next
  * season and offers for it are still on the table: the player must sign
- * one or decline them all before the winter runs.
+ * one or decline them all before the winter runs. A driver retiring at the
+ * end of the season owes nobody an answer.
  */
 export function mustAnswerOffers(state: GameState): boolean {
   const career = state.career;
-  if (!career || !career.offers.some((o) => o.replaces === undefined)) return false;
+  if (!career || career.retirement || !career.offers.some((o) => o.replaces === undefined)) return false;
   const nextYear = state.year + 1;
   return !state.contracts.some((c) => c.driverId === career.driverId && c.startYear <= nextYear && c.endYear >= nextYear);
 }

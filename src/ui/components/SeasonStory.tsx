@@ -50,21 +50,29 @@ export function SeasonVerdict({ game }: { game: GameState }) {
             <div><p className="label">Objectives met</p><p className="value num">{met}/{progress.length}</p></div>
           )}
         </div>
-        {confidence !== undefined && targets && (
+        {confidence !== undefined && targets && !career.retirement && (
           <p>Team confidence ends at {Math.round(confidence)}: {confidenceStanding(confidence).text}.</p>
         )}
-        <p>
-          {game.year + 1}: {dealText(game, dealFor(game, id, game.year + 1), game.year + 1)}.
-          {career.offers.length > 0 && (
-            <>
-              {' '}
-              <Link to="/game/hq">
-                {career.offers.length} offer{career.offers.length === 1 ? '' : 's'} waiting in My career
-              </Link>
-              .
-            </>
-          )}
-        </p>
+        {career.retirement ? (
+          <p>
+            Your last season. You retire this winter
+            {career.retirement === 'manager' ? ' and move into the team principal\'s office' : ' and watch the sport carry on'}.
+            {' '}<Link to="/game/hq">Change your mind in My career</Link> before you start {game.year + 1}.
+          </p>
+        ) : (
+          <p>
+            {game.year + 1}: {dealText(game, dealFor(game, id, game.year + 1), game.year + 1)}.
+            {career.offers.length > 0 && (
+              <>
+                {' '}
+                <Link to="/game/hq">
+                  {career.offers.length} offer{career.offers.length === 1 ? '' : 's'} waiting in My career
+                </Link>
+                .
+              </>
+            )}
+          </p>
+        )}
       </section>
     );
   }

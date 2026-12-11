@@ -30,7 +30,7 @@ const MODE_NOTES: Record<GameMode, string> = {
   manager:
     'You sign drivers, pick upgrades, hire staff and give race instructions. The board sets a target each season and can sack you; other teams may then offer you a job.',
   career:
-    'Your driver starts at one of the slowest teams or as a junior. Choose a training focus each winter, give race instructions and take contract offers.',
+    'Your driver starts at one of the slowest teams or as a junior. Plan each weekend, answer the press, negotiate contracts and train each winter.',
 };
 
 const TALENT_LABELS: Record<TalentLevel, string> = {
@@ -162,7 +162,12 @@ export function NewGameForm({ onFavourite }: { onFavourite?: (colour: string | n
             </label>
           ))}
         </div>
-        <p className="dim">{MODE_NOTES[mode]} The mode cannot be changed later.</p>
+        <p className="dim">
+          {MODE_NOTES[mode]}{' '}
+          {mode === 'career'
+            ? 'When you retire your driver, you can carry on as a team principal or watch.'
+            : 'The mode cannot be changed later.'}
+        </p>
       </fieldset>
 
       <fieldset className="choice-step">

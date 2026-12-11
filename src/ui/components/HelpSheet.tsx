@@ -35,7 +35,15 @@ const TERMS: { term: string; text: string }[] = [
   },
   {
     term: 'Number-one status',
-    text: 'Priority on strategy and new parts over your teammate. A release clause lets a better team buy you out.',
+    text: 'Priority on strategy and new parts over your teammate, and the team orders them to let you by. A release clause lets a better team buy you out.',
+  },
+  {
+    term: 'Team orders',
+    text: 'From half distance the team may tell one driver to let the other by: the number-one driver, or else whoever has more points. Obeying keeps the team on side; ignoring keeps the place but costs team confidence and your teammate\'s goodwill.',
+  },
+  {
+    term: 'Reputation',
+    text: 'How the paddock rates you. Wins, podiums and poles raise it, crashes lower it, and it raises what teams offer. Your answers to the press move it too.',
   },
 ];
 

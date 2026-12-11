@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { lastTeamThisSeason } from '../sim/careerLegacy';
 import { careerSeatGap, mustAnswerOffers } from '../sim/careerMode';
 import { godModeOpen } from '../sim/godMode';
 import { signedForNextSeason } from '../sim/manager';
@@ -219,10 +220,24 @@ export function Shell() {
     });
   };
 
-  const lapsing = lapsingOffers(game);
+  const retiring = game.career?.retirement ?? null;
+  // A retiring driver's offers no longer matter, so they are not warned about.
+  const lapsing = retiring ? [] : lapsingOffers(game);
 
   const startNextSeason = () => {
     const warnings: string[] = [];
+    if (game.career && retiring) {
+      const teamId = lastTeamThisSeason(game, game.career.driverId);
+      const team = teamId ? game.teams[teamId] : undefined;
+      warnings.push(
+        retiring === 'manager' && team?.active
+          ? `You retire at the end of ${game.year} and take over ${team.name} as team principal. ` +
+            'The save becomes a team manager game for good.'
+          : `You retire at the end of ${game.year} and the save carries on in watch mode for good, with god mode on.`,
+      );
+      setWinterWarnings(warnings);
+      return;
+    }
     const signed = signedForNextSeason(game);
     if (signed < 2) {
       warnings.push(

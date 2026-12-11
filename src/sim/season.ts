@@ -12,6 +12,7 @@ import { addNews, driverName, teamName } from './news';
 import { Rng } from './rng';
 import { rulesForYear } from './rules';
 import { constructorStandings, driverStandings } from './standings';
+import { headToHeads } from './teamOrders';
 import type { CalendarRound, GameState, SeasonSummary, SessionId, WeekendInProgress } from './types';
 import { rollWeekendForm } from './weekend/entrant';
 import {
@@ -249,6 +250,7 @@ export function recordCareers(state: GameState, summary: SeasonSummary): void {
       poles: row.poles,
       points: row.points,
       championshipPosition: i + 1,
+      teammates: headToHeads(state.results, row.id),
     });
   });
 }

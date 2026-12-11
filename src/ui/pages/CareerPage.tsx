@@ -14,10 +14,12 @@ import { DRIVER_STAT_KEYS, type CareerState, type GameState, type TrainableStat 
 import { CareerObjectives } from '../components/CareerObjectives';
 import { CareerOffers } from '../components/CareerOffers';
 import { FeederPanel } from '../components/FeederPanel';
+import { LegacyPanel } from '../components/LegacyPanel';
 import { NewsFeed } from '../components/NewsFeed';
 import { PressPanel } from '../components/PressPanel';
 import { RaceCallFields } from '../components/RaceCallsPanel';
 import { RaceNumberPanel } from '../components/RaceNumberPanel';
+import { RetirementPanel } from '../components/RetirementPanel';
 import { TeammatePanel } from '../components/TeammatePanel';
 import { WeekendPlanPanel } from '../components/WeekendPlanPanel';
 import { TeamLink } from '../components/links';
@@ -149,6 +151,18 @@ export function CareerPage({ game, career }: { game: GameState; career: CareerSt
           <div style={{ marginTop: 'var(--s-4)', maxWidth: 520 }}>
             <StatBars rows={DRIVER_STAT_KEYS.map((k) => ({ label: DRIVER_STAT_LABELS[k], value: driver.stats[k] }))} />
           </div>
+        </section>
+      </section>
+
+      <section className="hq-group" aria-labelledby="group-legacy">
+        <p className="group-title" id="group-legacy">Your legacy</p>
+        <section>
+          <h2>Milestones and teammates</h2>
+          <LegacyPanel game={game} driver={driver} />
+        </section>
+        <section>
+          <h2>Retirement</h2>
+          <RetirementPanel game={game} career={career} />
         </section>
       </section>
     </div>
