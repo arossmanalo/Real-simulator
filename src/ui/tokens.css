@@ -43,6 +43,14 @@
   --loss: #ff6b5e;
   --wet: #5aa9e6;
 
+  /* Podium finishes in result grids: the metal, and a wash of it behind the cell */
+  --gold: #f2cc4b;
+  --gold-wash: rgba(242, 204, 75, 0.16);
+  --silver: #d3d9e3;
+  --silver-wash: rgba(211, 217, 227, 0.13);
+  --bronze: #df9a5e;
+  --bronze-wash: rgba(223, 154, 94, 0.16);
+
   /* Type */
   --font-body: 'Barlow', 'Segoe UI', sans-serif;
   --font-display: 'Barlow Condensed', 'Arial Narrow', 'Barlow', sans-serif;

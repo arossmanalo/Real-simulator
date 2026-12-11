@@ -5,6 +5,7 @@ import { DriverCell, TeamLink } from '../components/links';
 import { RaceNumber } from '../components/RaceNumber';
 import { TeamEmblem } from '../components/TeamEmblem';
 import { TitleClinch } from '../components/TitleClinch';
+import { podiumClass } from '../format';
 import { rowClass, teamRowClass } from '../player';
 import { useRaceNumbers } from '../raceNumbers';
 import { useOpenGame } from '../store';
@@ -13,7 +14,7 @@ function resultCell(weekend: WeekendResult, driverId: string): { text: string; c
   const entry = weekend.race.entries.find((e) => e.driverId === driverId);
   if (!entry) return { text: '', className: '' };
   if (entry.status === 'dnf') return { text: 'Ret', className: 'loss' };
-  const className = entry.position === 1 ? 'highlight' : entry.position <= 10 ? '' : 'faint';
+  const className = podiumClass(entry.position) || (entry.position <= 10 ? '' : 'faint');
   return { text: String(entry.position), className };
 }
 

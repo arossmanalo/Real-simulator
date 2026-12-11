@@ -1201,6 +1201,31 @@ table.timing tr.mine td a {
   font-weight: 600;
 }
 
+.podium-1,
+.podium-2,
+.podium-3 {
+  font-weight: 700;
+}
+
+/* Also in the player's row, whose amber wash would otherwise cover the cell's. */
+.podium-1,
+table.timing tr.mine td.podium-1 {
+  color: var(--gold);
+  background: var(--gold-wash);
+}
+
+.podium-2,
+table.timing tr.mine td.podium-2 {
+  color: var(--silver);
+  background: var(--silver-wash);
+}
+
+.podium-3,
+table.timing tr.mine td.podium-3 {
+  color: var(--bronze);
+  background: var(--bronze-wash);
+}
+
 .timing tr.group-row td {
   height: auto;
   padding-top: var(--s-6);

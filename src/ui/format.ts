@@ -39,3 +39,8 @@ export function money(thousands: number): string {
 export function signed(n: number): string {
   return n > 0 ? `+${n}` : String(n);
 }
+
+/** The class that colours a finish gold, silver or bronze; empty off the podium. */
+export function podiumClass(position: number): string {
+  return position >= 1 && position <= 3 ? `podium-${position}` : '';
+}

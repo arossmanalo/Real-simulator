@@ -13,7 +13,7 @@ import { LegacyPanel } from '../components/LegacyPanel';
 import { RaceNumber } from '../components/RaceNumber';
 import { sortRows, SortTh, useSort } from '../components/SortableTable';
 import { StatBars } from '../components/StatBars';
-import { money, ordinal } from '../format';
+import { money, ordinal, podiumClass } from '../format';
 import { DRIVER_STAT_LABELS, DRIVER_STAT_SHORT, STATUS_LABELS } from '../labels';
 import { useLiveryOverride } from '../livery';
 import { useRaceNumbers } from '../raceNumbers';
@@ -253,7 +253,7 @@ export function DriverPage() {
                           <td className="pos">{w.round}</td>
                           <td><Link to={`/game/round/${w.round}`}>{game.calendar.find((r) => r.round === w.round)?.name}</Link></td>
                           <td className="r">{entry.grid}</td>
-                          <td className={`r ${entry.status === 'dnf' ? 'loss' : entry.position === 1 ? 'highlight' : ''}`}>
+                          <td className={`r ${entry.status === 'dnf' ? 'loss' : podiumClass(entry.position)}`}>
                             {entry.status === 'dnf' ? 'Ret' : entry.position}
                           </td>
                           <td className="r">{entry.points || ''}</td>
